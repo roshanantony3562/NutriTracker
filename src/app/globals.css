@@ -1,0 +1,471 @@
+@import "tailwindcss";
+
+/*
+  NutriTrack visual system: "Spice market".
+  An Indian vegetable and spice market at mid-morning: a deep aubergine shell,
+  a light warm-grey ground with white cards, chilli red for the one primary action,
+  turmeric for the next-meal highlight, and a vivid colour per food group
+  (see CATEGORY_ICON in src/components/ui.tsx). Flat colour, no gradients;
+  food photos are never tinted. Macro colours are fixed.
+*/
+:root {
+  --bg: #f8f7f4; /* warm-grey ground */
+  --surface: #ffffff;
+  --ink: #292331; /* main text */
+  --muted: #77717d; /* secondary text */
+  --line: #ece5e1;
+  --line-strong: #d8ccc8;
+  --accent: #7a2f7d; /* brinjal: links, selection, focus */
+  --accent-deep: #55205a;
+  --accent-night: #3a1d3f; /* aubergine shell */
+  --accent-ink: #ffffff;
+  --accent-soft: #f5e8f3; /* brinjal tint for wells and chips */
+  --on-accent-muted: #e8d5e9;
+  --board: #3a1d3f; /* highlight card: aubergine */
+  --board-muted: #e8d5e9;
+  --cta: #d9472b; /* chilli: the primary action */
+  --cta-deep: #b8391f;
+  --spice: #f4b41a; /* turmeric: next-meal highlight */
+  --spice-soft: #fff3d1;
+  --spice-ink: #3a1d3f;
+  --low: #c93c10; /* "possibly low" */
+  --warn: #8a5a00;
+  --warn-soft: #fff4dc;
+  --danger: #c2334d;
+  --danger-soft: #fdeaee;
+  --info-soft: #f1ecf8;
+  --success: #1f7a45; /* "on track", "verified", confirmations */
+  --success-soft: #e5f5ec;
+  --accent-bright: #cf3a1f; /* legacy name; primary buttons are flat chilli */
+
+  /* macro colours, fixed across every chart and icon; -soft is the matching icon well */
+  --kcal: #f26a2e;
+  --kcal-soft: #feeee6;
+  --protein: #2f9e5b;
+  --protein-soft: #e5f5ec;
+  --carbs: #e9a21b;
+  --carbs-soft: #fdf3dc;
+  --fat: #3a7bea;
+  --fat-soft: #e6effd;
+  --fibre: #14917e;
+  --fibre-soft: #e0f4f0;
+  --iron: #a64fc7;
+  --iron-soft: #f5e9fb;
+  --calcium: #5f6b85;
+  --calcium-soft: #eceff5;
+  --water: #3a8ef0;
+  --water-soft: #e3effd;
+  --water-ink: #1f5fbf; /* water text on --water-soft (AA) */
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-night: var(--accent-night);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent-muted: var(--on-accent-muted);
+  --color-turmeric: var(--accent);
+  --color-turmeric-deep: var(--accent-deep);
+  --color-cta: var(--cta);
+  --color-cta-deep: var(--cta-deep);
+  --color-spice: var(--spice);
+  --color-spice-soft: var(--spice-soft);
+  --color-spice-ink: var(--spice-ink);
+  --color-board: var(--board);
+  --color-board-muted: var(--board-muted);
+  --color-low: var(--low);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info-soft: var(--info-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-kcal: var(--kcal);
+  --color-kcal-soft: var(--kcal-soft);
+  --color-protein: var(--protein);
+  --color-protein-soft: var(--protein-soft);
+  --color-carbs: var(--carbs);
+  --color-carbs-soft: var(--carbs-soft);
+  --color-fat: var(--fat);
+  --color-fat-soft: var(--fat-soft);
+  --color-fibre: var(--fibre);
+  --color-fibre-soft: var(--fibre-soft);
+  --color-iron: var(--iron);
+  --color-iron-soft: var(--iron-soft);
+  --color-calcium: var(--calcium);
+  --color-calcium-soft: var(--calcium-soft);
+  --color-water: var(--water);
+  --color-water-soft: var(--water-soft);
+  --color-water-ink: var(--water-ink);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --breakpoint-xs: 25rem; /* 400px: four meal pills fit in one row from here */
+  /* Type scale (font-size only; line-height stays with each element). */
+  --text-xs: 0.78rem;
+  --text-xs--line-height: 1.4;
+  --text-micro: 0.71875rem; /* 11.5px: tab-bar labels, chart axes */
+  --text-caption: 0.78125rem; /* 12.5px: captions, meta */
+  --text-small: 0.84375rem; /* 13.5px: secondary lines */
+  --text-ui: 0.875rem; /* 14px: controls, list text */
+  --text-body: 0.9375rem; /* 15px: body, buttons */
+  --text-lead: 1rem; /* 16px */
+  --text-title: 1.0625rem; /* 17px: card and section titles */
+  --text-heading: 1.25rem; /* 20px: page title on phones */
+  --text-h1: 1.75rem; /* 28px: page title on desktop */
+  --text-figure: 2rem; /* 32px: the number inside a ring */
+  --text-display: 2.75rem; /* 44px: landing headline */
+  --text-hero: 3.75rem; /* 60px: landing headline, md and up */
+  /* Surface system: card, accent (primary button / active nav), board (highlight card). */
+  --shadow-card: 0 10px 24px -16px rgb(58 29 63 / 0.28), 0 1px 2px rgb(58 29 63 / 0.06);
+  --shadow-accent: 0 8px 16px -10px rgb(169 44 21 / 0.7);
+  --shadow-board: 0 16px 30px -18px rgb(58 29 63 / 0.75);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Headings speak in the display face; body text stays in the workhorse. */
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: var(--board-muted);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* On the aubergine shell the brinjal ring would vanish: use turmeric. */
+.bg-accent-night :focus-visible {
+  outline-color: var(--spice);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+input,
+select,
+textarea {
+  caret-color: var(--accent);
+  accent-color: var(--accent);
+}
+
+/* Confirmation line with a drawn check. */
+.ok {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.4em;
+}
+.ok::before {
+  content: "";
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  margin-top: 0.15em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+@layer components {
+  /* Buttons: rounded, 44px touch height. Gradient only on the primary action. */
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-body font-semibold transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  /* .btn-next is the same primary action, kept as an alias for the swap "Accept" button. Flat chilli. */
+  .btn-primary,
+  .btn-next {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cta px-5 py-2 text-body font-semibold text-accent-ink shadow-accent transition duration-150 hover:bg-cta-deep disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-2 text-body font-semibold text-accent-deep transition duration-150 hover:border-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-semibold text-accent transition duration-150 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-4 py-2 text-body font-semibold text-danger transition duration-150 hover:border-danger/60 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .input {
+    @apply min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-base text-ink transition placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+  .hint {
+    @apply mt-1 text-small leading-snug text-muted;
+  }
+  /* The card: white, 22px corners, hairline border and a soft two-layer shadow. */
+  .panel,
+  .card {
+    @apply rounded-[22px] bg-surface;
+    border: 1px solid rgb(41 35 49 / 0.06);
+    box-shadow: var(--shadow-card);
+  }
+  /* Tap feedback for cards that are links or buttons. */
+  .tap {
+    @apply transition duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985];
+  }
+  .section-title {
+    @apply text-title font-semibold text-ink;
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-small font-medium;
+  }
+  .note {
+    @apply rounded-xl border border-warn/20 bg-warn-soft px-3.5 py-2.5 text-sm leading-snug text-warn;
+  }
+  .aside {
+    @apply rounded-xl bg-accent-soft px-3.5 py-3 text-sm leading-snug text-ink;
+  }
+  .leader {
+    @apply flex items-baseline gap-2;
+  }
+  .leader > .dots {
+    @apply min-w-4 flex-1;
+  }
+  .menu-line {
+    @apply py-2.5;
+  }
+  .tag {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 text-caption leading-[22px] font-semibold;
+  }
+  .tag-accent {
+    @apply bg-accent-soft text-accent-deep;
+  }
+  .tag-warn {
+    @apply bg-warn-soft text-warn;
+  }
+  .tag-low {
+    @apply bg-danger-soft text-low;
+  }
+  .tag-muted {
+    @apply bg-line text-muted;
+  }
+  /* Segmented picks: lavender pills, violet when chosen. */
+  .pick {
+    @apply inline-flex min-h-10 items-center justify-center rounded-full bg-surface px-4 text-ui font-medium text-ink ring-1 ring-line-strong transition hover:ring-accent;
+  }
+  .pick[aria-current="true"],
+  .pick[aria-pressed="true"],
+  .pick-on {
+    @apply bg-accent text-accent-ink ring-accent;
+  }
+  /* A round tinted well holding an icon. */
+  .well {
+    @apply inline-flex shrink-0 items-center justify-center rounded-full;
+  }
+}
+
+/* Highlight card (used for the coach and next-meal callouts). */
+.board {
+  position: relative;
+  background: var(--board);
+  color: var(--accent-ink);
+  border-radius: 18px;
+  box-shadow: var(--shadow-board);
+}
+.board :focus-visible {
+  outline-color: var(--accent-ink);
+}
+
+/* Decorative layers (aria-hidden spans). Colour comes from `color`, so each card tints its own. */
+.deco-dots {
+  background-image: radial-gradient(currentColor 1.4px, transparent 1.6px);
+  background-size: 14px 14px;
+}
+.deco-ticks {
+  background-image: repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px 9px);
+}
+.deco-stars {
+  background-image:
+    radial-gradient(1.5px 1.5px at 18% 30%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 42% 12%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 70% 40%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 86% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 58% 72%, #fff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 28% 82%, #fff 50%, transparent 51%);
+  opacity: 0.55;
+}
+
+/*
+  Assistant ("aqua"): the one surface outside the spice-market palette. A cool, light-blue
+  water world with frosted-glass bubbles and navy ink, scoped to .aqua so nothing else changes.
+*/
+.aqua {
+  --aqua-ink: #0f2547;
+  --aqua-navy: #10294f;
+  --aqua-navy-hover: #1a3a6b;
+  --aqua-muted: #3b5781; /* 5:1+ on the lightest ground */
+  --aqua-blue: #245fcc; /* links and the subtitle: 4.9:1 on the lightest ground */
+  color: var(--aqua-ink);
+  background:
+    radial-gradient(120% 55% at 100% 0%, #bfd3f4 0%, transparent 62%),
+    radial-gradient(90% 45% at 0% 100%, #c4d7f5 0%, transparent 60%),
+    linear-gradient(180deg, #e8f0fc 0%, #d6e4f8 55%, #cadbf5 100%);
+}
+.aqua :focus-visible {
+  outline-color: var(--aqua-navy);
+}
+.aqua ::selection {
+  background: #bcd2f6;
+  color: var(--aqua-ink);
+}
+/* Frosted glass: bubbles, chips, header buttons, the input pill. */
+.glass {
+  background: rgb(255 255 255 / 0.58);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow:
+    0 14px 28px -18px rgb(36 76 150 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+/* Water droplets (decorative, aria-hidden): a highlight, a cool body, a bright rim. */
+.droplet {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.95) 0 7%, rgb(255 255 255 / 0.35) 20%, rgb(150 185 240 / 0.16) 58%, rgb(255 255 255 / 0.6) 100%);
+  box-shadow:
+    inset -2px -3px 6px rgb(80 125 205 / 0.28),
+    inset 2px 2px 4px rgb(255 255 255 / 0.85),
+    0 8px 14px -8px rgb(55 95 175 / 0.4);
+}
+@keyframes aqua-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+.aqua-in {
+  animation: aqua-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* Typing indicator: three beads that brighten and lift in turn. */
+@keyframes aqua-typing {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+.aqua-dot {
+  animation: aqua-typing 1.1s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+}
+
+/* Water card: a gentle wave on the liquid's surface. */
+@keyframes wave-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.wave-drift {
+  animation: wave-drift 9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave-drift,
+  .rise,
+  .bar-fill,
+  .ring-arc {
+    animation: none;
+  }
+}
+
+/* Ring fill animates once on arrival (the one authored motion). */
+@keyframes ring-in {
+  from {
+    stroke-dashoffset: var(--ring-len);
+  }
+}
+.ring-arc {
+  animation: ring-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Home cards settle in once, slightly staggered (--i = position). Opacity + 8px only. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.rise {
+  animation: rise-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* Progress bars grow to their value on arrival. */
+@keyframes bar-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+.bar-fill {
+  transform-origin: left center;
+  animation: bar-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Grid tracks never grow past the screen because of long, unwrappable content
+   (truncated names, nowrap figures). Content truncates or wraps inside its track instead. */
+main .grid > * {
+  min-width: 0;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 6px;
+  border: 2px solid var(--bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,7 @@
+-- Profile photo (one per user, removed with the account).
+CREATE TABLE "UserAvatar" (
+    "userId" TEXT NOT NULL PRIMARY KEY,
+    "data" BLOB NOT NULL,
+    "updatedAt" DATETIME NOT NULL,
+    CONSTRAINT "UserAvatar_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);

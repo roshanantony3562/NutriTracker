@@ -1,0 +1,31 @@
+import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
+import "./globals.css";
+import { OfflineBanner } from "@/components/OfflineBanner";
+
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-jakarta", display: "swap" });
+
+export const metadata: Metadata = {
+  title: "NutriTrack AI",
+  description: "An explainable, culturally-aware nutrition decision-support prototype.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover", // lets env(safe-area-inset-*) report real insets so the bottom bar and padding clear the home indicator
+  themeColor: "#3a1d3f",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en" className={jakarta.variable}>
+      <body className="min-h-dvh antialiased">
+        <OfflineBanner />
+        {children}
+      </body>
+    </html>
+  );
+}

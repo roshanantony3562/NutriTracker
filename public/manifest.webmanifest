@@ -1,0 +1,10 @@
+{
+  "name": "NutriTrack AI",
+  "short_name": "NutriTrack",
+  "description": "Explainable, culturally-aware nutrition companion (student prototype)",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#3a1d3f",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

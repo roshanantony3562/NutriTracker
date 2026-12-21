@@ -1,0 +1,326 @@
+// NutriTrack AI — data model (SRS §10). Local SQLite database via Prisma.
+// SQLite has no enums/arrays: enum-like fields are validated Strings and
+// lists are stored as JSON strings (parsed in src/lib/json.ts).
+// Nutrient columns are nullable on purpose: NULL means "unknown", never zero.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String   @id @default(cuid())
+  email                String   @unique
+  passwordHash         String
+  name                 String?
+  role                 String   @default("user") // user | admin
+  dietPattern          String   @default("vegetarian") // vegan | vegetarian | eggetarian | non_vegetarian
+  dislikes             String   @default("[]") // JSON string[]
+  allergies            String   @default("[]") // JSON string[]
+  availableIngredients String   @default("[]") // JSON string[]
+  budgetPerMealInr     Int?
+  wellnessGoal         String   @default("balanced") // balanced | more_protein | more_fibre | energy_awareness
+  weightFeatures       Boolean  @default(false)
+  weightKg             Float?
+  aiConsent            Boolean  @default(false)
+  onboarded            Boolean  @default(false)
+  sessionVersion       Int      @default(0) // bumped on password change: older session cookies stop working
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  goal          NutritionGoal?
+  bodyProfile   BodyProfile?
+  weightEntries WeightEntry[]
+  avatar        UserAvatar?
+  mealLogs      MealLog[]
+  hydrationLogs HydrationLog[]
+  suggestions   MealSuggestion[]
+  feedback      UserFeedback[]
+  reminders     Reminder[]
+  recipes       Recipe[]
+  foods         Food[]         @relation("CreatedFoods")
+  reports       FoodReport[]
+}
+
+model NutritionGoal {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  energyKcal Float
+  proteinG   Float
+  carbsG     Float
+  fatG       Float
+  fibreG     Float
+  ironMg     Float?
+  calciumMg  Float?
+  waterMl    Int
+  basis      String   @default("general_reference") // general_reference | user_set | personalised
+  waterBasis String   @default("general_reference") // same values; the water goal can follow body details on its own
+  updatedAt  DateTime @updatedAt
+}
+
+// Profile photo: a 256 px JPEG re-encoded on the server (no metadata). Kept in its own table so
+// the bytes are only read by /api/avatar, never with every User query.
+model UserAvatar {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Bytes
+  updatedAt DateTime @updatedAt
+}
+
+// Body information behind personalised targets (src/lib/nutrition/personal.ts).
+// Current weight stays in User.weightKg (kept in sync with the latest WeightEntry).
+model BodyProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  heightCm      Float
+  goalWeightKg  Float
+  age           Int
+  sex           String // female | male | unspecified (Mifflin-St Jeor needs a sex constant)
+  activityLevel String // sedentary | light | moderate | very | extreme
+  weightGoal    String // lose | maintain | gain
+  /// Pregnancy, a medical condition affecting diet or a history of disordered eating: no targets are generated.
+  specialNeeds  Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Weight history. One entry per user per day: a second entry the same day updates it; earlier days are never overwritten.
+model WeightEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String // YYYY-MM-DD in the app time zone
+  weightKg  Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model Food {
+  id                  String   @id @default(cuid())
+  name                String
+  localNames          String   @default("[]") // JSON string[] — regional aliases
+  category            String
+  kind                String   @default("food") // food | ingredient | recipe | product
+  diet                String // vegan | vegetarian | eggetarian | non_vegetarian
+  allergens           String? // JSON string[]; NULL = allergen data unknown
+  ingredients         String   @default("[]") // JSON string[] of ingredient names
+  ingredientsComplete Boolean  @default(false)
+  mealTypes           String   @default("[]") // JSON MealType[] the item is typically eaten at
+  costInr             Float? // approx. cost of the default serving
+  prepMinutes         Int?
+  region              String? // cuisine: kerala | south_indian | north_indian | indian | chinese | japanese | korean | italian | mexican | american | middle_eastern | european | general
+  source              String
+  sourceId            String?  @unique // external record id, e.g. "usda-sr:167512" (idempotent imports)
+  verified            Boolean  @default(false)
+  createdById         String?
+  createdBy           User?    @relation("CreatedFoods", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  nutrients     FoodNutrient?
+  servings      FoodServing[]
+  recipe        Recipe?
+  product       Product?
+  usedInRecipes RecipeIngredient[]
+  logItems      MealLogItem[]
+  suggestions   MealSuggestion[]
+  reports       FoodReport[]
+
+  @@index([name])
+  @@index([category])
+  @@index([region])
+  @@index([createdById])
+}
+
+model FoodNutrient {
+  id            String @id @default(cuid())
+  foodId        String @unique
+  food          Food   @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  referenceQty  Float  @default(100)
+  referenceUnit String @default("g") // g | ml
+  energyKcal    Float?
+  proteinG      Float?
+  carbsG        Float?
+  fatG          Float?
+  fibreG        Float?
+  ironMg        Float?
+  calciumMg     Float?
+  source        String
+}
+
+model FoodServing {
+  id        String  @id @default(cuid())
+  foodId    String
+  food      Food    @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  label     String // e.g. "1 idli", "1 cup"
+  grams     Float // grams (or ml for liquids) per 1 of this serving
+  isDefault Boolean @default(false)
+
+  @@index([foodId])
+}
+
+model Recipe {
+  id          String             @id @default(cuid())
+  foodId      String             @unique
+  food        Food               @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  servings    Int
+  yieldGrams  Float? // cooked weight; defaults to sum of raw ingredient weights
+  notes       String?
+  ingredients RecipeIngredient[]
+  createdAt   DateTime           @default(now())
+}
+
+model RecipeIngredient {
+  id       String @id @default(cuid())
+  recipeId String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  foodId   String
+  food     Food   @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  grams    Float
+
+  @@index([recipeId])
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  barcode       String   @unique
+  brand         String?
+  foodId        String   @unique
+  food          Food     @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  labelServingG Float?
+  source        String
+  verified      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+}
+
+model MealLog {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String // YYYY-MM-DD in the app time zone
+  mealType  String // breakfast | lunch | dinner | snack
+  notes     String?
+  items     MealLogItem[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([userId, date, mealType])
+  @@index([userId, date])
+}
+
+// Nutrients are snapshotted at log time so later catalogue edits do not rewrite history.
+model MealLogItem {
+  id           String   @id @default(cuid())
+  mealLogId    String
+  mealLog      MealLog  @relation(fields: [mealLogId], references: [id], onDelete: Cascade)
+  foodId       String?
+  food         Food?    @relation(fields: [foodId], references: [id], onDelete: SetNull)
+  foodName     String
+  servingLabel String
+  servingQty   Float
+  grams        Float
+  energyKcal   Float?
+  proteinG     Float?
+  carbsG       Float?
+  fatG         Float?
+  fibreG       Float?
+  ironMg       Float?
+  calciumMg    Float?
+  estimated    Boolean  @default(true)
+  source       String
+  /// Client-generated idempotency key: a retried or double-tapped "add" never creates a second row.
+  clientKey    String?  @unique
+  createdAt    DateTime @default(now())
+
+  @@index([mealLogId])
+}
+
+model HydrationLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  ml        Int
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+model MealSuggestion {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date         String
+  mealType     String
+  foodId       String
+  food         Food           @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  servingLabel String
+  grams        Float
+  score        Float
+  factors      String // JSON factor breakdown
+  explanation  String // JSON string[]
+  missingData  String // JSON string[]
+  gapNutrients String // JSON NutrientKey[]
+  mode         String // gap | balance
+  rank         Int
+  status       String         @default("pending") // pending | accepted | rejected | logged
+  feedback     UserFeedback[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([userId, date])
+}
+
+model UserFeedback {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  suggestionId String
+  suggestion   MealSuggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+  action       String // accepted | rejected
+  reason       String?
+  createdAt    DateTime       @default(now())
+
+  @@index([userId])
+}
+
+model Reminder {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String // meal | water
+  time       String // HH:MM
+  label      String?
+  enabled    Boolean  @default(true)
+  paused     Boolean  @default(false)
+  quietStart String? // HH:MM
+  quietEnd   String? // HH:MM
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model FoodReport {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  foodId     String
+  food       Food      @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  message    String
+  status     String    @default("open") // open | resolved
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@index([status])
+}

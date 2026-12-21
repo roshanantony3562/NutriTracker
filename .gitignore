@@ -1,0 +1,59 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed). Secrets (AUTH_SECRET, GEMINI_API_KEY) live here: never commit.
+.env*
+# ...except the template, which holds no secrets.
+!.env.example
+
+# downloaded USDA FoodData Central CSVs (re-download: see README "Food catalogue")
+/.usda-data/
+# local database and backups: real accounts, password hashes and food logs. Never commit.
+/prisma/*.db
+/prisma/*.db-journal
+/prisma/*.db.bak-*
+
+# verification builds (NEXT_DIST_DIR) and local screenshots, which can show personal data
+/.next-verify/
+/390x844/
+/.impeccable/review/
+/.impeccable/questions/
+
+# local Claude Code settings
+/.claude/settings.local.json
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts

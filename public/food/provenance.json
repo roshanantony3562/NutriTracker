@@ -1,0 +1,191 @@
+{
+  "cat/beverage.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Masala_Tea_and_South_Indian_Filter_Coffee.jpg",
+    "title": "Masala Tea and South Indian Filter Coffee.jpg",
+    "author": "Alpha from Melbourne, Australia",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "resized": "500px wide"
+  },
+  "cat/bread.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Chappati-0015.jpg",
+    "title": "Chappati-0015.jpg",
+    "author": "Caduser2003 at Malayalam Wikipedia",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "resized": "500px wide"
+  },
+  "cat/breakfast_dish.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Idli_Sambar-Noida-UP-SP004.jpg",
+    "title": "Idli Sambar-Noida-UP-SP004.jpg",
+    "author": "Sutapa Pal",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "resized": "500px wide"
+  },
+  "cat/curry.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Egg_curry_pic.jpg",
+    "title": "Egg curry pic.jpg",
+    "author": "Ekabhishek",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "resized": "500px wide"
+  },
+  "cat/dairy_egg.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Eggs_in_basket_2020_G1.jpg",
+    "title": "Eggs in basket 2020 G1.jpg",
+    "author": "George Chernilevsky",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "resized": "500px wide"
+  },
+  "cat/fast_food.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Eq_it-na_pizza-margherita_sep2005_sml.jpg",
+    "title": "Eq it-na pizza-margherita sep2005 sml.jpg",
+    "author": "Valerio Capello at English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "resized": "500px wide"
+  },
+  "cat/fruit.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Apples_and_bananas_in_bowl.jpg",
+    "title": "Apples and bananas in bowl.jpg",
+    "author": "Dj Galaxy",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "resized": "500px wide"
+  },
+  "cat/grain_cereal.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Havregryn2.JPG",
+    "title": "Havregryn2.JPG",
+    "author": "Sten Porse",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "resized": "500px wide"
+  },
+  "cat/ingredient.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Common_Indian_household_spices_in_a_bowl.jpg",
+    "title": "Common Indian household spices in a bowl.jpg",
+    "author": "No machine-readable author provided. Pamri assumed (based on copyright claims).",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "resized": "500px wide"
+  },
+  "cat/legume.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Beetroot_leaves_dal.JPG",
+    "title": "Beetroot leaves dal.JPG",
+    "author": "Nithyasrm",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "resized": "500px wide"
+  },
+  "cat/meat_poultry.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Max%27s_Roasted_Chicken_-_Evan_Swigart.jpg",
+    "title": "Max's Roasted Chicken - Evan Swigart.jpg",
+    "author": "Evan Swigart from Chicago, USA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "resized": "500px wide"
+  },
+  "cat/mixed_dish.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Biryani_Home.jpg",
+    "title": "Biryani Home.jpg",
+    "author": "Shyamveer.singh1982",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "resized": "500px wide"
+  },
+  "cat/nuts_seeds.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Mixed_nuts_small_white1.jpg",
+    "title": "Mixed nuts small white1.jpg",
+    "author": "User:Melchoir",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "resized": "500px wide"
+  },
+  "cat/rice_grain.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Typical_Middle_Class_Home_North_Indian_Food.jpg",
+    "title": "Typical Middle Class Home North Indian Food.jpg",
+    "author": "Narentiwari",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "resized": "500px wide"
+  },
+  "cat/seafood.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:081223_fried_fish.JPG",
+    "title": "081223 fried fish.JPG",
+    "author": "Luisfi",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "resized": "500px wide"
+  },
+  "cat/side.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Making_Of_Payar_Thoran.jpg",
+    "title": "Making Of Payar Thoran.jpg",
+    "author": "Kalakki at Malayalam Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "resized": "500px wide"
+  },
+  "cat/snack.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Pazham_pori_making_05b.jpg",
+    "title": "Pazham pori making 05b.jpg",
+    "author": "Vis M",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "resized": "500px wide"
+  },
+  "cat/snack_dessert.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Piece_of_chocolate_cake_on_a_white_plate_decorated_with_chocolate_sauce.jpg",
+    "title": "Piece of chocolate cake on a white plate decorated with chocolate sauce.jpg",
+    "author": "Daria YakovlevaMinor edits made by Subsidiary account",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "resized": "500px wide"
+  },
+  "cat/soup_sauce.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Rasam_in_vessel.jpg",
+    "title": "Rasam in vessel.jpg",
+    "author": "No machine-readable author provided. Pamri assumed (based on copyright claims).",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "resized": "500px wide"
+  },
+  "cat/vegetable.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Fresh_Vegetables_for_sell.jpg",
+    "title": "Fresh Vegetables for sell.jpg",
+    "author": "Gaurav Dhwaj Khadka",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "resized": "500px wide"
+  },
+  "sadya.jpg": {
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Sadya_Vibhavangal_Ready_to_Serve_133918.jpg",
+    "title": "Sadya Vibhavangal Ready to Serve 133918.jpg",
+    "author": "Rameshng",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "resized": "960px wide"
+  }
+}

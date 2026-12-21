@@ -1,0 +1,33 @@
+{
+  "name": "Spice market",
+  "replaces": "violet/lavender reference world",
+  "colors": {
+    "shell": "#3a1d3f",
+    "bg": "#f6f3ee",
+    "surface": "#ffffff",
+    "ink": "#241a27",
+    "muted": "#675b69",
+    "line": "#ece5e1",
+    "lineStrong": "#d8ccc8",
+    "cta": "#cf3a1f",
+    "ctaDeep": "#a92c15",
+    "spice": "#f4b41a",
+    "spiceSoft": "#fff3d1",
+    "accent": "#7a2f7d",
+    "accentDeep": "#55205a",
+    "accentSoft": "#f5e8f3",
+    "foodGroups": {
+      "chilli": "#d9381e",
+      "turmeric": "#e09a00",
+      "leaf": "#2e9e4f",
+      "brinjal": "#7a2f7d",
+      "sky": "#1f86d6",
+      "coconut": "#9a5a26",
+      "guava": "#e0407a",
+      "teal": "#0f8f83"
+    }
+  },
+  "fonts": { "display": "Bricolage Grotesque", "body": "Figtree" },
+  "radius": { "card": "18px", "button": "12px" },
+  "imagery": "public/food (Wikimedia Commons, see CREDITS.md and provenance.json)"
+}

@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+
+/** FR-13: export all of the signed-in user's personal data as JSON. */
+export async function GET() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const userId = session.userId;
+  const [user, goal, mealLogs, hydration, suggestions, feedback, reminders, foods, bodyProfile, weightHistory, avatar] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        email: true, name: true, dietPattern: true, dislikes: true, allergies: true, availableIngredients: true,
+        budgetPerMealInr: true, wellnessGoal: true, weightFeatures: true, weightKg: true, aiConsent: true, createdAt: true,
+      },
+    }),
+    prisma.nutritionGoal.findUnique({ where: { userId } }),
+    prisma.mealLog.findMany({ where: { userId }, include: { items: true }, orderBy: { date: "asc" } }),
+    prisma.hydrationLog.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    prisma.mealSuggestion.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    prisma.userFeedback.findMany({ where: { userId } }),
+    prisma.reminder.findMany({ where: { userId } }),
+    prisma.food.findMany({ where: { createdById: userId }, include: { nutrients: true, servings: true, recipe: { include: { ingredients: true } } } }),
+    prisma.bodyProfile.findUnique({ where: { userId } }),
+    prisma.weightEntry.findMany({ where: { userId }, orderBy: { date: "asc" } }),
+    prisma.userAvatar.findUnique({ where: { userId } }),
+  ]);
+  const profilePhoto = avatar ? { contentType: "image/jpeg", updatedAt: avatar.updatedAt, base64: Buffer.from(avatar.data).toString("base64") } : null;
+  const body = JSON.stringify(
+    { exportedAt: new Date().toISOString(), user, profilePhoto, goal, bodyProfile, weightHistory, mealLogs, hydration, suggestions, feedback, reminders, customFoods: foods },
+    null,
+    2,
+  );
+  return new NextResponse(body, {
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Disposition": `attachment; filename="nutritrack-export-${new Date().toISOString().slice(0, 10)}.json"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}
