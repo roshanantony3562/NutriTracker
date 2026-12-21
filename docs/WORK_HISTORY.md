@@ -1,12 +1,14 @@
 # NutriTrack AI — Work History
 
-**Last updated:** 16 December 2026 (session 7)
+**Last updated:** 21 December 2026 (session 8)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
-**Current state:** a working Next.js 15 + local SQLite prototype with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It now also has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Latest checks (session 7):
+**Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
+**Current state:** a working Next.js 15 + local SQLite prototype with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Latest checks (session 8):
 - TypeScript and ESLint: clean
-- 98 unit tests (vitest): all pass
-- Headless-browser end-to-end runs of every new flow: all pass
-- Not re-run in session 7: `npm run test:actions` and `npm run smoke` (last green in session 6; see §6)
+- 101 unit tests (vitest): all pass
+- Production build (`.next-verify`): passes
+- Live Gemini calls through the app's own code (demo account): chat, chat memory and tips all work
+- Not re-run since session 6: `npm run test:actions` and `npm run smoke` (see §6)
 
 ---
 
@@ -21,6 +23,8 @@
 | UI | "Spice market" design (`DESIGN.md`): Plus Jakarta Sans, #F8F7F4 ground, #D9472B accent, aubergine sidebar / bottom bar, food photos, a distinct card composition per purpose (meal cards, calorie ring, macro rings, filling water glass, …) |
 | Personalisation | Body profile + weight history (`/body`, `/weight`); targets from Mifflin-St Jeor with safety floors; personal water goal (30 ml/kg + activity); profile photo |
 | Catalogue | 12,794 foods in the DB: 57 seeded + 84 curated Indian foods (estimates) + 12,651 imported USDA foods (SR Legacy = verified source, FNDDS = estimate); 22 browse groups |
+| AI assistant | Optional, `/assistant` (session 8): Google Gemini via `@google/genai` on the server, default model `gemini-3.5-flash-lite`. Off without `GEMINI_API_KEY`; per user, only after AI consent. The Gap → Swap engine stays local and deterministic |
+| Source control | Git repo pushed to GitHub (session 8). Secrets, the database and screenshots are git-ignored |
 
 ## 2. Decisions made by the user
 
@@ -39,6 +43,11 @@
 | Water goal (session 7) | Follows the body profile on its own (`NutritionGoal.waterBasis`); a goal typed in by hand is never overwritten; none for special needs / under 18. |
 | Analytics & Water pages (session 7) | First kept untouched; later the user asked for both to be redesigned too (done, no functional change). |
 | Gmail-only sign-up + forgot password (session 7) | **Built, then removed at the user's request** because email sending (Gmail SMTP app password) was not set up. The app is back to plain email + password. |
+| Sparkle icons (session 8) | **Removed app-wide.** Decorative ones deleted; where a slot needs an icon (nav "Suggestions", landing feature card, suggestions empty state) it is now a chef's hat. |
+| AI assistant (session 8) | The user asked for a Gemini chatbot + smart suggestions (their brief was written for Android; built the web equivalent instead) and to **keep current functionality the same**. Gemini is the second external service the user approved. Gated on the existing `User.aiConsent` switch; nothing about logging, suggestions or analytics changed. |
+| Assistant look (session 8) | Matched to the user's reference image "NutriTrack AI Muscle Gain Guide 1.png": a light-blue frosted-glass water theme, **scoped to the assistant page only**. The rest of the app stays "Spice market". |
+| Gemini model (session 8) | `gemini-3.5-flash-lite` (≈2 s replies). The requested `gemini-2.5-flash` is retired for new keys; `gemini-3.8-flash` took 109 s and then reported overload; the `gemini-flash-latest` alias doesn't exist for this key. Override with `GEMINI_MODEL`. |
+| GitHub (session 8) | Pushed to `roshanantony3562/NutriTracker`. The access token is **never** stored in the project; it lives in Windows Credential Manager. |
 
 ## 3. Setup
 
@@ -50,6 +59,11 @@
 - A vitest peer-dependency conflict was fixed by moving `@types/node` to v24.
 - `.env` holds a random 48-byte `AUTH_SECRET` and is git-ignored. `.env.example` contains no secrets.
 - `next.config.ts` accepts an optional `NEXT_DIST_DIR` (default `.next`). A verification build can then run beside a live `next dev` without either one overwriting the other's output. Session 7 raised the server-action body limit to 6 MB (`experimental.serverActions.bodySizeLimit`) for un-shrunk profile photos.
+- Session 8:
+  - runtime dependency `@google/genai` 3.12.0 (official Google Gen AI SDK). npm reported that `protobufjs`'s install script is not in `allowScripts`; the app does not need it.
+  - `.env` / `.env.example`: `GEMINI_API_KEY` (server only, never sent to the browser) and optional `GEMINI_MODEL`.
+  - Git 2.56.1 installed by the user (winget's download kept timing out). Repo-local identity `roshanantony3562` with the GitHub noreply email, so no personal email is in the history.
+  - `.gitignore` additions: `prisma/*.db` and `*.db-journal` (real accounts and logs), `.next-verify/`, the `390x844/` and `.impeccable/review|questions/` screenshot folders, `.claude/settings.local.json`; `!.env.example` so the template is committed.
 
 ## 4. What is built
 
@@ -108,6 +122,7 @@
 - `changePassword` checks the current password with bcrypt and shares the login rate limiter. Since session 7 it also bumps `User.sessionVersion`: every other device's session stops working and the current device gets a fresh cookie (`signIn` in `src/lib/auth.ts`).
 - Session check (session 7): `getSession()` / `requireUser()` load the user and compare the cookie's version with `User.sessionVersion`. Because the middleware can't read the DB, it no longer bounces signed-in visitors off `/login` and `/signup`; those pages redirect themselves.
 - Profile photos are served only to their owner by `/api/avatar` (401 signed out, 404 none). Versioned URLs (`?v=<updatedAt>`) are cached; unversioned requests are `no-store`.
+- Assistant (session 8): every request needs a signed-in user **with AI consent on**, and is limited to 30 per user per 10 minutes (`assistantLimiter` in `src/lib/rateLimit.ts`, the same in-memory `FailureLimiter`). The Gemini key is read only in server code; client bundles were checked and contain neither the SDK nor the key name. What is sent to Google is minimised (§4.7).
 
 ### 4.4 Server actions and API
 - **Actions:**
@@ -121,6 +136,7 @@
   - goals: save, reset (refuses < 1000 kcal)
   - foods: create recipe, report, save manual product (packaged / dish / drink)
   - admin: update food, resolve report
+  - assistant (session 8): `askAssistant` (one chat turn), `getAssistantSuggestions` (3–5 tips), `enableAiConsent`
 - **API routes:**
   - `/api/foods/search`: `q`, `group` (browse key), `offset`; token AND search over name, local names, category and cuisine; ranked; 30 per page with `hasMore`. Each result includes `per100` {kcal, protein, carbs, fat, unit} and a `sourceTag`.
   - `/api/foods/[id]`: includes `category`.
@@ -137,11 +153,13 @@ The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The 
 - **Cards, each with its own composition** (`src/components/MealCard.tsx` and the pages):
   - Meal cards: breakfast sunrise gradient + sun, lunch white with leaves and photos at the bottom, dinner a dark night card with moon and stars, snacks coral dots with a side photo; each has its own empty-state illustration and "Log {meal}" button.
   - Dashboard: meal progress ring + one checkpoint per meal; Calories card (big ring, bold Eaten figure, target/remaining tiles); Nutrition breakdown (protein/carbs/fat rings, fibre/water bars); recommendation card (photo with gradient, badge, score); water card that fills like a glass; weight card as a scale ruler; day summary with round nutrient badges.
-  - Suggestions: hero photo with a score ring; alternatives with round photos and rank badges. Food detail: name on the photo, floating kcal chip. Log tray: header in the meal''s colours (`src/lib/mealTheme.ts`). Settings: aubergine band with decorative circles, profile photo uploader.
+  - Suggestions: hero photo with a score ring; alternatives with round photos and rank badges. Food detail: name on the photo, floating kcal chip. Log tray: header in the meal's colours (`src/lib/mealTheme.ts`). Settings: aubergine band with decorative circles, profile photo uploader.
   - Water page: a filling glass with a moving wave, glass-count chips, preset tiles (150/250/500 ml), a "Your water goal" card that explains the number, and a droplet timeline of entries.
-  - Analytics: icon headers, tinted chart areas, labelled dashed target lines, the average of fully logged days, donut with the week''s macro kcal in the centre, numbered "This week" insights.
+  - Analytics: icon headers, tinted chart areas, labelled dashed target lines, the average of fully logged days, donut with the week's macro kcal in the centre, numbered "This week" insights.
 - Decorative helpers `.deco-dots`, `.deco-ticks`, `.deco-stars`, `.wave-drift`, `.tap`; all motion is off under `prefers-reduced-motion`.
 - `/hero-demo` shows the hero-ascii component added on request (signed-in only).
+- Session 8: no sparkle icons anywhere (chef's hat where an icon is needed). New entry points to the assistant: an "Assistant" item in the desktop sidebar and a chat button in the dashboard header. The phone tab bar keeps its 5 tabs.
+- **Assistant page, "aqua" theme** (session 8; only on `/assistant`): `.aqua`, `.glass`, `.droplet`, `.aqua-in`, `.aqua-dot` in `globals.css`; `src/components/assistant/AquaShell.tsx` (full-height frame, header with back / logo / "Your Nutrition Assistant" / new-chat, decorative droplets, and the `DropBot` water-drop robot avatar as an SVG). Navy user bubbles, white glass assistant bubbles, replies' "- Label: detail" bullets drawn as icon rows, a "Get tips" bubble ending in a navy "Show meal ideas →" link to `/radar`, quick actions (Check my nutrition, Get tips, Track water, More; icon over label on phones), "Ask anything…" pill with a round send button. The set-up and consent screens use the same frame.
 
 ### 4.6 Personalised nutrition, weight and water (session 7)
 
@@ -150,6 +168,16 @@ The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The 
 - `src/lib/body.ts`: `applyPersonalTargets(userId, "apply" | "if-personalised")` writes energy/macros (basis) and water (`waterBasis`, via `nextWaterGoal` in `src/lib/nutrition/waterGoal.ts`) separately.
 - Pages: `/body` (profile form with live preview, target grid, flags), `/weight` (log form, chart with goal line, history list that doubles as the table view); Goals and Settings show where targets come from (`BASIS_LABEL`).
 - Example results (unit tests): 50 kg / 160 cm / 22 F / moderate / gain → 2150 kcal, 60 g protein, 2.0 L water; 75 kg / 175 cm / 30 M / moderate / lose → 2130 kcal, 90 g protein, 2.75 L water, about 22 weeks to goal.
+
+### 4.7 NutriTrack Assistant (session 8)
+
+- **Files:** `src/lib/ai/gemini.ts` (client, system instruction, chat, tips, error mapping), `src/lib/ai/context.ts` (day summary), `src/app/actions/assistant.ts`, `src/components/AssistantChat.tsx`, `src/app/(app)/assistant/page.tsx`, `src/lib/ai/gemini.test.ts`.
+- **Chat:** multi-turn. The browser keeps the conversation (sessionStorage, per user and tab, last 60 messages) and sends it with each message; the server replays the last 20 turns as the Gemini chat history, so no schema change was needed. The current day summary rides along with each new message.
+- **Tips:** `contextualSuggestions` asks for 3–5 items as JSON (`responseJsonSchema`: title, detail, a follow-up question), validated with zod. The follow-ups become quick-question chips.
+- **System instruction:** Kerala/Indian home food and household servings; respect diet, allergies and dislikes; logs are estimates and unknown is not zero; no diagnosis, prescriptions or extreme restriction; defer to a clinician for special needs; short replies with "- Label: detail" bullets; the assistant can't change logs and points to the right page instead.
+- **Sent to Google:** the message, the conversation so far, and a day summary (meals logged, nutrient totals vs targets and their status, water, diet, allergies, dislikes, ingredients at home, wellness goal, a special-needs flag). **Never** name, email, weight or body measurements.
+- **Consent:** the existing `User.aiConsent` switch. Its wording in Settings → Privacy and in onboarding said "no data leaves this server for AI"; it now describes exactly what the assistant sends. Users without consent see a screen listing what would be sent, with a "Turn on" button.
+- **Errors:** friendly messages for no key, rejected key, retired model (404 → "set GEMINI_MODEL"), rate limit (429), Gemini unavailable (5xx), no internet, blocked or empty replies. Brief 500/503s are retried once (seen in testing). Unexpected errors are logged on the server with Google's original error.
 ## 5. Session log
 
 ### Session 1: build the prototype
@@ -174,7 +202,7 @@ The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The 
   - the SVG check mark
   - the three-state next-meal card logic
 
-### Session 4: purple/lavender redesign (current look)
+### Session 4: purple/lavender redesign (superseded in session 7)
 - Redesigned every page to match the user's reference image (§4.5).
 - Additive changes only:
   - `per100` in search results and `category` in food detail
@@ -252,12 +280,36 @@ Standing rules this session: no change to existing functionality unless asked; n
 - **All cards redesigned** so each has its own look (§4.5), across dashboard, suggestions, food detail, log tray, settings, empty states; then the **Analytics and Water pages** too, when the user asked. No calculation, data or navigation changed. The only additions: the average of fully logged days on each analytics chart and "X L to go" on the water page.
 - **Personal water goal** for every user with body details (own `waterBasis`; explained on the Water page with a one-tap "Use X L").
 - **Profile photo upload** (Settings): shrunk in the browser, re-encoded on the server with sharp (GPS/camera metadata removed), private `/api/avatar`, shown in the settings card and dashboard header, removable, included in the export.
-- **Support questions:** the laptop couldn''t open the home page because that browser''s account (a personal Gmail account) hadn''t finished onboarding (the dashboard redirects to `/onboarding`), and `/home` is not a route (home is `/dashboard`). Admin access is the seeded `admin@nutritrack.local` account. Passwords can''t be read back (bcrypt hashes); they can only be reset.
+- **Support questions:** the laptop couldn't open the home page because that browser's account (a personal Gmail account) hadn't finished onboarding (the dashboard redirects to `/onboarding`), and `/home` is not a route (home is `/dashboard`). Admin access is the seeded `admin@nutritrack.local` account. Passwords can't be read back (bcrypt hashes); they can only be reset.
 - **Gmail-only sign-up with emailed codes + forgot password by email: built, then removed.** It was complete and passed a 16-step browser test, but no Gmail SMTP app password was set, so codes only reached the server log. The user asked to go back to the previous login. Everything was removed (pages, actions, mail code, `nodemailer`, DB fields via a migration); kept: the session version, so a password change still signs out other devices.
-- **Fixes along the way:** the headless screenshot script once clicked the app''s own Log out (it now only signs in on `/login`); meal-card chips overlapping at 390 px; badge text truncating on desktop; a `-0` adjustment in `computePlan`; a stale shadow DB file breaking the drift check; avatar responses cached under an unversioned URL.
+- **Fixes along the way:** the headless screenshot script once clicked the app's own Log out (it now only signs in on `/login`); meal-card chips overlapping at 390 px; badge text truncating on desktop; a `-0` adjustment in `computePlan`; a stale shadow DB file breaking the drift check; avatar responses cached under an unversioned URL.
+
+### Session 8: Gemini assistant, aqua chat theme, GitHub (21 Dec 2026)
+
+Standing rule this session: keep current functionality the same. No schema change, no migration, no re-seed.
+
+- **Started `npm run dev`.**
+- **Sparkle icons removed** everywhere (dashboard and suggestions badges, suggest button, water page tag and button, landing page); chef's hat in the nav, landing feature card and suggestions empty state.
+- **Gemini assistant** (§4.7). The pasted brief asked for an Android app (Kotlin, Gradle, `BuildConfig`); the project has no Android code, so the user agreed to the web equivalent: `.env` instead of `local.properties`, server actions instead of a ViewModel, type-check + build instead of `assembleDebug`.
+- **API key added** by the user. Testing it showed the planned default model name didn't exist and `gemini-2.5-flash` is retired, so the default became `gemini-3.5-flash-lite` after timing four models. An early chat had failed with only a generic message; that led to the retired-model message, server logging of the original error, and the one-time retry.
+- **Chat restyled** to the user's reference image (§4.5). Differences from the image on purpose: the app's own logo; a speech-bubble icon in the input instead of the sparkle; the top-right button starts a new chat (no conversation history exists to show); a one-line "not medical advice" note. Checked with headless Chrome (CDP) as the demo user at 390 × 844 and 1440 × 900 in four states (conversation, tips, empty, consent). The demo user's AI consent was switched on only for each capture and restored to off; no real account was used. Fixes from the captures: chips wrapping and overflowing on phones, messages cutting off under the header, a bounce easing flagged by the design checker.
+- **GitHub:** `.gitignore` hardened (§3), all 196 pushable files scanned for the Gemini key, the token and `AUTH_SECRET` (none found), two personal email addresses removed from this file, README "Repository" section added, first commit `4333f66` (182 files) pushed to `main`.
 ## 6. Verification
 
-**Session 7 (latest):**
+**Session 8 (latest):**
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | ✅ clean |
+| `npx eslint` on changed files | ✅ clean |
+| `npx vitest run` | ✅ 101/101 (7 files; new: `src/lib/ai/gemini.test.ts`, error mapping) |
+| `npx next build` (into `.next-verify`) | ✅ `/assistant` 9.7 kB first-load page JS; no SDK or key name in client chunks |
+| Live Gemini through the app's code (demo account) | ✅ chat reply ≈5 s, second turn remembered the first, tips 3 items ≈1.6 s, no email in the context |
+| Headless Chrome captures of `/assistant` | ✅ 4 states × phone and desktop, no page errors |
+| Design checker (impeccable detect) | ✅ no findings |
+| `npm run test:actions`, `npm run smoke` | ⚠️ not re-run (still last green in session 6) |
+
+**Session 7:**
 
 | Check | Result |
 |---|---|
@@ -293,7 +345,9 @@ Standing rules this session: no change to existing functionality unless asked; n
 - `prisma/seed.ts` still writes `budgetPerMealInr`/`costInr` values; they are unused.
 - Ranking weights are project parameters, not clinically validated.
 - Reminders only fire while the app tab is open. There is no offline data cache.
-- Not implemented: photo-assisted logging and the optional AI integration (only the consent flag is stored).
+- Not implemented: photo-assisted logging.
+- Assistant: needs internet, a `GEMINI_API_KEY` and the user's AI consent. The conversation is kept only in the browser tab (closing it clears the chat; there is no saved history). Its rate limit is in memory like the login limiter. Google retires models over time: when replies start failing with "model isn't available", set `GEMINI_MODEL` in `.env`. AI answers can be wrong; the app says so on the page.
+- The GitHub token used for the first push was pasted into a chat. Revoke it at https://github.com/settings/tokens and use a new one; Git will ask for it once on the next push.
 - Login rate limiting is in memory: it resets on restart and covers one process only.
 - SQLite runs on one machine only. For deployment, switch the Prisma provider to PostgreSQL and move the limiter to the database or Redis.
 - Food photos are per category (`public/food/cat/`), not per dish. To add one, put it in `public/food/`, map it in `CATEGORY_PHOTO` (`src/components/ui.tsx`) and credit it in `CREDITS.md`.
@@ -302,7 +356,7 @@ Standing rules this session: no change to existing functionality unless asked; n
 - Email features (verification, forgot password) are not in the app. Without email, a forgotten password can only be reset by someone with access to the database.
 - Personal targets are estimates from equations, not medical advice; the app points under-18s and people with special needs to a professional.
 - The unslop audit ran without its canon server. To get a canon-verified audit, connect it first: `claude mcp add --transport http unslop https://oleg.design/unslop/mcp`.
-- The project folder is not a git repository, so there is no commit history.
+- Git on Windows shows "LF will be replaced by CRLF" warnings; they are harmless (files are stored with LF).
 
 ## 8. How to resume
 
@@ -311,7 +365,10 @@ cd "D:\project folder sem6\nutritrack"
 npm run dev            # http://localhost:3000
 npm test               # unit tests
 npm run db:seed        # reset demo data (WIPES the local DB, imported catalogue and all real accounts; ask first)
+git add -A; git commit -m "..."; git push   # publish to GitHub (main)
 ```
+
+Assistant: put `GEMINI_API_KEY=...` in `.env` (key from https://aistudio.google.com/apikey), then turn on AI consent in Settings → Privacy & data or on `/assistant`. Optional `GEMINI_MODEL=<name>` to change the model.
 
 Schema changes: back up `prisma/dev.db`, write the migration SQL by hand in `prisma/migrations/<timestamp>_<name>/`, stop `npm run dev`, then `npx prisma migrate deploy` and `npx prisma generate`. Never `prisma migrate dev` or `migrate reset` (they can wipe data).
 
