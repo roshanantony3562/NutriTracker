@@ -131,7 +131,7 @@ export default async function GoalsPage() {
             </button>
           </form>
           <p className="hint">
-            NutriTrack does not support very low energy targets or rapid weight-loss plans. If you have a medical condition or prescribed diet, please set targets
+            Vital does not support very low energy targets or rapid weight-loss plans. If you have a medical condition or prescribed diet, please set targets
             with a registered dietitian or clinician.
           </p>
         </section>

@@ -1,0 +1,81 @@
+{
+  "_about": "Human review of photos the automated check accepted. Listed files are never used for that food again; the script re-checks the food with other candidates. Key = food name, lower-cased.",
+  "banana (nendran)": {
+    "rejected": [
+      "Cavendish banana from Maracaibo.jpg"
+    ],
+    "reason": "Small dessert bananas, not the long angular Nendran plantain"
+  },
+  "boiled egg": {
+    "rejected": [
+      "Perfectly cooked hard-boiled egg cross-section showing latebra structure.jpg"
+    ],
+    "reason": "Annotated diagram (text and arrows on the photo)"
+  },
+  "carrot": {
+    "rejected": [
+      "A tray of fresh carrots.jpg"
+    ],
+    "reason": "Plastic bags of a pink item, not carrots"
+  },
+  "dates": {
+    "rejected": [
+      "Ban-khajur (Hindi- बन खजूर) (4019134218).jpg"
+    ],
+    "reason": "Not dates"
+  },
+  "fish fry (mackerel)": {
+    "rejected": [
+      "Ayala fry 01c.jpg"
+    ],
+    "reason": "Fried sardines, not mackerel"
+  },
+  "chapati": {
+    "rejected": [
+      "Making chapati at Kibera.jpg"
+    ],
+    "reason": "Street vendor and stall dominate the photo"
+  },
+  "cherupayar curry (green gram)": {
+    "rejected": [
+      "Puttu with Cherupayar(Mung bean) curry HDR.jpg"
+    ],
+    "reason": "Rice with a dry topping, not a green gram curry"
+  },
+  "koottu curry": {
+    "rejected": [
+      "Kootu curry.JPG"
+    ],
+    "reason": "Fried chunks, not Kerala koottu curry"
+  },
+  "oats porridge with milk": {
+    "rejected": [
+      "Breakfast porridge.jpg"
+    ],
+    "reason": "Yogurt with fruit and seeds, not oats porridge"
+  },
+  "parippu vada": {
+    "rejected": [
+      "Dal vada with sambar and chutney.jpg"
+    ],
+    "reason": "A thali plate with several dishes"
+  },
+  "potato": {
+    "rejected": [
+      "Potatoes, Wirral flower and vegetable show - DSC08219.JPG"
+    ],
+    "reason": "Competition table with prize cards (text)"
+  },
+  "rajma curry": {
+    "rejected": [
+      "Gourd rajma curry with coconut.jpg"
+    ],
+    "reason": "Coconut-based stew, not rajma"
+  },
+  "roasted chana": {
+    "rejected": [
+      "Roasted Chickpea Chana with Salt and Turmeric.jpg"
+    ],
+    "reason": "Boiled chickpeas, not roasted chana"
+  }
+}

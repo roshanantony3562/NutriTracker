@@ -121,7 +121,7 @@ export function ManualFoodForm({ date, meal }: { date: string; meal: MealType })
           ))}
         </div>
       </fieldset>
-      <p className="hint">Allergen information is recorded as unknown for foods you enter, so they are never treated as allergy-safe in suggestions.</p>
+      <p className="hint">Allergen information is recorded as unknown for foods you enter, so they are never treated as allergy-safe.</p>
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}

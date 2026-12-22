@@ -94,7 +94,7 @@ export function Reminders({ reminders }: { reminders: Reminder[] }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">
-        Reminders are local browser notifications and only fire while NutriTrack is open in a tab (MVP). They respect pause and quiet periods.
+        Reminders are local browser notifications and only fire while Vital is open in a tab (MVP). They respect pause and quiet periods.
       </p>
       {perm === "default" && (
         <button type="button" className="btn-secondary" onClick={async () => setPerm(await Notification.requestPermission())}>
@@ -141,12 +141,12 @@ export function DataControls() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="mb-2 text-sm text-muted">Download everything stored about you (profile, goals, logs, suggestions, feedback, custom foods) as JSON.</p>
+        <p className="mb-2 text-sm text-muted">Download everything stored about you (profile, goals, logs, workouts, past suggestions, custom foods) as JSON.</p>
         <a href="/api/export" className="btn-secondary">
           Export my data
         </a>
       </div>
-      <ConfirmDelete action={deleteMyLogs} label="Delete all logs" description="Deletes all your meal, water and suggestion logs. Your account and preferences stay." />
+      <ConfirmDelete action={deleteMyLogs} label="Delete all logs" description="Deletes all your meal, water and workout logs (and any saved meal suggestions). Your account and preferences stay." />
     </div>
   );
 }

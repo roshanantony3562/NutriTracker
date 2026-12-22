@@ -65,7 +65,9 @@ const g = globalThis as unknown as { __loginLimiters?: { byEmail: FailureLimiter
  * Assistant requests per user: 30 per 10 minutes, to protect the Gemini quota.
  * Every request is "recorded" (not only failures), so this works as a plain fixed-window counter.
  */
-export const assistantLimiter = g.__assistantLimiter ?? (g.__assistantLimiter = new FailureLimiter({ maxFailures: 30, windowMs: 10 * 60 * 1000 }));
+export const ASSISTANT_LIMIT = { max: 30, windowMin: 10 } as const;
+export const assistantLimiter =
+  g.__assistantLimiter ?? (g.__assistantLimiter = new FailureLimiter({ maxFailures: ASSISTANT_LIMIT.max, windowMs: ASSISTANT_LIMIT.windowMin * 60 * 1000 }));
 
 export const loginLimiters =
   g.__loginLimiters ??

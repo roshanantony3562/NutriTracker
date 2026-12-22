@@ -42,12 +42,12 @@ export function DropBot({ size = 44, waving = false }: { size?: number; waving?:
 
 /**
  * The assistant's full-height water-themed frame: header (back, logo, title, an action slot),
- * decorative droplets, and the content area. Fills the space between the top of the page and
- * the phone tab bar; a rounded panel on desktop.
+ * decorative droplets, and the content area. Full screen on phones (the tab bar is hidden on the
+ * assistant, so the chat gets the whole height); a rounded panel on desktop.
  */
 export function AquaShell({ action, children }: { action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="aqua relative isolate -mx-4 -mb-7 flex h-[calc(100dvh-4.25rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col overflow-hidden md:mx-0 md:mb-0 md:mt-6 md:h-[calc(100dvh-4.5rem)] md:rounded-[28px] md:shadow-[0_24px_50px_-30px_rgb(30_60_120/0.55)]">
+    <div className="aqua fixed inset-0 z-50 isolate flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:relative md:pt-0 md:inset-auto md:z-auto md:mt-6 md:h-[calc(100dvh-4.5rem)] md:min-h-[30rem] md:rounded-[28px] md:pb-0 md:shadow-[0_24px_50px_-30px_rgb(30_60_120/0.55)]">
       {/* Droplets: a large wet bubble breaking in at the top right, smaller beads elsewhere. */}
       <span className="droplet -right-16 -top-20 h-56 w-56 opacity-80" aria-hidden />
       <span className="droplet -right-6 top-24 h-12 w-12" aria-hidden />
@@ -58,14 +58,15 @@ export function AquaShell({ action, children }: { action?: React.ReactNode; chil
       <span className="droplet bottom-36 right-8 h-6 w-6" aria-hidden />
       <span className="droplet bottom-28 left-[12%] h-3.5 w-3.5" aria-hidden />
 
-      <header className="relative z-10 flex items-center gap-3 px-4 pb-2 pt-4 sm:px-6 md:pt-5">
+      {/* Above the content (z-20 vs z-10): the header's quick-actions dropdown overlaps the chat and must receive taps. */}
+      <header className="relative z-20 flex items-center gap-3 px-4 pb-2 pt-4 sm:px-6 md:pt-5">
         <Link href="/dashboard" aria-label="Back to home" className="glass flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[var(--aqua-ink)] transition hover:bg-white/80 md:hidden">
           <ArrowLeft size={22} strokeWidth={2.2} />
         </Link>
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <LogoMark size={40} className="shrink-0 rounded-xl shadow-[0_6px_14px_-8px_rgb(30_60_120/0.6)]" />
           <div className="min-w-0 leading-tight">
-            <h1 className="truncate text-heading font-bold tracking-[-0.02em] text-[var(--aqua-ink)]">NutriTrack AI</h1>
+            <h1 className="truncate text-heading font-bold tracking-[-0.02em] text-[var(--aqua-ink)]">Vital Assistant</h1>
             <p className="truncate text-ui font-medium text-[var(--aqua-blue)]">Your Nutrition Assistant</p>
           </div>
         </div>

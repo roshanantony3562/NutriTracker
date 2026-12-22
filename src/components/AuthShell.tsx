@@ -16,9 +16,9 @@ export function AuthShell({ title, sub, back = "/", children }: { title: string;
           <Link href={back} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink shadow-card hover:text-accent">
             <ChevronLeft size={22} strokeWidth={2.2} />
           </Link>
-          <Link href="/" aria-label="NutriTrack home" className="inline-flex items-center gap-2">
+          <Link href="/" aria-label="Vital home" className="inline-flex items-center gap-2">
             <LogoMark size={32} />
-            <span className="font-display text-title font-extrabold tracking-[-0.03em] text-accent-night">NutriTrack</span>
+            <span className="font-display text-title font-extrabold tracking-[0.04em] text-[#101b2d]">VITAL</span>
           </Link>
         </div>
         <div className="card mt-6 p-6 sm:p-8">

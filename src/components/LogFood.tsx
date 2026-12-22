@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, ChefHat, LoaderCircle, Mic, PackagePlus, Plus, Search } from "lucide-react";
+import { Check, ChefHat, LoaderCircle, Mic, PackagePlus, Plus, Search, Bot, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { aiFoodSearch, type AiFoodItem } from "@/app/actions/assistant";
 import { addLogItem } from "@/app/actions/meals";
 import { MealItemRow } from "@/components/MealItemRow";
 import { FoodThumb, fmt } from "@/components/ui";
@@ -58,6 +59,9 @@ export interface MealTray {
 
 type Tab = "search" | "describe";
 
+/** Gemini in the search bar: hidden when the server has no key; asks for consent before first use. */
+export type AiSearchMode = "off" | "needs-consent" | "on";
+
 export function LogFood({
   date,
   initialMeal,
@@ -65,6 +69,7 @@ export function LogFood({
   trays,
   dayKcal,
   initialFoodId,
+  ai = "off",
 }: {
   date: string;
   initialMeal: MealType;
@@ -72,6 +77,7 @@ export function LogFood({
   trays: Record<MealType, MealTray>;
   dayKcal: { eaten: number | null; target: number | null };
   initialFoodId?: string;
+  ai?: AiSearchMode;
 }) {
   const [meal, setMeal] = useState<MealType>(initialMeal);
   const [tab, setTab] = useState<Tab>("search");
@@ -212,7 +218,7 @@ export function LogFood({
       {selected && <ServingPicker foodId={selected.id} initialQty={selected.qty} date={date} mealType={meal} onDone={added} onCancel={() => setSelected(null)} />}
       {/* Search stays mounted while the picker is open, so the query and results survive each add. */}
       <div hidden={Boolean(selected) || tab !== "search"}>
-        <FoodSearch date={date} meal={meal} onPick={(id) => setSelected({ id, qty: 1 })} onQuickAdded={(m) => setToast(m)} recent={recent} />
+        <FoodSearch date={date} meal={meal} ai={ai} onPick={(id, qty = 1) => setSelected({ id, qty })} onQuickAdded={(m) => setToast(m)} recent={recent} />
       </div>
       {!selected && tab === "describe" && <Describe onPick={(id, qty) => setSelected({ id, qty })} />}
 
@@ -231,17 +237,43 @@ export function LogFood({
 function FoodSearch({
   date,
   meal,
+  ai,
   onPick,
   onQuickAdded,
   recent,
 }: {
   date: string;
   meal: MealType;
-  onPick: (id: string) => void;
+  ai: AiSearchMode;
+  onPick: (id: string, qty?: number) => void;
   onQuickAdded: (msg: string) => void;
   recent: { id: string; name: string; category: string; kind?: string }[];
 }) {
   const [q, setQ] = useState("");
+  // Gemini results for the text as it was when "Ask AI" was pressed; cleared when the text changes.
+  const [aiItems, setAiItems] = useState<AiFoodItem[] | null>(null);
+  const [aiState, setAiState] = useState<"idle" | "loading" | "consent" | string>("idle");
+  const aiAsked = useRef("");
+
+  async function askAi() {
+    const text = q.trim();
+    if (ai === "off" || text.length < 2 || aiState === "loading") return;
+    if (ai === "needs-consent") {
+      setAiState("consent");
+      return;
+    }
+    aiAsked.current = text;
+    setAiState("loading");
+    setAiItems(null);
+    const res = await aiFoodSearch(text).catch(() => ({ ok: false as const, error: "Couldn't reach the server. Try again." }));
+    if (aiAsked.current !== text) return; // the text changed while Gemini was thinking
+    if (res.ok) {
+      setAiItems(res.items);
+      setAiState("idle");
+    } else {
+      setAiState(res.error);
+    }
+  }
   const [group, setGroup] = useState<string>("");
   const [results, setResults] = useState<SearchResult[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -251,6 +283,13 @@ function FoodSearch({
   const url = (offset: number) => `/api/foods/search?q=${encodeURIComponent(q)}&group=${encodeURIComponent(group)}&offset=${offset}`;
 
   useEffect(() => {
+    // Nothing typed and no group picked: show no list (just recent foods), not the whole catalogue.
+    if (!q.trim() && !group) {
+      setResults(null);
+      setHasMore(false);
+      setState("idle");
+      return;
+    }
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       setState("loading");
@@ -317,15 +356,132 @@ function FoodSearch({
             id="food-q"
             type="search"
             autoComplete="off"
-            placeholder="Search 12,000+ foods: puttu, sushi, paneer…"
-            className="input rounded-full pl-11 shadow-card"
+            enterKeyHint={ai === "off" ? "search" : "go"}
+            placeholder={ai === "off" ? "Search 12,000+ foods: puttu, sushi, paneer…" : "Search foods, or type a meal: 2 dosa and chutney…"}
+            className={`input rounded-full pl-11 shadow-card ${ai === "off" ? "" : "pr-[6.75rem]"}`}
             style={{ borderColor: "transparent" }}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              if (aiItems || aiState !== "idle") {
+                aiAsked.current = "";
+                setAiItems(null);
+                setAiState("idle");
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && ai !== "off" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                askAi();
+              }
+            }}
           />
+          {ai !== "off" && (
+            <button
+              type="button"
+              onClick={askAi}
+              disabled={q.trim().length < 2 || aiState === "loading"}
+              title="Gemini splits what you typed into foods and finds them in the catalogue"
+              className="ai-search-btn absolute right-1.5 top-1/2 flex h-9 -translate-y-1/2 items-center gap-1.5 rounded-full px-3.5 text-small font-semibold text-white transition disabled:opacity-50"
+            >
+              {aiState === "loading" ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : <Bot size={16} strokeWidth={2.3} aria-hidden />}
+              Ask AI
+            </button>
+          )}
         </div>
-        <p className="hint px-1">Matches dish names, regional names (Malayalam / Hindi), cuisines and food groups.</p>
+        <p className="hint px-1">
+          {ai === "off"
+            ? "Matches dish names, regional names (Malayalam / Hindi), cuisines and food groups."
+            : "Search by dish or regional name, or type a whole meal and tap Ask AI (or press Enter) to have Gemini split it into foods."}
+        </p>
       </div>
+
+      {/* ---------- Gemini results ---------- */}
+      {aiState === "consent" && (
+        <div role="alert" className="ai-panel space-y-2 rounded-[22px] p-4 text-small">
+          <p className="font-semibold text-[#0f2547]">Turn on AI processing to use Ask AI.</p>
+          <p className="text-[#3b5781]">
+            Ask AI sends only the text you typed to Google Gemini. Switch it on in{" "}
+            <Link href="/settings/privacy" className="font-semibold text-[#245fcc] underline">
+              Privacy &amp; data
+            </Link>
+            . Normal search keeps working without it.
+          </p>
+        </div>
+      )}
+      {aiState === "loading" && (
+        <p role="status" className="ai-panel flex items-center gap-2 rounded-[22px] px-4 py-3 text-small font-medium text-[#3b5781]">
+          <Bot size={16} strokeWidth={2.3} className="animate-pulse text-[#245fcc]" aria-hidden /> Gemini is reading “{aiAsked.current}”…
+        </p>
+      )}
+      {aiState !== "idle" && aiState !== "loading" && aiState !== "consent" && (
+        <p role="alert" className="note">
+          {aiState}
+        </p>
+      )}
+      {aiItems && (
+        <section aria-labelledby="ai-h" className="ai-panel space-y-3 rounded-[22px] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 id="ai-h" className="flex items-center gap-2 text-ui font-bold text-[#0f2547]">
+              <Bot size={17} strokeWidth={2.3} className="text-[#245fcc]" aria-hidden />
+              {aiItems.length === 0 ? "Gemini found no foods in that" : `Gemini found ${aiItems.length} ${aiItems.length === 1 ? "food" : "foods"}`}
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                setAiItems(null);
+                aiAsked.current = "";
+              }}
+              aria-label="Close AI results"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[#3b5781] hover:bg-white/70"
+            >
+              <X size={17} strokeWidth={2.3} />
+            </button>
+          </div>
+          {aiItems.length === 0 && <p className="text-small text-[#3b5781]">Try naming the dishes, for example “2 idli, sambar and a chaya”.</p>}
+          <ol className="space-y-3">
+            {aiItems.map((it, i) => (
+              <li key={i} className="rounded-2xl bg-white/75 p-3">
+                <p className="text-ui font-semibold text-[#0f2547]">
+                  {it.quantity !== 1 || it.portion ? `${it.quantity}${it.portion ? ` ${it.portion}` : " ×"} ` : ""}
+                  {it.name}
+                </p>
+                {it.matches.length === 0 ? (
+                  <p className="mt-1 text-caption text-[#3b5781]">
+                    Not in the catalogue.{" "}
+                    <Link href={`/foods/new?meal=${meal}&date=${date}`} className="font-semibold text-[#245fcc] underline">
+                      Enter it manually
+                    </Link>
+                  </p>
+                ) : (
+                  <div className="mt-2 flex flex-col gap-1.5">
+                    {it.matches.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => onPick(m.id, it.quantity)}
+                        className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-left transition hover:bg-[#e3edfb]"
+                      >
+                        <FoodThumb category={m.category} kind={m.kind} name={m.name} size={36} />
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-1 text-small font-semibold text-ink">{m.name}</span>
+                          {m.serving && <span className="block truncate text-micro text-muted">{m.serving}</span>}
+                        </span>
+                        <Plus size={18} strokeWidth={2.4} className="shrink-0 text-[#245fcc]" aria-hidden />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+          {aiItems.length > 0 && (
+            <p className="text-caption text-[#3b5781]">
+              Tap the right match to set the portion; the amount Gemini read is filled in. Nutrients come from the Vital catalogue, not the AI.
+            </p>
+          )}
+        </section>
+      )}
 
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Browse by cuisine or food group">
         <button type="button" aria-pressed={group === ""} onClick={() => setGroup("")} className="pick min-h-9 shrink-0 px-3.5 text-small">

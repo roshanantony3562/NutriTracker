@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { ArrowRight, ChartColumn, ChefHat, Droplet, Target, Utensils } from "lucide-react";
+import { ArrowRight, ChartColumn, Droplet, Dumbbell, Target, Utensils } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,7 +14,7 @@ import type { NutrientKey } from "@/lib/nutrition/types";
 const FEATURES = [
   { icon: Utensils, title: "Track food & calories", text: "Log idli, puttu or a ladle of sambar in household servings.", ...categoryColor("curry") },
   { icon: ChartColumn, title: "Analyse your nutrition", text: "See which nutrients may be under-represented so far today.", ...categoryColor("mixed_dish") },
-  { icon: ChefHat, title: "Get smart suggestions", text: "Explained next-meal ideas based on what you actually ate today.", ...categoryColor("breakfast_dish") },
+  { icon: Dumbbell, title: "Personal workouts", text: "A daily plan for your goal, time and body, with animated tutorials.", ...categoryColor("breakfast_dish") },
   { icon: Droplet, title: "Track water intake", text: "Quick glasses, your own goal, gentle reminders.", ...categoryColor("seafood") },
   { icon: Target, title: "Reach your health goals", text: "Targets you set; nothing changes without you.", ...categoryColor("side") },
 ];
@@ -45,7 +45,10 @@ export default async function Home() {
         <header className="mx-auto flex max-w-6xl items-center justify-between px-5 pt-5">
           <span className="inline-flex items-center gap-2.5">
             <LogoMark size={36} />
-            <span className="font-display text-heading font-extrabold tracking-[-0.03em]">NutriTrack</span>
+            <span className="flex flex-col leading-none">
+              <span className="font-display text-heading font-extrabold tracking-[0.04em]">VITAL</span>
+              <span className="mt-1 text-[0.6rem] font-semibold tracking-[0.18em] text-on-accent-muted">HEALTH &amp; FITNESS</span>
+            </span>
           </span>
           <Link href="/login" className="inline-flex min-h-11 items-center rounded-xl px-3 text-body font-semibold text-on-accent-muted hover:bg-white/10 hover:text-white">
             Sign in
@@ -60,7 +63,7 @@ export default async function Home() {
               <span className="text-spice">Live healthy.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-[44ch] text-lead leading-relaxed text-on-accent-muted lg:mx-0">
-              Track your nutrition with familiar Kerala and Indian meals, see what your day may be missing, and pick the next meal with reasons you can check.
+              Track your nutrition with familiar Kerala and Indian meals, see what your day may be missing, and get a daily workout made for your body and goal.
             </p>
             <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
               <Link href="/signup" className="btn-primary min-h-12 w-full max-w-xs px-7 text-lead sm:w-auto">
@@ -138,10 +141,10 @@ export default async function Home() {
             </div>
             <div className="mt-5 rounded-2xl bg-spice-soft p-4">
               <p className="flex items-center gap-1.5 text-caption font-semibold text-spice-ink">
-                Suggested for dinner
+                Today&apos;s workout
               </p>
-              <p className="mt-1 text-body font-semibold">Kadala curry with puttu</p>
-              <p className="text-small text-muted">Adds protein and fibre where the day looks low · fits your diet</p>
+              <p className="mt-1 text-body font-semibold">Full body strength</p>
+              <p className="text-small text-muted">6 exercises · about 25 minutes · beginner friendly</p>
             </div>
           </figure>
         </div>

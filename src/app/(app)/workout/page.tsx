@@ -1,0 +1,179 @@
+import { ArrowRight, Check, ChevronRight, Dumbbell, Flame, Info, Moon, Settings2, ShieldAlert, TrendingUp, Trophy, X } from "lucide-react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { PageHeader, SectionHead } from "@/components/ui";
+import { TodayWorkout } from "@/components/workout/TodayWorkout";
+import { requireUser } from "@/lib/auth";
+import { addDays, formatDay, shortWeekday, todayIso } from "@/lib/dates";
+import { prisma } from "@/lib/db";
+import { weekStartOf } from "@/lib/workout/engine";
+import { ensureCurrentWeek, getDemoCharacter, getPlanExplanation, getSessionByDate, getSessionsLite, getWorkoutProfile } from "@/lib/workout/data";
+import { type SessionLite, isWorkoutDone, streaks, summarise } from "@/lib/workout/stats";
+import { FITNESS_GOAL_LABEL } from "@/lib/workout/types";
+
+export const metadata = { title: "Workout · Vital" };
+
+export default async function WorkoutPage() {
+  const user = await requireUser();
+  const profile = await getWorkoutProfile(user.id);
+  if (!profile) redirect("/workout/profile?setup=1");
+  await ensureCurrentWeek(user.id);
+
+  const today = todayIso();
+  const weekStart = weekStartOf(today);
+  const weekEnd = addDays(weekStart, 6);
+  const [session, history, why, body, character] = await Promise.all([
+    getSessionByDate(user.id, today),
+    getSessionsLite(user.id, addDays(today, -400), weekEnd),
+    getPlanExplanation(user.id),
+    prisma.bodyProfile.findUnique({ where: { userId: user.id }, select: { id: true } }),
+    getDemoCharacter(user.id),
+  ]);
+  const byDate = new Map(history.map((s) => [s.date, s]));
+  const { current, longest } = streaks(history, today);
+  const week = summarise(history, weekStart, weekEnd, today);
+  const plannedThisWeek = history.filter((s) => s.date >= weekStart && s.date <= weekEnd && s.kind === "workout").length;
+  const month = summarise(history, addDays(today, -29), today, today);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Workout"
+        sub={`Your ${FITNESS_GOAL_LABEL[profile.fitnessGoal].toLowerCase()} plan, built from your profile and adjusted as it changes.`}
+        action={
+          <Link href="/workout/profile" aria-label="Workout preferences" className="flex h-11 w-11 items-center justify-center rounded-full text-accent-deep hover:bg-accent-soft md:h-auto md:w-auto md:gap-1.5 md:px-3 md:py-2 md:text-ui md:font-semibold">
+            <Settings2 size={20} strokeWidth={2.2} aria-hidden />
+            <span className="hidden md:inline">Preferences</span>
+          </Link>
+        }
+      />
+
+      {why.cautions.map((c) => (
+        <p key={c} className="flex items-start gap-2.5 rounded-2xl bg-warn-soft px-4 py-3 text-ui leading-snug text-warn">
+          <ShieldAlert size={19} strokeWidth={2.2} className="mt-0.5 shrink-0" aria-hidden />
+          <span>{c}</span>
+        </p>
+      ))}
+
+      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-start">
+        <div className="space-y-6">
+          {session ? (
+            <TodayWorkout session={session} dateLabel={formatDay(today)} character={character} />
+          ) : (
+            <div className="card p-6 text-center text-ui text-muted">Your plan is being prepared. Refresh in a moment.</div>
+          )}
+        </div>
+
+        <div className="space-y-5">
+          {/* ---------- This week ---------- */}
+          <section aria-labelledby="week-h" className="card p-5">
+            <SectionHead id="week-h" action={<Link href="/workout/history">History →</Link>}>
+              This week
+            </SectionHead>
+            <ol className="grid grid-cols-7 gap-1" aria-label="Workout days this week">
+              {Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).map((d) => (
+                <DayDot key={d} date={d} today={today} s={byDate.get(d)} />
+              ))}
+            </ol>
+            <div className="mt-4 rounded-2xl bg-bg p-3.5">
+              <p className="flex items-baseline justify-between gap-2 text-ui">
+                <span className="font-semibold text-ink">
+                  {week.completed} of {plannedThisWeek} workouts done
+                </span>
+                <span className="text-small text-muted">{plannedThisWeek ? Math.round((week.completed / plannedThisWeek) * 100) : 0}%</span>
+              </p>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+                <div className="bar-fill h-full rounded-full bg-cta" style={{ width: `${plannedThisWeek ? (week.completed / plannedThisWeek) * 100 : 0}%` }} />
+              </div>
+              <p className="mt-2 text-small text-muted">
+                {week.activeMinutes} min active · {week.exercisesDone} exercises · ≈{week.kcal} kcal <span className="whitespace-nowrap">(estimate)</span>
+              </p>
+            </div>
+          </section>
+
+          {/* ---------- Streaks ---------- */}
+          <section aria-label="Streaks and consistency" className="grid grid-cols-3 gap-2.5">
+            <StatTile icon={Flame} tone="spice" value={`${current}`} unit={current === 1 ? "day" : "days"} label="Current streak" />
+            <StatTile icon={Trophy} tone="accent" value={`${longest}`} unit={longest === 1 ? "day" : "days"} label="Longest streak" />
+            <StatTile icon={TrendingUp} tone="success" value={`${month.consistency}%`} label="30-day consistency" />
+          </section>
+          <p className="-mt-2 px-1 text-caption leading-snug text-muted">A day counts when you finish its workout with at least half the exercises done. Rest days never break a streak.</p>
+
+          {/* ---------- Why this plan ---------- */}
+          <section aria-labelledby="why-h" className="card p-5">
+            <SectionHead id="why-h">Why this plan</SectionHead>
+            <ul className="space-y-2">
+              {why.notes.map((n) => (
+                <li key={n} className="flex gap-2.5 text-ui leading-snug text-ink">
+                  <Info size={16} strokeWidth={2.3} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                  <span>{n}</span>
+                </li>
+              ))}
+            </ul>
+            {!body && (
+              <Link href="/body?setup=1" className="aside mt-4 flex items-center justify-between gap-3 font-semibold text-accent-deep hover:underline">
+                Add your age, height and weight for a more personal plan <ArrowRight size={16} strokeWidth={2.4} aria-hidden />
+              </Link>
+            )}
+            <Link href="/workout/profile" className="mt-4 inline-flex items-center gap-1 text-small font-semibold text-accent hover:underline">
+              Change goal, time, equipment or limitations <ChevronRight size={15} strokeWidth={2.4} aria-hidden />
+            </Link>
+          </section>
+
+          <p className="px-1 text-caption leading-snug text-muted">
+            General fitness guidance, not medical advice. Calorie figures are estimates from exercise type, time and body weight. Stop any exercise that causes pain, dizziness or chest discomfort.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DayDot({ date, today, s }: { date: string; today: string; s?: SessionLite }) {
+  const isToday = date === today;
+  const past = date < today;
+  let state: "done" | "partial" | "missed" | "rest" | "upcoming" | "none" = "none";
+  if (s?.kind === "rest") state = "rest";
+  else if (s && isWorkoutDone(s)) state = "done";
+  else if (s && (s.done > 0 || s.status !== "planned")) state = "partial";
+  else if (s && past) state = "missed";
+  else if (s) state = "upcoming";
+  const label = { done: "workout done", partial: "workout started", missed: "workout missed", rest: "rest day", upcoming: "workout planned", none: "no plan" }[state];
+  const cls = {
+    done: "bg-success text-white",
+    partial: "bg-spice-soft text-spice-ink ring-2 ring-spice",
+    missed: "bg-line text-muted",
+    rest: "bg-accent-soft text-accent",
+    upcoming: "bg-surface text-accent-deep ring-1 ring-line-strong",
+    none: "bg-bg text-line-strong",
+  }[state];
+  const Icon = state === "done" ? Check : state === "missed" ? X : state === "rest" ? Moon : state === "none" ? null : Dumbbell;
+  return (
+    <li className="flex flex-col items-center gap-1.5">
+      <span className={`text-micro font-semibold ${isToday ? "text-cta" : "text-muted"}`}>{shortWeekday(date).slice(0, 2)}</span>
+      <span className={`flex h-10 w-10 items-center justify-center rounded-full ${cls} ${isToday ? "outline outline-2 outline-offset-2 outline-cta" : ""}`} title={label}>
+        {Icon ? <Icon size={state === "done" ? 18 : 16} strokeWidth={2.5} aria-hidden /> : <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />}
+        <span className="sr-only">
+          {formatDay(date)}: {label}
+          {isToday ? " (today)" : ""}
+        </span>
+      </span>
+    </li>
+  );
+}
+
+function StatTile({ icon: I, tone, value, unit, label }: { icon: typeof Flame; tone: "spice" | "accent" | "success"; value: string; unit?: string; label: string }) {
+  const well = { spice: "bg-spice-soft text-[#8a5a00]", accent: "bg-accent-soft text-accent", success: "bg-success-soft text-success" }[tone];
+  return (
+    <div className="card flex flex-col items-start p-3.5">
+      <span className={`well h-9 w-9 ${well}`} aria-hidden>
+        <I size={18} strokeWidth={2.3} />
+      </span>
+      <p className="mt-2 text-[1.5rem] font-extrabold leading-none tracking-[-0.03em] text-ink tabular-nums">
+        {value}
+        {unit && <span className="ml-1 text-small font-semibold tracking-normal text-muted">{unit}</span>}
+      </p>
+      <p className="mt-1 text-caption leading-tight text-muted">{label}</p>
+    </div>
+  );
+}

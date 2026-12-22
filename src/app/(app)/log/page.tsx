@@ -1,5 +1,6 @@
 import { LogFood, type MealTray } from "@/components/LogFood";
 import { PageTitle } from "@/components/ui";
+import { isAssistantConfigured } from "@/lib/ai/gemini";
 import { requireUser } from "@/lib/auth";
 import { getDay } from "@/lib/data";
 import { formatDay, hourNow, resolveDate, todayIso } from "@/lib/dates";
@@ -76,6 +77,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
         trays={trays}
         dayKcal={{ eaten: day.agg.itemCount ? eaten : null, target }}
         initialFoodId={typeof sp.food === "string" && /^[a-z0-9-]{8,40}$/i.test(sp.food) ? sp.food : undefined}
+        ai={!isAssistantConfigured() ? "off" : user.aiConsent ? "on" : "needs-consent"}
       />
     </div>
   );

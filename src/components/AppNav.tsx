@@ -3,9 +3,9 @@
 import {
   Bot,
   ChartColumn,
-  ChefHat,
   CirclePlus,
   Droplets,
+  Dumbbell,
   House,
   type LucideIcon,
   Scale,
@@ -21,7 +21,7 @@ type Item = { href: string; label: string; icon: LucideIcon; match?: string[] };
 const BAR: Item[] = [
   { href: "/dashboard", label: "Home", icon: House },
   { href: "/log", label: "Log", icon: CirclePlus, match: ["/log", "/recipes", "/food", "/foods"] },
-  { href: "/radar", label: "Suggestions", icon: ChefHat },
+  { href: "/workout", label: "Workout", icon: Dumbbell },
   { href: "/insights", label: "Analytics", icon: ChartColumn },
   { href: "/settings", label: "Profile", icon: User, match: ["/settings", "/goals", "/water", "/onboarding", "/admin", "/body", "/weight"] },
 ];
@@ -29,7 +29,7 @@ const BAR: Item[] = [
 const SIDE: Item[] = [
   { href: "/dashboard", label: "Home", icon: House },
   { href: "/log", label: "Log food", icon: CirclePlus, match: ["/log", "/recipes", "/food", "/foods"] },
-  { href: "/radar", label: "Meal suggestions", icon: ChefHat },
+  { href: "/workout", label: "Workout", icon: Dumbbell },
   { href: "/assistant", label: "Assistant", icon: Bot },
   { href: "/insights", label: "Analytics", icon: ChartColumn },
   { href: "/water", label: "Water tracker", icon: Droplets },
@@ -46,6 +46,10 @@ function useActive() {
 /** Bottom tab bar on phones; a sidebar list on wider screens. */
 export function AppNav({ variant, isAdmin = false }: { variant: "bar" | "sidebar" | "header"; isAdmin?: boolean }) {
   const isActive = useActive();
+  const path = usePathname();
+
+  // The assistant is a full-screen chat on phones: no tab bar there (it has its own back button).
+  if (variant === "bar" && (path === "/assistant" || path.startsWith("/assistant/"))) return null;
 
   if (variant !== "bar") {
     const items = isAdmin ? [...SIDE, { href: "/admin", label: "Admin", icon: Shield } as Item] : SIDE;
@@ -76,7 +80,7 @@ export function AppNav({ variant, isAdmin = false }: { variant: "bar" | "sidebar
   }
 
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 bg-accent-night pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 aqua-bar pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto grid max-w-lg grid-cols-5">
         {BAR.map((it) => {
           const active = isActive(it);
@@ -87,10 +91,12 @@ export function AppNav({ variant, isAdmin = false }: { variant: "bar" | "sidebar
                 href={it.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-14 w-full max-w-[5.5rem] flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-[22px] text-[clamp(0.625rem,3.1vw,0.71875rem)] tracking-[-0.01em] transition-colors duration-200 ${
-                  active ? "bg-[#c43d22] font-semibold text-white shadow-[0_8px_18px_-8px_rgb(217_71_43/0.8)]" : "font-medium text-on-accent-muted hover:text-white"
+                  active
+                    ? "bg-[var(--aqua-navy)] font-semibold text-white shadow-[0_8px_18px_-8px_rgb(16_41_79/0.7)]"
+                    : "font-medium text-[var(--aqua-muted)] hover:bg-white/50 hover:text-[var(--aqua-ink)]"
                 }`}
               >
-                {/* Active: a chilli pill holding icon and label. */}
+                {/* Active: a navy pill holding icon and label, as in the assistant. */}
                 <I size={22} strokeWidth={active ? 2.4 : 1.9} />
                 {it.label}
               </Link>

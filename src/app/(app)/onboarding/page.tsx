@@ -8,7 +8,7 @@ export default async function OnboardingPage() {
   const user = await requireUser();
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageTitle back={null} title="Set up your preferences" sub="Only what's needed for suggestions. Everything here is optional to change later in Settings." />
+      <PageTitle back={null} title="Set up your preferences" sub="Only what's needed to personalise the app. Everything here is optional to change later in Settings." />
       <p className="note">{SAFETY_NOTICE}</p>
       <div className="card p-5">
         <PreferencesForm values={prefValues(user)} onboarding />

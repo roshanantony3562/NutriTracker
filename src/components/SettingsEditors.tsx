@@ -121,7 +121,7 @@ export function FoodPrefsEditor({ dietPattern, wellnessGoal, availableIngredient
             </label>
           ))}
         </div>
-        <p className="hint">Suggestions never include foods outside this pattern.</p>
+        <p className="hint">The Assistant&apos;s food ideas follow this pattern.</p>
       </fieldset>
       <div>
         <label htmlFor="wellnessGoal" className="label">
@@ -171,7 +171,7 @@ export function RestrictionsEditor({ dislikes, allergies }: { dislikes: string; 
         </label>
         <input id="allergies" name="allergies" className="input" placeholder="Others, comma-separated" value={allergyText} onChange={(e) => setAllergyText(e.target.value)} />
         <p className="hint">
-          Handled conservatively: suggestions skip any item whose ingredient or allergen data is incomplete. Catalogue data can still be wrong, so always check
+          Shared with the optional Assistant so its ideas avoid them. Catalogue data can be incomplete or wrong, so always check
           ingredients yourself. This is not an allergy-safety guarantee.
         </p>
       </div>
@@ -213,7 +213,7 @@ export function PrivacyEditor({ aiConsent }: { aiConsent: boolean }) {
         name="aiConsent"
         defaultChecked={aiConsent}
         label="Optional third-party AI processing"
-        hint="Needed for the optional Assistant, which sends your messages and a summary of today's log, targets, diet and allergies to Google Gemini. Name, email and weight are never sent. Food logging, meal suggestions and analytics always stay local."
+        hint="Needed for the optional Assistant, which sends your messages and a summary of today's log, targets, diet and allergies to Google Gemini. Name, email and weight are never sent. Food logging, workouts and analytics always stay local."
       />
     </SectionForm>
   );

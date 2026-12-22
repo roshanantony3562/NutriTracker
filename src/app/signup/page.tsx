@@ -4,7 +4,7 @@ import { AuthShell } from "@/components/AuthShell";
 import { getSession } from "@/lib/auth";
 import { SAFETY_NOTICE } from "@/lib/nutrition/reference";
 
-export const metadata = { title: "Create account · NutriTrack AI" };
+export const metadata = { title: "Create account · Vital" };
 
 export default async function SignupPage() {
   if (await getSession()) redirect("/dashboard");

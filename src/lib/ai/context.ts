@@ -34,7 +34,7 @@ export async function buildDayContext(user: User, date = todayIso()): Promise<st
   const isToday = date === todayIso();
   const lines: string[] = [];
 
-  lines.push("NutriTrack context (app data, not written by the user):");
+  lines.push("Vital context (app data, not written by the user):");
   lines.push(`- Date: ${formatDay(date)}${isToday ? ` (today, about ${hourNow()}:00 local time)` : " (a past day)"}`);
   lines.push(`- Diet: ${DIET_LABEL[prefs.diet]}`);
   lines.push(`- Allergies: ${prefs.allergies.length ? prefs.allergies.join(", ") : "none declared"}`);

@@ -1,0 +1,3046 @@
+{
+ "idli": {
+  "name": "Idli",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "idli-081b3b.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Idli_Sambhar_with_Coconut_Chatni.jpg",
+   "title": "Idli Sambhar with Coconut Chatni.jpg",
+   "author": "Shreya.Bhopal",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Idli",
+   "Kerala idli",
+   "Idli sambar",
+   "Steamed idli"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Idli Sambhar with Coconut Chatni.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "idli with sambar"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:37:15.567Z"
+ },
+ "puttu (rice)": {
+  "name": "Puttu (rice)",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "puttu-rice-2c2273.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Puttu_(Rice_Flour_steamed_cake).jpg",
+   "title": "Puttu (Rice Flour steamed cake).jpg",
+   "author": "Mathew Jibin",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "rice puttu",
+   "kerala puttu",
+   "arisi puttu",
+   "Puttu rice"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Puttu (Rice Flour steamed cake).jpg",
+    "verdict": "exact",
+    "confidence": 0.99,
+    "shows": "freshly steamed rice puttu"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:37:30.942Z"
+ },
+ "appam (palappam)": {
+  "name": "Appam (palappam)",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "appam-palappam-47c1ba.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Paalappam.JPG",
+   "title": "Paalappam.JPG",
+   "author": "Jomesh at Malayalam Wikipedia",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  "queries": [
+   "palappam",
+   "kerala appam",
+   "vellayappam",
+   "pal appam",
+   "Appam palappam"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Paalappam.JPG",
+    "verdict": "exact",
+    "confidence": 0.99,
+    "shows": "appam (palappam)"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:37:40.798Z"
+ },
+ "plain dosa": {
+  "name": "Plain Dosa",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "plain-dosa-f38d39.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Plain_Dosa_from_North_India.jpg",
+   "title": "Plain Dosa from North India.jpg",
+   "author": "Libreravi",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "plain dosa",
+   "masala dosa",
+   "south indian dosa",
+   "dosai",
+   "Plain Dosa"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Plain Dosa from North India.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "Plain Dosa rolled on a plate"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:38:24.852Z"
+ },
+ "rava upma": {
+  "name": "Rava Upma",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "rava-upma-916dd0.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Rava_Upma_(Suji_or_Semolina_Upma).JPG",
+   "title": "Rava Upma (Suji or Semolina Upma).JPG",
+   "author": "Mdsmds0",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Rava upma",
+   "Uppumavu",
+   "South Indian upma",
+   "Upuma breakfast",
+   "Rava Upma"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Rava Upma (Suji or Semolina Upma).JPG",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Rava Upma with green chilies on a plate"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:38:43.503Z"
+ },
+ "ragi porridge": {
+  "name": "Ragi porridge",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "ragi-porridge-991d23.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Ragi_Porridge.jpg",
+   "title": "Ragi Porridge.jpg",
+   "author": "DaCentaur at en.wikipedia",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "queries": [
+   "Ragi porridge",
+   "Ragi kurukku",
+   "Finger millet porridge"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Ragi Porridge.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Ragi porridge in a bowl"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:38:54.710Z"
+ },
+ "rice kanji (gruel)": {
+  "name": "Rice kanji (gruel)",
+  "category": "rice_grain",
+  "status": "verified",
+  "file": "rice-kanji-gruel-13d937.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Cantonese_rice_porridge.JPG",
+   "title": "Cantonese rice porridge.JPG",
+   "author": "User: (WT-shared) Shoestring at wts wikivoyage",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Rice kanji",
+   "Kerala rice kanji",
+   "Kanji vellam",
+   "Kerala rice porridge",
+   "Rice kanji gruel"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Chinese rice congee.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "bowl of rice congee with pork floss and pickled vegetables"
+   },
+   {
+    "candidate": "Cantonese rice porridge.JPG",
+    "verdict": "exact",
+    "confidence": 0.9,
+    "shows": "bowl of rice kanji with toppings"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:39:25.378Z"
+ },
+ "kerala parotta": {
+  "name": "Kerala Parotta",
+  "category": "bread",
+  "status": "verified",
+  "file": "kerala-parotta-9f5dca.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Parotta_from_Kerala.jpg",
+   "title": "Parotta from Kerala.jpg",
+   "author": "Ganesh Mohan T",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Kerala parotta",
+   "Malabar parotta",
+   "Porotta bread",
+   "Kerala porotta",
+   "Kerala Parotta"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Parotta from Kerala.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Kerala parotta in a basket"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:40:34.736Z"
+ },
+ "kadala curry (black chickpea)": {
+  "name": "Kadala curry (black chickpea)",
+  "category": "curry",
+  "status": "verified",
+  "file": "kadala-curry-black-chickpea-af7a69.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Kadale_Ajadina_or_black_chickpea_sukka-_Home_Bangalore-Karnataka-05_pic.jpg",
+   "title": "Kadale Ajadina or black chickpea sukka- Home Bangalore-Karnataka-05 pic.jpg",
+   "author": "Shruthi Gaurav Alva",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Kadala curry",
+   "Kala chana curry",
+   "Kerala kadala curry",
+   "Black chickpea curry",
+   "Kadala curry black chickpea"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Coconut puttu, kadala curry and steamed banana.jpg",
+    "verdict": "similar",
+    "confidence": 0.9,
+    "shows": "puttu with kadala curry and steamed banana"
+   },
+   {
+    "candidate": "Appam with kadala curry from kerala.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "kadala curry served on appam"
+   },
+   {
+    "candidate": "Appam and kadala curry from kerala.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "Appam with kadala curry"
+   },
+   {
+    "candidate": "Chickpea curry on rotini, with corn, hot mixed Indian pickles, peanuts, curry powder, and black pepper - Massachusetts.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "pasta with chickpea and corn toppings"
+   },
+   {
+    "candidate": "Puttu and Kadala Curry (Steamed Rice and Coconut Cake with Black Chickpea Curry).jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "Puttu and Kadala curry"
+   },
+   {
+    "candidate": "Kadale Ajadina or black chickpea sukka- Home Bangalore-Karnataka-05 pic.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Kerala style black chickpea curry"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:41:25.399Z"
+ },
+ "vegetable stew (coconut milk)": {
+  "name": "Vegetable stew (coconut milk)",
+  "category": "curry",
+  "status": "verified",
+  "file": "vegetable-stew-coconut-milk-f45b6d.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Veg_Steve.jpg",
+   "title": "Veg Steve.jpg",
+   "author": "Naithik Shetty",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Kerala vegetable stew",
+   "veg ishtu",
+   "Kerala coconut vegetable stew",
+   "Vegetable stew coconut milk"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kerala Sambar.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "Mixed vegetable sambar or curry with tomatoes, drumsticks, and eggplant in a gravy"
+   },
+   {
+    "candidate": "Sambar,Kerala cuisine.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "Sambar with mixed vegetables"
+   },
+   {
+    "candidate": "Veg Steve.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Kerala style vegetable stew in a serving pot"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:41:48.731Z"
+ },
+ "egg roast": {
+  "name": "Egg roast",
+  "category": "curry",
+  "status": "verified",
+  "file": "egg-roast-414a6a.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Egg_roast_Kerala.jpg",
+   "title": "Egg roast Kerala.jpg",
+   "author": "Dr. Chinchu C.",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Kerala egg roast",
+   "Mutta roast",
+   "Kerala egg curry",
+   "Egg roast"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Egg roast Kerala.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Kerala style egg roast with a boiled egg on thick onion masala gravy"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:41:57.750Z"
+ },
+ "kerala fish curry": {
+  "name": "Kerala fish curry",
+  "category": "curry",
+  "status": "verified",
+  "file": "kerala-fish-curry-865814.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Meen_curry_2.JPG",
+   "title": "Meen curry 2.JPG",
+   "author": "Kalakki at Malayalam Wikipedia",
+   "license": "CC BY-SA 2.5",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5"
+  },
+  "queries": [
+   "Kerala fish curry",
+   "Meen curry",
+   "Meen mulakittathu"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Meen curry 2.JPG",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Kerala fish curry in a clay pot"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:42:08.755Z"
+ },
+ "sambar": {
+  "name": "Sambar",
+  "category": "curry",
+  "status": "verified",
+  "file": "sambar-643813.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Sambar_Vadai_-_Vel_South_Indian_Kitchen_%2B_Bar_2023-07-09.jpg",
+   "title": "Sambar Vadai - Vel South Indian Kitchen + Bar 2023-07-09.jpg",
+   "author": "Andy Li",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "queries": [
+   "Sambar dish",
+   "South Indian sambar",
+   "Sambhar curry",
+   "Sambar"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Sambar Vadai - Vel South Indian Kitchen + Bar 2023-07-09.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "medu vada soaked in sambar"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:43:28.883Z"
+ },
+ "rasam": {
+  "name": "Rasam",
+  "category": "curry",
+  "status": "verified",
+  "file": "rasam-8556d3.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Traditional_Paruppu_Rasam_in_a_Tin_vessel_eiyachombu.jpg",
+   "title": "Traditional Paruppu Rasam in a Tin vessel eiyachombu.jpg",
+   "author": "Sriram Ganesh Babu",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Rasam soup",
+   "South Indian rasam",
+   "Tomato rasam",
+   "Saaru dish",
+   "Rasam"
+  ],
+  "verdicts": [
+   {
+    "candidate": "A traditional south Indian home cooked meal.jpg",
+    "verdict": "similar",
+    "confidence": 0.8,
+    "shows": "South Indian thali meal featuring rice, rasam, and other side dishes"
+   },
+   {
+    "candidate": "South Indian Banana Leaf Meal.jpg",
+    "verdict": "similar",
+    "confidence": 0.8,
+    "shows": "south indian meal with rice and curries on a banana leaf"
+   },
+   {
+    "candidate": "Traditional Paruppu Rasam in a Tin vessel eiyachombu.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "south indian rasam in a pot"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:43:49.986Z"
+ },
+ "avial": {
+  "name": "Avial",
+  "category": "curry",
+  "status": "verified",
+  "file": "avial-e1cdd1.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Aviyal,Kerala_cuisine.jpg",
+   "title": "Aviyal,Kerala cuisine.jpg",
+   "author": "Samphotography",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Avial dish",
+   "Kerala avial",
+   "Aviyal curry",
+   "Traditional avial",
+   "Avial"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Aviyal,Kerala cuisine.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Avial (Kerala mixed vegetable and coconut curry)"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:44:07.201Z"
+ },
+ "cabbage thoran": {
+  "name": "Cabbage thoran",
+  "category": "curry",
+  "status": "verified",
+  "file": "cabbage-thoran-83068b.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Cabbage_thoran.jpg",
+   "title": "Cabbage thoran.jpg",
+   "author": "Rameshng at Malayalam Wikipedia",
+   "license": "Public domain",
+   "licenseUrl": ""
+  },
+  "queries": [
+   "Cabbage thoran",
+   "Cabbage upperi",
+   "Kerala cabbage thoran"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Cabbage thoran.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Cabbage thoran in a metal pot with a serving spoon"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:44:24.653Z"
+ },
+ "toor dal (cooked)": {
+  "name": "Toor dal (cooked)",
+  "category": "curry",
+  "status": "verified",
+  "file": "toor-dal-cooked-36f47c.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Toor_dal_rasam.JPG",
+   "title": "Toor dal rasam.JPG",
+   "author": "Chrystledsouza",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "toor dal cooked",
+   "parippu curry",
+   "arhar dal curry",
+   "cooked toor dal",
+   "Toor dal cooked"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Toor dal rasam.JPG",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "bowl of toor dal curry"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:45:12.399Z"
+ },
+ "soya chunks curry": {
+  "name": "Soya chunks curry",
+  "category": "curry",
+  "status": "verified",
+  "file": "soya-chunks-curry-4d2af9.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Nutrela_Soya_Chunks_Curry.jpg",
+   "title": "Nutrela Soya Chunks Curry.jpg",
+   "author": "Rashmi Biswas",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "soya chunks curry",
+   "meal maker curry",
+   "soya bean curry",
+   "Soya chunks curry"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Nutrela Soya Chunks Curry.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "Soya chunks curry with potatoes in a bowl"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:46:06.679Z"
+ },
+ "paneer bhurji": {
+  "name": "Paneer bhurji",
+  "category": "curry",
+  "status": "verified",
+  "file": "paneer-bhurji-103505.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Paneer_Capsicum_Bhurji.JPG",
+   "title": "Paneer Capsicum Bhurji.JPG",
+   "author": "Mdsmds0",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Paneer bhurji",
+   "Paneer scramble",
+   "Indian paneer bhurji"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Just Scramble .jpg",
+    "verdict": "similar",
+    "confidence": 0.8,
+    "shows": "pouring liquid plant-based egg substitute into a frying pan with vegetables"
+   },
+   {
+    "candidate": "Paneer Capsicum Bhurji.JPG",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "plate of paneer bhurji with tomato slices and green chilies"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:46:22.055Z"
+ },
+ "coconut chutney": {
+  "name": "Coconut chutney",
+  "category": "side",
+  "status": "verified",
+  "file": "coconut-chutney-a632f0.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Coconut_Chutney_(Indian_Cuisine).jpg",
+   "title": "Coconut Chutney (Indian Cuisine).jpg",
+   "author": "Balurbala",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Coconut chutney",
+   "Thenga chammanthi",
+   "Kerala coconut chutney",
+   "Chammanthi side dish"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Butter Dosa served with coconut chutney and sambhar.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "masala dosa with coconut chutney and sambar"
+   },
+   {
+    "candidate": "Coconut Chutney (Indian Cuisine).jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "bowl of coconut chutney with tempering"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:46:39.753Z"
+ },
+ "kerala matta rice (cooked)": {
+  "name": "Kerala matta rice (cooked)",
+  "category": "rice_grain",
+  "status": "verified",
+  "file": "kerala-matta-rice-cooked-bea779.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Matta_Rice_-_%E0%B4%95%E0%B5%81%E0%B4%A4%E0%B5%8D%E0%B4%A4%E0%B4%B0%E0%B4%BF_%E0%B4%9A%E0%B5%8B%E0%B4%B1%E0%B5%8D.JPG",
+   "title": "Matta Rice - കുത്തരി ചോറ്.JPG",
+   "author": "കാക്കര",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "Kerala matta rice",
+   "Kerala red rice cooked",
+   "Rosematta rice",
+   "Kuthari rice",
+   "Kerala matta rice cooked"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kerala matta rice.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "raw Kerala matta rice grains"
+   },
+   {
+    "candidate": "Kerala Matta Rice.jpg",
+    "verdict": "similar",
+    "confidence": 0.9,
+    "shows": "uncooked Kerala matta rice"
+   },
+   {
+    "candidate": "Matta Rice - കുത്തരി ചോറ്.JPG",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "bowl of cooked Kerala matta rice"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:47:16.175Z"
+ },
+ "white rice (cooked)": {
+  "name": "White rice (cooked)",
+  "category": "rice_grain",
+  "status": "verified",
+  "file": "white-rice-cooked-d0d43b.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:White_rice_at_a_restaurant.jpg",
+   "title": "White rice at a restaurant.jpg",
+   "author": "Calgary Reviews from Calgary, Canada",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "queries": [
+   "cooked white rice",
+   "steamed white rice",
+   "plain white rice",
+   "White rice cooked"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Cooked green rice and white rice.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "brown and white cooked rice in a container"
+   },
+   {
+    "candidate": "White rice at a restaurant.jpg",
+    "verdict": "exact",
+    "confidence": 0.99,
+    "shows": "three molded portions of cooked white rice garnished with parsley"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:47:39.293Z"
+ },
+ "vegetable biryani": {
+  "name": "Vegetable biryani",
+  "category": "rice_grain",
+  "status": "verified",
+  "file": "vegetable-biryani-d249c3.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Veg_Biriyani_Vishwanand_2026-01-28.jpg",
+   "title": "Veg Biriyani Vishwanand 2026-01-28.jpg",
+   "author": "Sakurakat",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "queries": [
+   "vegetable biryani",
+   "veg biryani",
+   "veg biriyani",
+   "Vegetable biryani"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Hyderabafi Veg Biriyani.jpg",
+    "verdict": "unclear",
+    "confidence": 0.95,
+    "shows": "a metal food card holder on a wooden table"
+   },
+   {
+    "candidate": "Veg Biriyani Vishwanand 2026-01-28.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Vegetable biryani with raita and gravy"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:48:32.346Z"
+ },
+ "chicken biryani": {
+  "name": "Chicken biryani",
+  "category": "rice_grain",
+  "status": "verified",
+  "file": "chicken-biryani-1e71fe.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:A_home_made_plate_of_mutton_biryani_served_with_chicken_kassa_cooked_in_the_bengali_style.jpg",
+   "title": "A home made plate of mutton biryani served with chicken kassa cooked in the bengali style.jpg",
+   "author": "Subhrajyoti07",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Chicken biryani",
+   "Thalassery biriyani",
+   "Kozhi biriyani",
+   "Kerala chicken biriyani"
+  ],
+  "verdicts": [
+   {
+    "candidate": "A home made plate of mutton biryani served with chicken kassa cooked in the bengali style.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Chicken biryani with pieces of chicken, potato, and cucumber slices"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:49:09.104Z"
+ },
+ "curd (plain)": {
+  "name": "Curd (plain)",
+  "category": "dairy_egg",
+  "status": "verified",
+  "file": "curd-plain-b41fa4.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Joghurt.jpg",
+   "title": "Joghurt.jpg",
+   "author": "No machine-readable author provided. Rainer Zenz assumed (based on copyright claims).",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "queries": [
+   "plain curd",
+   "dahi bowl",
+   "bowl of yogurt",
+   "Curd plain"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Plain Curd Rice.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "cooked rice mixed with curd"
+   },
+   {
+    "candidate": "Joghurt.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Plain curd on a white plate"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:49:46.751Z"
+ },
+ "milk (toned)": {
+  "name": "Milk (toned)",
+  "category": "beverage",
+  "status": "placeholder",
+  "queries": [
+   "toned milk glass",
+   "glass of milk",
+   "milk bottle",
+   "dairy milk",
+   "Milk toned"
+  ],
+  "verdicts": [
+   {
+    "candidate": "The milk delivery guy (3965278591).jpg",
+    "verdict": "similar",
+    "confidence": 0.8,
+    "shows": "milk cans on a bicycle rickshaw"
+   },
+   {
+    "candidate": "Mother Dairy Double Toned Milk.PNG",
+    "verdict": "unclear",
+    "confidence": 0.95,
+    "shows": "toned milk in packaging"
+   },
+   {
+    "candidate": "Buckfastleigh 7612 milk train.JPG",
+    "verdict": "different",
+    "confidence": 1,
+    "shows": "a train on the tracks"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:50:27.056Z"
+ },
+ "tea with milk & sugar": {
+  "name": "Tea with milk & sugar",
+  "category": "beverage",
+  "status": "placeholder",
+  "queries": [
+   "Kerala chai glass",
+   "Kerala milk tea",
+   "Chaya tea Kerala",
+   "Indian milk tea glass",
+   "Tea with milk & sugar"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Cha yen.JPG",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "iced tea with milk in a mug"
+   },
+   {
+    "candidate": "Iced brown sugar milk tea - Neeko 2025-04-08.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "iced coffee or milk tea in a glass"
+   },
+   {
+    "candidate": "HK food Lunch Sugar glass cup Milk Tea Sheung Wan Aug-2012.JPG",
+    "verdict": "similar",
+    "confidence": 0.7,
+    "shows": "sugar bowl and iced lemon tea"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:51:37.208Z"
+ },
+ "pazham pori (banana fritter)": {
+  "name": "Pazham pori (banana fritter)",
+  "category": "snack",
+  "status": "verified",
+  "file": "pazham-pori-banana-fritter-7d2e83.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Pazham_pori_making_04b_frying.jpg",
+   "title": "Pazham pori making 04b frying.jpg",
+   "author": "Vis M",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "pazham pori",
+   "ethakka appam",
+   "kerala banana fritter",
+   "ethappam",
+   "Pazham pori banana fritter"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Pazham pori making 04b frying.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Pazham pori frying in a pan"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:51:57.456Z"
+ },
+ "sprouted moong salad": {
+  "name": "Sprouted moong salad",
+  "category": "snack",
+  "status": "verified",
+  "file": "sprouted-moong-salad-e96c48.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Sprouted_Moong_Salad.JPG",
+   "title": "Sprouted Moong Salad.JPG",
+   "author": "Abhijit Patil",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "sprouted moong salad",
+   "mung bean sprouts salad",
+   "sprouted green gram salad",
+   "Sprouted moong salad"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Sprouted Moong Salad.JPG",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "sprouted moong bean salad with chopped vegetables"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:52:41.287Z"
+ },
+ "peanut chikki": {
+  "name": "Peanut chikki",
+  "category": "snack",
+  "status": "verified",
+  "file": "peanut-chikki-377e54.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Peanut_Chikki_With_Caramel.jpg",
+   "title": "Peanut Chikki With Caramel.jpg",
+   "author": "Prakrutim",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "peanut chikki",
+   "groundnut bar",
+   "kappalandi mittai",
+   "Peanut chikki"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Peanut Chikki With Caramel.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "Peanut chikki stack"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:53:10.835Z"
+ },
+ "guava": {
+  "name": "Guava",
+  "category": "fruit",
+  "status": "verified",
+  "file": "guava-11e215.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Goiaba_vermelha.jpg",
+   "title": "Goiaba vermelha.jpg",
+   "author": "Rodrigo.Argenton",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Guava fruit",
+   "Psidium guajava",
+   "Whole guava",
+   "Fresh guava",
+   "Guava"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Goiaba vermelha.jpg",
+    "verdict": "exact",
+    "confidence": 0.99,
+    "shows": "whole and sliced pink guava"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:53:25.085Z"
+ },
+ "papaya": {
+  "name": "Papaya",
+  "category": "fruit",
+  "status": "verified",
+  "file": "papaya-2e96c8.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Papaya_-_longitudinal_section_close-up_view.jpg",
+   "title": "Papaya - longitudinal section close-up view.jpg",
+   "author": "Ivar Leidus",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "papaya fruit",
+   "ripe papaya",
+   "kappalanga fruit",
+   "kerala papaya",
+   "Papaya"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Papaya - longitudinal section close-up view.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "papaya interior with black seeds"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:53:37.850Z"
+ },
+ "apple": {
+  "name": "Apple",
+  "category": "fruit",
+  "status": "verified",
+  "file": "apple-60fe0a.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Fresh_red_apple_closeup.jpg",
+   "title": "Fresh red apple closeup.jpg",
+   "author": "Shixart1985",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "queries": [
+   "apple fruit",
+   "fresh apple",
+   "red apple whole",
+   "Apple"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Fresh red apple closeup.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "a fresh red apple in focus with other fruits blurred in the background"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:53:47.610Z"
+ },
+ "rice, raw (white)": {
+  "name": "Rice, raw (white)",
+  "category": "ingredient",
+  "status": "verified",
+  "file": "rice-raw-white-5e89b6.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Uncooked_ST25_rice_on_bamboo_surface.jpg",
+   "title": "Uncooked ST25 rice on bamboo surface.jpg",
+   "author": "VinhNguyen.1257",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "raw white rice",
+   "uncooked white rice",
+   "rice grains white",
+   "Rice, raw white"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Uncooked ST25 rice on bamboo surface.jpg",
+    "verdict": "exact",
+    "confidence": 0.99,
+    "shows": "raw white rice grains in a bowl"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:54:55.880Z"
+ },
+ "urad dal, raw": {
+  "name": "Urad dal, raw",
+  "category": "ingredient",
+  "status": "placeholder",
+  "queries": [
+   "raw urad dal",
+   "whole urad dal",
+   "split urad dal",
+   "uzhunnu parippu",
+   "Urad dal, raw"
+  ],
+  "verdicts": [],
+  "checkedAt": "2026-12-21T09:55:06.159Z"
+ },
+ "toor dal, raw": {
+  "name": "Toor dal, raw",
+  "category": "ingredient",
+  "status": "placeholder",
+  "queries": [
+   "toor dal raw",
+   "thuvara parippu",
+   "split pigeon pea",
+   "Toor dal, raw"
+  ],
+  "verdicts": [],
+  "checkedAt": "2026-12-21T09:55:15.247Z"
+ },
+ "black chickpeas, raw": {
+  "name": "Black chickpeas, raw",
+  "category": "ingredient",
+  "status": "placeholder",
+  "queries": [
+   "raw kala chana",
+   "black chickpeas dry",
+   "kala chana ingredient",
+   "raw black chickpeas",
+   "Black chickpeas, raw"
+  ],
+  "verdicts": [
+   {
+    "candidate": "DRY KALA CHANA MASALA.jpg",
+    "verdict": "similar",
+    "confidence": 0.9,
+    "shows": "Cooked black chana masala dish"
+   },
+   {
+    "candidate": "Weight loss diet.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "bowl containing cooked black chickpeas, sliced carrots, and scrambled eggs"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:56:21.868Z"
+ },
+ "coconut, fresh grated": {
+  "name": "Coconut, fresh grated",
+  "category": "ingredient",
+  "status": "verified",
+  "file": "coconut-fresh-grated-aeec9c.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Coconut_Cookies_(4801683503).jpg",
+   "title": "Coconut Cookies (4801683503).jpg",
+   "author": "Miia Ranta from Finland",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "queries": [
+   "grated coconut",
+   "fresh grated coconut",
+   "coconut scraping",
+   "thenga thuruval",
+   "Coconut, fresh grated"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Coconut Cookies (4801683503).jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "fresh grated coconut in a bowl"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:56:29.840Z"
+ },
+ "onion": {
+  "name": "Onion",
+  "category": "ingredient",
+  "status": "verified",
+  "file": "onion-df2be4.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Red_Onion_on_White.JPG",
+   "title": "Red Onion on White.JPG",
+   "author": "Colin",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "Red onion bulb",
+   "Raw onion whole",
+   "Peeled onion",
+   "Onion bulbs isolated",
+   "Onion"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Red Onion on White.JPG",
+    "verdict": "exact",
+    "confidence": 1,
+    "shows": "a single whole red onion on a white background"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:57:08.431Z"
+ },
+ "spinach": {
+  "name": "Spinach",
+  "category": "ingredient",
+  "status": "verified",
+  "file": "spinach-d8cbfa.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Fresh_spinach_leaves.jpg",
+   "title": "Liat Portal for Foodie Disorder - Fresh spinach leaves.jpg",
+   "author": "HaJunkiyada",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "fresh spinach leaves",
+   "palak leaves",
+   "spinach bunch",
+   "Spinach"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Fresh Spinach and Kale harvest at the farm.jpg",
+    "verdict": "unclear",
+    "confidence": 0.95,
+    "shows": "three women holding leafy greens in a garden"
+   },
+   {
+    "candidate": "Liat Portal for Foodie Disorder - Fresh spinach leaves.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "fresh spinach leaves in a plastic bag"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:57:38.942Z"
+ },
+ "wheat flour (atta)": {
+  "name": "Wheat flour (atta)",
+  "category": "ingredient",
+  "status": "verified",
+  "file": "wheat-flour-atta-0debf0.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Atta_flour.jpg",
+   "title": "Atta flour.jpg",
+   "author": "Nga Ahorangi",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "wheat flour",
+   "atta flour",
+   "chakki atta",
+   "gothambu podi",
+   "Wheat flour atta"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Atta flour.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "bowl of wheat flour atta"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:58:47.939Z"
+ },
+ "idiyappam (string hoppers)": {
+  "name": "Idiyappam (string hoppers)",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "idiyappam-string-hoppers-d705b1.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Idiyappam.jpg",
+   "title": "Idiyappam.jpg",
+   "author": "Sundar",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "Idiyappam",
+   "string hoppers",
+   "Noolappam",
+   "Nool puttu",
+   "Idiyappam string hoppers"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Idiyappam.jpg",
+    "verdict": "exact",
+    "confidence": 0.99,
+    "shows": "idiyappam on a plate"
+   }
+  ],
+  "checkedAt": "2026-12-21T09:59:11.978Z"
+ },
+ "neer dosa": {
+  "name": "Neer dosa",
+  "category": "breakfast_dish",
+  "status": "placeholder",
+  "queries": [
+   "neer dosa",
+   "neer dose",
+   "mangalorean neer dosa",
+   "Neer dosa"
+  ],
+  "verdicts": [],
+  "checkedAt": "2026-12-21T09:59:19.074Z"
+ },
+ "kozhukatta (rice dumpling)": {
+  "name": "Kozhukatta (rice dumpling)",
+  "category": "snack",
+  "status": "verified",
+  "file": "kozhukatta-rice-dumpling-cff382.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Kozhukatta_-_Kerala_cuisine.jpg",
+   "title": "Kozhukatta - Kerala cuisine.jpg",
+   "author": "Devika Varier",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Kozhukatta",
+   "Kerala kozhukkatta",
+   "Rice kozhukatta",
+   "Modak kerala",
+   "Kozhukatta rice dumpling"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kozhukatta Nasrani food.jpg",
+    "verdict": "different",
+    "confidence": 1,
+    "shows": "a wooden cross on a wall"
+   },
+   {
+    "candidate": "Kozhukatta - Kerala cuisine.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "steamed rice dumplings stuffed with coconut and jaggery"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:00:13.363Z"
+ },
+ "ela ada": {
+  "name": "Ela ada",
+  "category": "snack",
+  "status": "verified",
+  "file": "ela-ada-061170.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Ada_(food).jpg",
+   "title": "Ada (food).jpg",
+   "author": "ഉപയോക്താവ്:Johnchacks",
+   "license": "Public domain",
+   "licenseUrl": ""
+  },
+  "queries": [
+   "Ela ada",
+   "Elayada",
+   "Kerala ada snack"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Ada (food).jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Ela ada wrapped in banana leaf"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:00:24.898Z"
+ },
+ "unniyappam": {
+  "name": "Unniyappam",
+  "category": "snack",
+  "status": "verified",
+  "file": "unniyappam-de7d0d.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Unniyappam_-_Karayappam_-_Kuzhiyappam.jpg",
+   "title": "Unniyappam - Karayappam - Kuzhiyappam.jpg",
+   "author": "Mullookkaaran",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "Unniyappam",
+   "Unni appam",
+   "Kerala sweet appam"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Unniyappam - Karayappam - Kuzhiyappam.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "Unniyappam"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:00:35.337Z"
+ },
+ "achappam (rose cookie)": {
+  "name": "Achappam (rose cookie)",
+  "category": "snack",
+  "status": "verified",
+  "file": "achappam-rose-cookie-fcf5cf.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Achappam_Rose_Cookie_Achu_Murukku_(2).jpg",
+   "title": "Achappam Rose Cookie Achu Murukku (2).jpg",
+   "author": "Vikram Rajashekar",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Achappam",
+   "Achu murukku",
+   "Rose cookie Kerala",
+   "Achappam snack",
+   "Achappam rose cookie"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Achappam Rose Cookie Achu Murukku (2).jpg",
+    "verdict": "exact",
+    "confidence": 1,
+    "shows": "Achappam or rose cookies"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:01:09.707Z"
+ },
+ "kerala banana chips": {
+  "name": "Kerala banana chips",
+  "category": "snack",
+  "status": "verified",
+  "file": "kerala-banana-chips-ca2ff7.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Kerala_banana_chips_Upperi_varuthath.jpg",
+   "title": "Kerala banana chips Upperi varuthath.jpg",
+   "author": "Ramesh NG",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "queries": [
+   "Kerala banana chips",
+   "Nendran chips",
+   "Kaya varuthathu",
+   "Upperi snack"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kerala banana chips Upperi varuthath.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "Kerala banana chips"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:01:24.191Z"
+ },
+ "ulli vada (onion fritter)": {
+  "name": "Ulli vada (onion fritter)",
+  "category": "snack",
+  "status": "verified",
+  "file": "ulli-vada-onion-fritter-541c71.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:%E0%B4%89%E0%B4%B3%E0%B5%8D%E0%B4%B3%E0%B4%BF%E0%B4%B5%E0%B4%9F.jpg",
+   "title": "ഉള്ളിവട.jpg",
+   "author": "Ks.mini",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "Ulli vada",
+   "Ullivada Kerala snack",
+   "onion fritter Kerala",
+   "Ulli vada onion fritter"
+  ],
+  "verdicts": [
+   {
+    "candidate": "ഉള്ളിവട.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Ulli vada (onion fritters) in a steel bowl"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:02:09.801Z"
+ },
+ "sukhiyan": {
+  "name": "Sukhiyan",
+  "category": "snack",
+  "status": "verified",
+  "file": "sukhiyan-3cd347.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Sughiyan_opened.jpg",
+   "title": "Sughiyan opened.jpg",
+   "author": "Ranjithsiji",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "Sukhiyan",
+   "Sugiyan snack",
+   "Suhiyan sweet"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Sughiyan opened.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Sukhiyan cut in half"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:02:26.739Z"
+ },
+ "semiya payasam": {
+  "name": "Semiya payasam",
+  "category": "snack",
+  "status": "verified",
+  "file": "semiya-payasam-b77d4b.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Payasam_from_kuwait_(1).JPG",
+   "title": "Payasam from kuwait (1).JPG",
+   "author": "irvin calicut",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "semiya payasam",
+   "vermicelli payasam",
+   "seviyan kheer",
+   "Semiya payasam"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Payasam from kuwait (1).JPG",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "semiya payasam in a pot"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:02:37.168Z"
+ },
+ "palada pradhaman": {
+  "name": "Palada pradhaman",
+  "category": "snack",
+  "status": "verified",
+  "file": "palada-pradhaman-e035af.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Palada_Payasam.jpg",
+   "title": "Palada Payasam.jpg",
+   "author": "Pooja Kabirdas",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "palada pradhaman",
+   "ada pradhaman",
+   "palada payasam",
+   "Palada pradhaman"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Palada Payasam.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Palada pradhaman in a large pot"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:03:09.395Z"
+ },
+ "olan": {
+  "name": "Olan",
+  "category": "side",
+  "status": "placeholder",
+  "queries": [
+   "Olan Kerala dish",
+   "Kerala Olan food",
+   "Traditional Olan curry",
+   "Olan"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Olan-North-West-Face-Valgaudemar-France.jpg",
+    "verdict": "different",
+    "confidence": 1,
+    "shows": "mountain landscape"
+   },
+   {
+    "candidate": "Olan 3.jpg",
+    "verdict": "different",
+    "confidence": 1,
+    "shows": "ancient stone ruins and trees"
+   },
+   {
+    "candidate": "Olan 4.jpg",
+    "verdict": "different",
+    "confidence": 1,
+    "shows": "stone wall and trees"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:03:55.601Z"
+ },
+ "kalan": {
+  "name": "Kalan",
+  "category": "curry",
+  "status": "verified",
+  "file": "kalan-6fa584.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Kalan_kerala_dish.jpg",
+   "title": "Kalan kerala dish.jpg",
+   "author": "Jayashree Govindarajan",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "queries": [
+   "Kalan curry",
+   "Kerala kalan",
+   "Kalan dish",
+   "Kalan"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kalan kerala dish.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Kerala Kalan curry with yam and plantain in yogurt gravy"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:04:07.239Z"
+ },
+ "pulissery (moru curry)": {
+  "name": "Pulissery (moru curry)",
+  "category": "curry",
+  "status": "verified",
+  "file": "pulissery-moru-curry-4e18e0.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Butter_milk_curry_closeup.jpg",
+   "title": "Butter milk curry closeup.jpg",
+   "author": "Ranjithsiji",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Pulissery",
+   "Moru curry",
+   "Moru kuzhambu",
+   "Kerala pulissery",
+   "Pulissery moru curry"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Butter milk curry closeup.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Pulissery (moru curry)"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:04:18.813Z"
+ },
+ "erissery": {
+  "name": "Erissery",
+  "category": "curry",
+  "status": "verified",
+  "file": "erissery-d872e5.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Thakkalikkary.jpg",
+   "title": "Thakkalikkary.jpg",
+   "author": "Vis M",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Erissery",
+   "Kerala erissery",
+   "Mathanga erissery",
+   "Kerala curry"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Erisseri.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "dal or porridge with tempering"
+   },
+   {
+    "candidate": "Kembude Ajadina (Red Pumpkin Coconut Stir Fry).jpg",
+    "verdict": "similar",
+    "confidence": 0.8,
+    "shows": "vegetable curry or stir fry"
+   },
+   {
+    "candidate": "Thakkalikkary.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Kerala style Erissery curry in a bowl"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:04:39.969Z"
+ },
+ "beans thoran": {
+  "name": "Beans thoran",
+  "category": "side",
+  "status": "placeholder",
+  "queries": [
+   "Beans thoran",
+   "Payar thoran",
+   "Kerala beans thoran"
+  ],
+  "verdicts": [],
+  "checkedAt": "2026-12-21T10:05:18.218Z"
+ },
+ "beetroot thoran": {
+  "name": "Beetroot thoran",
+  "category": "side",
+  "status": "verified",
+  "file": "beetroot-thoran-aec47e.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Beetroot_thoran.jpg",
+   "title": "Beetroot thoran.jpg",
+   "author": "Ramesh NG",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "queries": [
+   "beetroot thoran",
+   "kerala beetroot thoran",
+   "Beetroot thoran"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Beetroot thoran.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "beetroot thoran in a pan"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:05:28.622Z"
+ },
+ "vegetable mezhukkupuratti": {
+  "name": "Vegetable mezhukkupuratti",
+  "category": "side",
+  "status": "verified",
+  "file": "vegetable-mezhukkupuratti-dfb7f4.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:%E0%B4%AC%E0%B5%80%E0%B4%A8%E0%B5%8D%E2%80%8D%E0%B4%B8%E0%B5%8D-%E0%B4%AE%E0%B5%86%E0%B4%B4%E0%B5%81%E0%B4%95%E0%B5%8D%E0%B4%95%E0%B5%81%E0%B4%AA%E0%B5%81%E0%B4%B0%E0%B4%9F%E0%B5%8D%E0%B4%9F%E0%B4%BF.jpg",
+   "title": "ബീന്‍സ്-മെഴുക്കുപുരട്ടി.jpg",
+   "author": "Bipinkdas",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "vegetable mezhukkupuratti",
+   "mezhukkupuratti",
+   "kerala mezhukkupuratti",
+   "kerala vegetable stir fry",
+   "Vegetable mezhukkupuratti"
+  ],
+  "verdicts": [
+   {
+    "candidate": "ബീന്‍സ്-മെഴുക്കുപുരട്ടി.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Vegetable mezhukkupuratti"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:06:15.453Z"
+ },
+ "cheera thoran (spinach)": {
+  "name": "Cheera thoran (spinach)",
+  "category": "side",
+  "status": "verified",
+  "file": "cheera-thoran-spinach-54f7c5.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Cheera_Thoran_India.jpg",
+   "title": "Cheera Thoran India.jpg",
+   "author": "Divya Kudua",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "queries": [
+   "Cheera thoran",
+   "Amaranth thoran",
+   "Kerala spinach stir fry",
+   "Cheera stir fry",
+   "Cheera thoran spinach"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Cheera Thoran India.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Cheera thoran with grated coconut"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:06:30.418Z"
+ },
+ "kerala beef fry": {
+  "name": "Kerala beef fry",
+  "category": "curry",
+  "status": "verified",
+  "file": "kerala-beef-fry-c7fd8f.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Kerala_Beef_Fry.jpg",
+   "title": "Kerala Beef Fry.jpg",
+   "author": "Solowomanwalks",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "Kerala beef fry",
+   "Beef ularthiyathu",
+   "Beef olathiyathu"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kerala Beef Fry.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "Kerala beef fry with onion rings and curry leaves"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:07:08.779Z"
+ },
+ "kerala chicken fry": {
+  "name": "Kerala chicken fry",
+  "category": "curry",
+  "status": "placeholder",
+  "queries": [
+   "Kerala chicken fry",
+   "Kozhi porichathu",
+   "Chicken porichathu"
+  ],
+  "verdicts": [],
+  "checkedAt": "2026-12-21T10:07:14.802Z"
+ },
+ "duck roast (kerala)": {
+  "name": "Duck roast (Kerala)",
+  "category": "curry",
+  "status": "placeholder",
+  "queries": [
+   "Kerala duck roast",
+   "Tharavu roast",
+   "Nadan tharavu roast",
+   "Duck roast Kerala"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kerala Christmas Lunch.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "duck roast with rice and other dishes"
+   },
+   {
+    "candidate": "Kerala backwater food varities.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "tray of various Kerala seafood and meat dishes"
+   },
+   {
+    "candidate": "Backwater food varities.jpg",
+    "verdict": "different",
+    "confidence": 0.95,
+    "shows": "various small seafood dishes and fries"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:07:44.626Z"
+ },
+ "prawn roast (chemmeen)": {
+  "name": "Prawn roast (chemmeen)",
+  "category": "curry",
+  "status": "placeholder",
+  "queries": [
+   "prawn roast",
+   "chemmeen roast",
+   "kerala prawn roast",
+   "konju roast",
+   "Prawn roast chemmeen"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Nungel Yetti (Sun-Dried Prawns).jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "Dried small prawns"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:08:10.139Z"
+ },
+ "meen pollichathu": {
+  "name": "Meen pollichathu",
+  "category": "curry",
+  "status": "verified",
+  "file": "meen-pollichathu-577afe.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Karimeen_Ilayill_Pollichathu.JPG",
+   "title": "Karimeen Ilayill Pollichathu.JPG",
+   "author": "Jiss Tom palelil",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Meen pollichathu",
+   "Karimeen pollichathu",
+   "Fish pollichathu",
+   "Kerala fish in banana leaf"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Karimeen Ilayill Pollichathu.JPG",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Meen pollichathu wrapped in a banana leaf"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:08:21.788Z"
+ },
+ "mutton stew (kerala)": {
+  "name": "Mutton stew (Kerala)",
+  "category": "curry",
+  "status": "placeholder",
+  "queries": [
+   "Kerala mutton stew",
+   "Aattirachi stew",
+   "Kerala meat stew",
+   "Mutton stew Kerala"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kerala-Parota-Wiki-Love-Food-2015-.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "Kerala mutton stew with porotta"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:09:29.292Z"
+ },
+ "kerala egg curry": {
+  "name": "Kerala egg curry",
+  "category": "curry",
+  "status": "placeholder",
+  "queries": [
+   "Kerala egg curry",
+   "Mutta curry",
+   "Kerala egg masala"
+  ],
+  "verdicts": [],
+  "checkedAt": "2026-12-21T10:09:35.522Z"
+ },
+ "thalassery chicken biryani": {
+  "name": "Thalassery chicken biryani",
+  "category": "rice_grain",
+  "status": "placeholder",
+  "queries": [
+   "Thalassery chicken biryani",
+   "Malabar biryani",
+   "Kerala chicken biryani"
+  ],
+  "verdicts": [],
+  "checkedAt": "2026-12-21T10:10:04.076Z"
+ },
+ "ghee rice (neychoru)": {
+  "name": "Ghee rice (neychoru)",
+  "category": "rice_grain",
+  "status": "placeholder",
+  "queries": [
+   "ghee rice",
+   "neychoru",
+   "kerala ghee rice",
+   "Ghee rice neychoru"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Ghee Rice and Beef Kondattam.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "ghee rice with beef fry"
+   },
+   {
+    "candidate": "Parippu served on top of rice with a drop of ghee - PXL 20200901 193714980.PORTRAIT-01.cover.jpg",
+    "verdict": "different",
+    "confidence": 0.99,
+    "shows": "yellow puree or lentil dish in a pan"
+   },
+   {
+    "candidate": "Palada Payasam-Aluva-Kerala-IMG 20210321 144103.jpg",
+    "verdict": "different",
+    "confidence": 0.99,
+    "shows": "gravy or soup in a paper cup"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:10:30.034Z"
+ },
+ "oats porridge with milk": {
+  "name": "Oats porridge with milk",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "oats-porridge-with-milk-2cb66a.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Granola_oatmeal_with_soymilk_flickr_user_daisybush.jpg",
+   "title": "Granola oatmeal with soymilk flickr user daisybush.jpg",
+   "author": "daisybush",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "queries": [
+   "oats porridge with milk",
+   "oatmeal milk bowl",
+   "oats kanji",
+   "porridge milk breakfast",
+   "Oats porridge with milk"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Granola oatmeal with soymilk flickr user daisybush.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "oats porridge with milk and berries"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:16:45.640Z"
+ },
+ "chapati": {
+  "name": "Chapati",
+  "category": "bread",
+  "status": "placeholder",
+  "queries": [
+   "chapati bread",
+   "roti flatbread",
+   "phulka roti",
+   "Indian chapati",
+   "Chapati"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Chapati making at the Chokhi Dhani Resort Panchkula 08.jpg",
+    "verdict": "different",
+    "confidence": 1,
+    "shows": "fireplace with wood fire"
+   },
+   {
+    "candidate": "Chapati making at the Chokhi Dhani Resort Panchkula 12.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "Chapati being cooked over open fire [audit: not the main subject, variety/form differs, people/scene dominate]"
+   },
+   {
+    "candidate": "Roti (Indian Flatbread) (Unsplash).jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "person making chapati on a tawa [audit: not the main subject, people/scene dominate]"
+   },
+   {
+    "candidate": "The making of roti telur (egg flatbread).jpg",
+    "verdict": "unclear",
+    "confidence": 1,
+    "shows": "a food vendor at a stall"
+   },
+   {
+    "candidate": "Tandoor-flatbread-inside-the-tandoor-oven.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "naan baking inside a tandoor"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:17:18.826Z"
+ },
+ "fish fry (mackerel)": {
+  "name": "Fish fry (mackerel)",
+  "category": "curry",
+  "status": "placeholder",
+  "queries": [
+   "Ayala fry",
+   "Kerala fish fry",
+   "Meen varuthathu",
+   "Mackerel fry",
+   "Fish fry mackerel"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Ayala fry 01a.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "spicy pan fried mackerel fish fry [audit: variety/form differs]"
+   },
+   {
+    "candidate": "Ayala fry 01.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "Kerala style fish fry in a pan [audit: variety/form differs]"
+   },
+   {
+    "candidate": "Kerala style fish fry.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "fish fry wrapped in banana leaf [audit: variety/form differs]"
+   },
+   {
+    "candidate": "Kerala Fish Fry.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "Kerala style fried fish pieces with onion on a banana leaf [audit: variety/form differs, text/labels]"
+   },
+   {
+    "candidate": "Fish fry (Kerala style).jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "two whole fried fish on a plate [audit: variety/form differs]"
+   },
+   {
+    "candidate": "Meen Varuthathu.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "Kerala style fish fry garnished with onion rings, lemon slices and cilantro [audit: variety/form differs]"
+   },
+   {
+    "candidate": "Deep-fried horse mackerel lunch 002.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "Japanese fried horse mackerel meal with rice"
+   },
+   {
+    "candidate": "Deep-fried horse mackerel 001.jpg",
+    "verdict": "similar",
+    "confidence": 0.8,
+    "shows": "deep-fried breaded fish fillet"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:18:59.550Z"
+ },
+ "chicken curry": {
+  "name": "Chicken curry",
+  "category": "curry",
+  "status": "verified",
+  "file": "chicken-curry-31b842.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Nadan_Chicken_Curry_(15292486764).jpg",
+   "title": "Nadan Chicken Curry (15292486764).jpg",
+   "author": "Yummy O Yummy",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "queries": [
+   "Kerala chicken curry",
+   "Kozhi curry",
+   "Nadan kozhi curry",
+   "Chicken curry"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kozhi Varutha Kari.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "Kerala chicken curry [audit: text/labels]"
+   },
+   {
+    "candidate": "Nadan Chicken Curry (15292486764).jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Kerala style chicken curry in a steel bowl"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:19:14.515Z"
+ },
+ "cherupayar curry (green gram)": {
+  "name": "Cherupayar curry (green gram)",
+  "category": "curry",
+  "status": "placeholder",
+  "queries": [
+   "Cherupayar curry",
+   "Green gram curry Kerala",
+   "Cherupayar thoran",
+   "Moong dal curry Kerala",
+   "Cherupayar curry green gram"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Chatti Chor- A traditional kerala dish.jpg",
+    "verdict": "similar",
+    "confidence": 0.7,
+    "shows": "Kerala meals with rice and multiple side dishes including cherupayar curry"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:19:27.163Z"
+ },
+ "rajma curry": {
+  "name": "Rajma curry",
+  "category": "curry",
+  "status": "verified",
+  "file": "rajma-curry-ad5aae.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Rajma_Red_Kidney_Bean_dish_India.jpg",
+   "title": "Rajma Red Kidney Bean dish India.jpg",
+   "author": "Scott Veg",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "queries": [
+   "Rajma curry",
+   "Rajma masala",
+   "Kidney bean curry"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Non-veg platter during the First WikiSanjog Conference 2025 - plain rice, dal, rajma, fish with mustard, chicken curry, carrot and cucumber salad, pickle, green chili, papad, and kheer. 02.jpg",
+    "verdict": "similar",
+    "confidence": 0.8,
+    "shows": "an Indian meal with rice, dal, and various curries"
+   },
+   {
+    "candidate": "Non-veg platter during the First WikiSanjog Conference 2025 - plain rice, dal, rajma, fish with mustard, chicken curry, carrot and cucumber salad, pickle, green chili, papad, and kheer. 03.jpg",
+    "verdict": "similar",
+    "confidence": 0.6,
+    "shows": "Indian meal with rice, dal, pappad, and curries"
+   },
+   {
+    "candidate": "Curry Goat with rice and peas (in this case kidney beans).jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "rajma curry with kidney beans and rice [audit: not the main subject, variety/form differs]"
+   },
+   {
+    "candidate": "Rajma Red Kidney Bean dish India.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "bowl of rajma curry"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:19:56.048Z"
+ },
+ "kappa (tapioca), boiled": {
+  "name": "Kappa (tapioca), boiled",
+  "category": "rice_grain",
+  "status": "verified",
+  "file": "kappa-tapioca-boiled-550e3e.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Kappa_boiled_kerala_style.jpg",
+   "title": "Kappa boiled kerala style.jpg",
+   "author": "Ramesh NG",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "queries": [
+   "boiled kappa",
+   "kerala tapioca dish",
+   "kappa puzhukku",
+   "kappa biriyani",
+   "Kappa tapioca , boiled"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kappa boiled kerala style.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "mashed boiled kappa tapioca with tempering"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:20:30.071Z"
+ },
+ "boiled egg": {
+  "name": "Boiled egg",
+  "category": "dairy_egg",
+  "status": "verified",
+  "file": "boiled-egg-19ed56.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Boiled_Egg_-_Crossection.jpg",
+   "title": "Boiled Egg - Crossection.jpg",
+   "author": "Ramesh NG",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "queries": [
+   "boiled egg",
+   "hard boiled egg",
+   "puzhungiya mutta",
+   "Boiled egg"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Boiled Egg - Crossection.jpg",
+    "verdict": "exact",
+    "confidence": 1,
+    "shows": "boiled egg sliced in half"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:20:47.564Z"
+ },
+ "banana (nendran)": {
+  "name": "Banana (Nendran)",
+  "category": "fruit",
+  "status": "placeholder",
+  "queries": [
+   "Nendran banana",
+   "Ethapazham",
+   "Kerala banana",
+   "Nendran pazham",
+   "Banana Nendran"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Table for Badnjak celebration (2026 Christmas Eve, Serbian Christmas celebrations).jpg",
+    "verdict": "similar",
+    "confidence": 0.9,
+    "shows": "Cavendish bananas"
+   },
+   {
+    "candidate": "Banana on whitebackground.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "peeled Cavendish banana"
+   },
+   {
+    "candidate": "Kerala banana chips Upperi varuthath.jpg",
+    "verdict": "similar",
+    "confidence": 0.9,
+    "shows": "banana chips"
+   },
+   {
+    "candidate": "Banana Inflorescence Cheruthony Kerala Mar22 A7C 01267.jpg",
+    "verdict": "similar",
+    "confidence": 0.9,
+    "shows": "banana flower and young banana bunch"
+   },
+   {
+    "candidate": "Banana growing stage.jpg",
+    "verdict": "similar",
+    "confidence": 0.8,
+    "shows": "unripe banana hand on plant"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:21:18.246Z"
+ },
+ "roasted chana": {
+  "name": "Roasted chana",
+  "category": "snack",
+  "status": "verified",
+  "file": "roasted-chana-3c21e3.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:A_photo_of_roasted_bengal_gram.JPG",
+   "title": "A photo of roasted bengal gram.JPG",
+   "author": "Thamizhpparithi Maari",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "roasted chana",
+   "bhuna chana",
+   "roasted Bengal gram",
+   "varutha kadala",
+   "Roasted chana"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Roasted Chana.JPG",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "street cart with heaps of roasted chana [audit: not the main subject, people/scene dominate, several dishes]"
+   },
+   {
+    "candidate": "Muri with Chana and Mustard Oil.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "Chana sundal or stir-fried black chickpeas with puffed rice and lime"
+   },
+   {
+    "candidate": "A photo of roasted bengal gram.JPG",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "roasted chana"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:21:52.164Z"
+ },
+ "dates": {
+  "name": "Dates",
+  "category": "fruit",
+  "status": "verified",
+  "file": "dates-a5740e.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Dates_fruit.jpg",
+   "title": "Dates fruit.jpg",
+   "author": "Hajia Hijjah",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Dates fruit",
+   "Khajur fruit",
+   "Eenthapazham",
+   "Medjool dates",
+   "Dates"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Dates fruit.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "packets of dried dates"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:22:05.985Z"
+ },
+ "coconut oil": {
+  "name": "Coconut oil",
+  "category": "ingredient",
+  "status": "placeholder",
+  "queries": [
+   "coconut oil",
+   "velichenna",
+   "pure coconut oil",
+   "bottle of coconut oil",
+   "Coconut oil"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Coconut oil 2.jpg",
+    "verdict": "similar",
+    "confidence": 0.98,
+    "shows": "coconut oil in a jar being scooped with a spoon [audit: text/labels]"
+   },
+   {
+    "candidate": "Coconut oil bottle in the background of coconuts from Kaleeswari Farm.jpg",
+    "verdict": "similar",
+    "confidence": 0.98,
+    "shows": "a bottle of coconut oil surrounded by coconuts [audit: text/labels]"
+   },
+   {
+    "candidate": "Coconut oil bottle in the background of dried coconuts from Kaleeswari Farm.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "a bottle of coconut oil against a background of coconuts [audit: text/labels]"
+   },
+   {
+    "candidate": "ILUAMUTHU COCONUT OIL.jpg",
+    "verdict": "unclear",
+    "confidence": 0.95,
+    "shows": "packaging of coconut oil"
+   },
+   {
+    "candidate": "Coconut Tree Magic.jpg",
+    "verdict": "similar",
+    "confidence": 0.9,
+    "shows": "coconut tree and palm fronds"
+   },
+   {
+    "candidate": "இழுஅமுது தேங்காய் எண்ணெய்.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "bottle of coconut oil with label [audit: not the main subject, variety/form differs, text/labels]"
+   },
+   {
+    "candidate": "9129Processing and cooking of coconut healing oil in the Philippines 04.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "fresh halved coconut"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:22:55.502Z"
+ },
+ "tomato": {
+  "name": "Tomato",
+  "category": "ingredient",
+  "status": "verified",
+  "file": "tomato-942f1c.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Organic_home-grown_tomatoes_-_unripe_to_ripe.jpg",
+   "title": "Organic home-grown tomatoes - unripe to ripe.jpg",
+   "author": "Michal Klajban",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "ripe tomato",
+   "fresh tomatoes",
+   "red tomato fruit",
+   "Tomato"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Organic home-grown tomatoes - unripe to ripe.jpg",
+    "verdict": "exact",
+    "confidence": 0.99,
+    "shows": "a collection of various tomatoes"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:23:08.392Z"
+ },
+ "potato": {
+  "name": "Potato",
+  "category": "ingredient",
+  "status": "verified",
+  "file": "potato-c9ab37.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Russet_potato_cultivar_with_sprouts.jpg",
+   "title": "Russet potato cultivar with sprouts.jpg",
+   "author": "ZooFari",
+   "license": "Public domain",
+   "licenseUrl": ""
+  },
+  "queries": [
+   "raw potato",
+   "whole potato",
+   "potatoes vegetable",
+   "potato tuber",
+   "Potato"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Raw sweet potato.jpg",
+    "verdict": "different",
+    "confidence": 0.95,
+    "shows": "jicama roots"
+   },
+   {
+    "candidate": "Raw Banana and Potato Curry.jpg",
+    "verdict": "similar",
+    "confidence": 0.85,
+    "shows": "spiced potato curry or dry stir fry"
+   },
+   {
+    "candidate": "Gyudon, potato salad and raw egg by jetalone in Ochanomizu, Tokyo.jpg",
+    "verdict": "different",
+    "confidence": 0.99,
+    "shows": "gyudon beef bowl with raw egg and salad"
+   },
+   {
+    "candidate": "Russet potato cultivar with sprouts.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "sprouting potatoes cut and whole"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:23:56.504Z"
+ },
+ "carrot": {
+  "name": "Carrot",
+  "category": "ingredient",
+  "status": "verified",
+  "file": "carrot-87902a.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Carrots_of_many_colors.jpg",
+   "title": "Carrots of many colors.jpg",
+   "author": "Stephen Ausmus",
+   "license": "Public domain",
+   "licenseUrl": ""
+  },
+  "queries": [
+   "fresh carrot",
+   "whole carrot",
+   "carrots vegetable",
+   "gajar vegetable",
+   "Carrot"
+  ],
+  "verdicts": [
+   {
+    "candidate": "New Whole Foords (278025757).jpg",
+    "verdict": "unclear",
+    "confidence": 0.95,
+    "shows": "supermarket interior with escalators"
+   },
+   {
+    "candidate": "Tuna fish and cornichons mixed with garlic mayonnaise, topped with grape tomatoes and black pepper, on toasted whole wheat bread, with baby carrots - Massachusetts.jpg",
+    "verdict": "similar",
+    "confidence": 0.8,
+    "shows": "baby carrots surrounding a tuna toast with cherry tomatoes"
+   },
+   {
+    "candidate": "Easter Cake Whole Foods Market Bakery Miami FL carrots.jpg",
+    "verdict": "similar",
+    "confidence": 0.7,
+    "shows": "carrot cake decorated with small piped carrots"
+   },
+   {
+    "candidate": "Carrots of many colors.jpg",
+    "verdict": "exact",
+    "confidence": 0.99,
+    "shows": "various colored carrots with green tops arranged in a fan shape"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:24:24.627Z"
+ },
+ "parippu vada": {
+  "name": "Parippu vada",
+  "category": "snack",
+  "status": "placeholder",
+  "queries": [
+   "Parippu vada",
+   "Masala vada kerala",
+   "Dal vada snack"
+  ],
+  "verdicts": [],
+  "checkedAt": "2026-12-21T10:24:30.414Z"
+ },
+ "koottu curry": {
+  "name": "Koottu curry",
+  "category": "side",
+  "status": "verified",
+  "file": "koottu-curry-7301d4.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Koottu_curry_for_Onam_sadya_1.JPG",
+   "title": "Koottu curry for Onam sadya 1.JPG",
+   "author": "Rameshng",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "Koottu curry",
+   "Kerala kootu curry",
+   "Kootu curry dish"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Koottu curry for Onam sadya 1.JPG",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Kerala style koottu curry in a pot"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:24:47.581Z"
+ },
+ "fish moilee": {
+  "name": "Fish moilee",
+  "category": "curry",
+  "status": "verified",
+  "file": "fish-moilee-88bac4.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Fish_moilee_moily_molee.jpg",
+   "title": "Fish moilee moily molee.jpg",
+   "author": "CNEcija12345",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Fish moilee",
+   "Meen molee",
+   "Kerala fish moilee",
+   "Fish molee curry"
+  ],
+  "verdicts": [
+   {
+    "candidate": "FISH MOILEE - Mini MADRAS 2026-05-03.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "Kerala fish moilee in a metal bowl [audit: several dishes]"
+   },
+   {
+    "candidate": "Fish Moilee Kerala Style.JPG",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "Kerala fish moilee with whole fish in yellow coconut sauce [audit: text/labels]"
+   },
+   {
+    "candidate": "Fish moilee moily molee.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Kerala fish moilee curry"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:25:41.056Z"
+ },
+ "pathiri (rice roti)": {
+  "name": "Pathiri (rice roti)",
+  "category": "bread",
+  "status": "verified",
+  "file": "pathiri-rice-roti-6b7789.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Pathiri.jpg",
+   "title": "Pathiri.jpg",
+   "author": "cl3m",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "Pathiri food",
+   "Ari pathiri",
+   "Kerala pathiri",
+   "Rice pathiri",
+   "Pathiri rice roti"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Pathiri.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "pathiri (rice roti)"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:25:55.238Z"
+ },
+ "kappa and fish curry": {
+  "name": "Kappa and fish curry",
+  "category": "curry",
+  "status": "placeholder",
+  "queries": [
+   "kappa and fish curry",
+   "kappayum meenum",
+   "tapioca and fish curry",
+   "Kappa and fish curry"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kappayum meenum.jpg",
+    "verdict": "similar",
+    "confidence": 0.98,
+    "shows": "kappa and fish curry [audit: several dishes]"
+   },
+   {
+    "candidate": "KappayumMeenum.JPG",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "kappa and fish curry with side dish [audit: not the main subject, variety/form differs, several dishes]"
+   },
+   {
+    "candidate": "Tapioca and River fish.jpg",
+    "verdict": "similar",
+    "confidence": 0.95,
+    "shows": "kappa and fish curry served on leaves [audit: not the main subject, variety/form differs, several dishes]"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:26:20.223Z"
+ },
+ "black tea (kattan chaya)": {
+  "name": "Black tea (kattan chaya)",
+  "category": "beverage",
+  "status": "verified",
+  "file": "black-tea-kattan-chaya-7820a6.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Kattan_Chaya.jpg",
+   "title": "Kattan Chaya.jpg",
+   "author": "Deepak Official Id",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "kattan chaya",
+   "black tea kerala",
+   "sulaimani tea",
+   "Black tea kattan chaya"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Kattan Chaya.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "glass of black tea"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:26:34.220Z"
+ },
+ "sambharam (spiced buttermilk)": {
+  "name": "Sambharam (spiced buttermilk)",
+  "category": "beverage",
+  "status": "verified",
+  "file": "sambharam-spiced-buttermilk-9fa452.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Enchanting_type_of_curd.JPG",
+   "title": "Enchanting type of curd.JPG",
+   "author": "Harshadpp",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Sambharam beverage",
+   "Kerala moru",
+   "spiced buttermilk kerala",
+   "kerala sambharam drink",
+   "Sambharam spiced buttermilk"
+  ],
+  "verdicts": [
+   {
+    "candidate": "MulberryCultivation.JPG",
+    "verdict": "different",
+    "confidence": 1,
+    "shows": "green leafy plants"
+   },
+   {
+    "candidate": "MulberryLeaves.JPG",
+    "verdict": "different",
+    "confidence": 0.99,
+    "shows": "green leaves on a plant"
+   },
+   {
+    "candidate": "Enchanting type of curd.JPG",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Sambharam spiced buttermilk with green chilies and curry leaves"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:27:09.047Z"
+ },
+ "tender coconut water": {
+  "name": "Tender coconut water",
+  "category": "beverage",
+  "status": "verified",
+  "file": "tender-coconut-water-ec2ecb.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Tender_coconut_water_02.jpg",
+   "title": "Tender coconut water 02.jpg",
+   "author": "Vis M",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "tender coconut water",
+   "elaneer",
+   "karikku kerala",
+   "fresh tender coconut",
+   "Tender coconut water"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Tender coconut water 02.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "tender coconut water in a glass with a coconut"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:27:32.474Z"
+ },
+ "masala dosa": {
+  "name": "Masala dosa",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "masala-dosa-a3e36b.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Masale_dose_with_potato_stuffing_coconut_chatni.jpg",
+   "title": "Masale dose with potato stuffing coconut chatni.jpg",
+   "author": "Mallikarjunasj",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "Masala dosa",
+   "Masale dose",
+   "South Indian masala dosa"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Masale dose with potato stuffing coconut chatni.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "masala dosa with chutney on a steel tray"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:27:47.213Z"
+ },
+ "rava dosa": {
+  "name": "Rava dosa",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "rava-dosa-e227ca.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:%E0%B2%B0%E0%B2%B5%E0%B3%86_%E0%B2%A6%E0%B3%8B%E0%B2%B8%E0%B3%86.JPG",
+   "title": "ರವೆ ದೋಸೆ.JPG",
+   "author": "ನಳಪಾಕ",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Rava dosa",
+   "Rava dose",
+   "South Indian rava dosa"
+  ],
+  "verdicts": [
+   {
+    "candidate": "ರವೆ ದೋಸೆ.JPG",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Rava dosa"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:28:19.593Z"
+ },
+ "onion uttapam": {
+  "name": "Onion uttapam",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "onion-uttapam-ba3b8a.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Onion_%22Uttapam%22.jpg",
+   "title": "Onion \"Uttapam\".jpg",
+   "author": "Raj.Ranveer",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "onion uttapam",
+   "onion uthapam",
+   "south indian uttapam",
+   "Onion uttapam"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Onion \"Uttapam\".jpg",
+    "verdict": "exact",
+    "confidence": 0.9,
+    "shows": "Close-up of onion uttapam with toppings"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:28:35.975Z"
+ },
+ "medu vada": {
+  "name": "Medu vada",
+  "category": "snack",
+  "status": "verified",
+  "file": "medu-vada-94ad31.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:%E0%B4%89%E0%B4%B4%E0%B5%81%E0%B4%A8%E0%B5%8D%E0%B4%A8%E0%B5%81%E0%B4%B5%E0%B4%9F%E0%B4%95%E0%B5%BE.JPG",
+   "title": "ഉഴുന്നുവടകൾ.JPG",
+   "author": "Sugeesh at ml.wikipedia",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "queries": [
+   "medu vada",
+   "uzhunnu vada",
+   "ulundu vadai",
+   "south indian vada",
+   "Medu vada"
+  ],
+  "verdicts": [
+   {
+    "candidate": "ഉഴുന്നുവടകൾ.JPG",
+    "verdict": "exact",
+    "confidence": 0.99,
+    "shows": "a pile of freshly fried medu vada"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:29:14.330Z"
+ },
+ "ven pongal": {
+  "name": "Ven pongal",
+  "category": "breakfast_dish",
+  "status": "verified",
+  "file": "ven-pongal-3c30ce.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Ven_Pongal_with_cashew.jpg",
+   "title": "Ven Pongal with cashew.jpg",
+   "author": "Sudhan Ram",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "Ven pongal",
+   "Khara pongal",
+   "South Indian pongal dish"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Ven Pongal & sakkarai pongal with vada & bonda.jpg",
+    "verdict": "similar",
+    "confidence": 0.8,
+    "shows": "south indian breakfast platter with ven pongal, vada, and bonda on a banana leaf"
+   },
+   {
+    "candidate": "Ven Pongal with cashew.jpg",
+    "verdict": "exact",
+    "confidence": 0.95,
+    "shows": "Ven pongal with cashews"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:29:29.446Z"
+ },
+ "lemon rice": {
+  "name": "Lemon rice",
+  "category": "rice_grain",
+  "status": "verified",
+  "file": "lemon-rice-6b9765.jpg",
+  "credit": {
+   "origin": "Wikimedia Commons",
+   "source": "https://commons.wikimedia.org/wiki/File:Lemon_Rice_in_Kerala.jpg",
+   "title": "Lemon Rice in Kerala.jpg",
+   "author": "Ganesh Gore",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "queries": [
+   "lemon rice",
+   "chitranna",
+   "elumichai sadam",
+   "south indian lemon rice",
+   "Lemon rice"
+  ],
+  "verdicts": [
+   {
+    "candidate": "Lemon Rice in Kerala.jpg",
+    "verdict": "exact",
+    "confidence": 0.98,
+    "shows": "bowl of lemon rice"
+   }
+  ],
+  "checkedAt": "2026-12-21T10:30:19.388Z"
+ }
+}

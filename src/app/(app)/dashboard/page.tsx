@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   Bell,
-  Bot,
   Check,
   Clock,
   Cookie,
@@ -14,17 +13,19 @@ import {
   Sun,
   Sunrise,
   Target,
+  Trophy,
+  Utensils,
   type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { repeatMeal } from "@/app/actions/meals";
-import { logPlannedSuggestion, removePlanned } from "@/app/actions/suggestions";
 import { addWater } from "@/app/actions/water";
 import { ActionButton } from "@/components/ActionButton";
-import { DateSwitcher, FoodThumb, NUTRIENT_STYLE, ProgressRing, SectionHead, fmt } from "@/components/ui";
+import { DateSwitcher, NUTRIENT_STYLE, ProgressRing, fmt } from "@/components/ui";
 import { MealCard } from "@/components/MealCard";
+import { DashboardWorkoutCard } from "@/components/workout/DashboardWorkoutCard";
 import { Wordmark } from "@/components/Wordmark";
 import { requireUser } from "@/lib/auth";
 import { avatarUrl } from "@/lib/avatar";
@@ -33,10 +34,10 @@ import { BASIS_LABEL, getDay } from "@/lib/data";
 import { addDays, hourNow, resolveDate, todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { nextMealType } from "@/lib/engine/mealType";
-import { parseJson } from "@/lib/json";
 import { isPartial } from "@/lib/nutrition/calc";
 import { SAFETY_NOTICE } from "@/lib/nutrition/reference";
 import { MEAL_LABEL, NUTRIENT_META, type MealType, type NutrientKey } from "@/lib/nutrition/types";
+import { getDemoCharacter, getTodayWorkout } from "@/lib/workout/data";
 
 function greeting(hour: number) {
   if (hour < 12) return "Good morning";
@@ -77,38 +78,28 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const yesterday = addDays(date, -1);
   const isToday = date === todayIso();
 
-  const [day, planned, yesterdayMeals, body, photo] = await Promise.all([
+  const [day, workout, yesterdayMeals, body, photo, character, loggedDays] = await Promise.all([
     getDay(user.id, date),
-    prisma.mealSuggestion.findMany({
-      where: { userId: user.id, date, status: "accepted" },
-      include: { food: { select: { name: true, category: true, kind: true } } },
-      orderBy: { updatedAt: "asc" },
-    }),
+    isToday ? getTodayWorkout(user.id) : Promise.resolve(null),
     prisma.mealLog.findMany({ where: { userId: user.id, date: yesterday, items: { some: {} } }, select: { mealType: true } }),
     getBodyState(user.id),
     avatarUrl(user.id),
+    getDemoCharacter(user.id),
+    // Days with any food logged (dots in the date picker), about the last year.
+    prisma.mealLog.findMany({ where: { userId: user.id, date: { gte: addDays(todayIso(), -400) }, items: { some: {} } }, select: { date: true }, distinct: ["date"] }),
   ]);
   const { agg, completeness, gaps, targets } = day;
   const below = gaps.filter((g) => g.status === "below");
 
-  // Next meal: accepted plan, else the best already-ranked option (never generated from here).
+  // Next meal to log (drives the wording and the encouragement link).
   const next = nextMealType(day.loggedMealTypes, isToday ? hourNow() : 12);
   const nextLabel = MEAL_LABEL[next];
-  const plannedNext = planned.find((p) => p.mealType === next);
-  const topOption = plannedNext
-    ? null
-    : await prisma.mealSuggestion.findFirst({
-        where: { userId: user.id, date, mealType: next, status: "pending" },
-        include: { food: { select: { name: true, prepMinutes: true, category: true, kind: true } } },
-        orderBy: { rank: "asc" },
-      });
-  const topWhy = topOption ? parseJson<{ why?: string } | null>(topOption.gapNutrients, null)?.why : undefined;
 
   // Food group of each logged item, for the photo stack on each meal tile (one query).
   const loggedIds = [...new Set(day.meals.flatMap((m) => m.items.map((i) => i.foodId).filter((x): x is string => !!x)))];
   const groupRows = loggedIds.length ? await prisma.food.findMany({ where: { id: { in: loggedIds } }, select: { id: true, category: true, kind: true } }) : [];
   const group = new Map(groupRows.map((f) => [f.id, f]));
-  const radarHref = `/radar?date=${date}&meal=${next}`;
+  const nextLogHref = `/log?meal=${next}&date=${date}`;
 
   const name = user.name?.trim() || user.email.split("@")[0];
   const firstName = name.replace(/\([^)]*\)/g, "").trim().split(/\s+/)[0] || name;
@@ -136,8 +127,46 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       : completeness.level === "low"
         ? `${day.loggedMealTypes.length} ${day.loggedMealTypes.length === 1 ? "meal" : "meals"} logged. Log a little more to see how the day is going.`
         : below.length
-          ? `Your log looks possibly low in ${below.map((g) => NUTRIENT_META[g.key].label.toLowerCase()).join(" and ")} so far. Suggestions will aim to fill it.`
+          ? `Your log looks possibly low in ${below.map((g) => NUTRIENT_META[g.key].label.toLowerCase()).join(" and ")} so far. Your next meal is a good chance to add some.`
           : "Logged nutrients look on track for the meals so far.";
+
+  // Motivational headline for the summary card, from the real state of the day.
+  const cheerHeadline =
+    agg.itemCount === 0
+      ? isToday
+        ? "Every great day starts with one entry. Let's go!"
+        : "A quiet day in the log. Today is a fresh start."
+      : completeness.level === "low"
+        ? isToday
+          ? "Nice start! Keep the momentum going."
+          : "A start was made. Keep building the habit."
+        : below.length
+          ? `So close! A little more ${NUTRIENT_META[below[0].key].label.toLowerCase()} and you're there.`
+          : isToday
+            ? "You're crushing it today! 🎉"
+            : "That was a well-balanced day. 🎉";
+
+  // Today's wins: meals logged, water, energy. Bars are capped at full.
+  const wins: { label: string; value: string; pct: number; icon: LucideIcon }[] = [
+    { label: "Meals", value: `${day.loggedMealTypes.length}/4`, pct: day.loggedMealTypes.length / 4, icon: Utensils },
+    { label: "Water", value: day.waterMl ? `${Math.round(waterPct)}%` : `${L(day.waterTotal)} L`, pct: waterPct / 100, icon: Droplets },
+    { label: "Energy", value: energyTarget ? `${Math.round(energyPct * 100)}%` : `${Math.round(energy ?? 0)}`, pct: energyPct, icon: Flame },
+  ];
+
+  // A short, original encouragement that changes each day (same line all day).
+  const BOOSTS = [
+    "Small steps every day add up to big changes.",
+    "Progress, not perfection.",
+    "Fuel your body like it matters, because it does.",
+    "One good meal is a win. Stack them up.",
+    "Your future self is cheering for today's choices.",
+    "Consistency beats intensity. Keep showing up.",
+    "Drink the water, eat the greens, enjoy the food.",
+    "You don't have to be perfect to make progress.",
+    "Healthy is a habit, and you're building it right now.",
+    "Every entry teaches you something about your body.",
+  ];
+  const boost = BOOSTS[Number(date.replace(/-/g, "")) % BOOSTS.length];
 
   // Meal progress badge: today compares logged meals with what is usually due by now.
   const loggedCount = day.loggedMealTypes.length;
@@ -152,12 +181,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           ? { good: true, text: "On track!" }
           : { good: false, text: `${MEAL_LABEL[overdue[0]]} pending` };
 
-  // Encouragement banner (links to suggestions), worded from today's real log.
+  // Encouragement banner (links to logging the next meal), worded from today's real log.
   const cheer =
     agg.itemCount === 0
-      ? { title: "Start strong!", text: `Log ${nextLabel.toLowerCase()} or get an idea that fits your diet.`, photo: "/food/cat/breakfast_dish.jpg" }
+      ? { title: "Start strong!", text: `Log ${nextLabel.toLowerCase()} to get your day going.`, photo: "/food/cat/breakfast_dish.jpg" }
       : below.length && completeness.level !== "low"
-        ? { title: "Healthy choice ahead", text: `Add some ${below.map((g) => NUTRIENT_META[g.key].label.toLowerCase()).join(" and ")} at ${nextLabel.toLowerCase()}. See ideas`, photo: "/food/cat/vegetable.jpg" }
+        ? { title: "Healthy choice ahead", text: `Add some ${below.map((g) => NUTRIENT_META[g.key].label.toLowerCase()).join(" and ")} at ${nextLabel.toLowerCase()}.`, photo: "/food/cat/vegetable.jpg" }
         : { title: "Healthy choice!", text: "Keep going! You're doing great.", photo: "/food/cat/fruit.jpg" };
 
   return (
@@ -175,17 +204,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </h1>
         </div>
         <Link
-          href="/assistant"
-          aria-label="Ask the NutriTrack Assistant"
-          title="Ask the assistant"
-          className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-card hover:text-accent md:ml-0"
-        >
-          <Bot size={20} strokeWidth={2} />
-        </Link>
-        <Link
           href="/settings/notifications"
           aria-label="Reminders"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-card hover:text-accent md:ml-0"
+          className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-card hover:text-accent md:ml-0"
         >
           <Bell size={20} strokeWidth={2} />
         </Link>
@@ -204,7 +225,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </header>
 
       <div className="flex justify-center md:justify-start">
-        <DateSwitcher date={date} basePath="/dashboard" />
+        <DateSwitcher date={date} basePath="/dashboard" marked={loggedDays.map((d) => d.date)} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.05fr_1fr]">
@@ -307,10 +328,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </ul>
           </section>
 
-          {/* ---------- Encouragement → suggestions ---------- */}
+          {/* ---------- Encouragement → log the next meal ---------- */}
           {isToday && (
             <Link
-              href={radarHref}
+              href={nextLogHref}
               className="rise relative flex min-h-24 items-center overflow-hidden rounded-[24px] border border-[#f5dccb] bg-[#fdf0e6] transition hover:-translate-y-0.5"
               style={{ ["--i" as string]: 4 }}
             >
@@ -451,88 +472,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </section>
           )}
 
-          {/* ---------- Next meal ---------- */}
-          <section aria-labelledby="next-h" className="rise card overflow-hidden" style={{ ["--i" as string]: 3 }}>
-            <div className="relative">
-              {plannedNext || topOption ? (
-                <FoodThumb
-                  category={(plannedNext ?? topOption)!.food.category}
-                  kind={(plannedNext ?? topOption)!.food.kind}
-                  name={(plannedNext ?? topOption)!.food.name}
-                  banner
-                />
-              ) : (
-                <div className="relative h-44 overflow-hidden" aria-hidden>
-                  <Image src="/food/sadya.jpg" alt="" fill priority sizes="(min-width: 1024px) 480px, 100vw" className="object-cover" />
-                </div>
-              )}
-              <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1d1424]/70 via-transparent to-[#1d1424]/25" aria-hidden />
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-spice px-3 py-1 text-caption font-bold text-spice-ink shadow-md">
-                {plannedNext ? "In your plan" : topOption ? "Recommended" : "Next meal"} · {nextLabel}
-              </span>
-              {topOption && (
-                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-caption font-bold text-ink shadow-md">
-                  Score {Math.round(topOption.score * 100)}
-                </span>
-              )}
-            </div>
-            <div className="p-5">
-              {plannedNext ? (
-                <>
-                  <div className="flex items-center gap-4">
-                    <div className="min-w-0">
-                      <h2 id="next-h" className="text-title font-semibold leading-snug">
-                        {plannedNext.food.name}
-                      </h2>
-                      <p className="text-small text-muted">{plannedNext.servingLabel} · in your plan, counts once you eat it</p>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <ActionButton action={logPlannedSuggestion.bind(null, plannedNext.id)} className="btn-primary flex-1" pendingLabel="Logging…">
-                      I ate this
-                    </ActionButton>
-                    <Link href={radarHref} className="btn-secondary">
-                      Other options
-                    </Link>
-                  </div>
-                </>
-              ) : topOption ? (
-                <>
-                  <div className="flex items-center gap-4">
-                    <div className="min-w-0">
-                      <h2 id="next-h" className="text-title font-semibold leading-snug">
-                        {topOption.food.name}
-                      </h2>
-                      <p className="text-small text-muted">
-                        {topOption.servingLabel}
-                        {topOption.food.prepMinutes !== null ? ` · ${topOption.food.prepMinutes} min` : ""}
-                      </p>
-                    </div>
-                  </div>
-                  {topWhy && <p className="mt-3 text-ui leading-snug text-muted">{topWhy}</p>}
-                  <Link href={radarHref} className="btn-primary mt-4 w-full">
-                    See suggestion <ArrowRight size={17} strokeWidth={2.4} />
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <h2 id="next-h" className="text-title font-semibold">
-                    What&apos;s for {nextLabel.toLowerCase()}?
-                  </h2>
-                  <p className="mt-1 text-ui leading-snug text-muted">
-                    {left !== null && left <= 150 && agg.itemCount > 0
-                      ? "You've reached today's energy target. Get lighter, fibre-rich ideas."
-                      : below.length
-                        ? `Get options that add ${below.map((g) => NUTRIENT_META[g.key].label.toLowerCase()).join(" and ")}, based on today's log.`
-                        : "Get a suggestion that fits what you've eaten today and your diet."}
-                  </p>
-                  <Link href={radarHref} className="btn-primary mt-4 w-full">
-                    Suggest {nextLabel.toLowerCase()} <ArrowRight size={17} strokeWidth={2.4} />
-                  </Link>
-                </>
-              )}
-            </div>
-          </section>
+          {/* ---------- Today's workout (replaces the old next-meal suggestion card) ---------- */}
+          {isToday && <DashboardWorkoutCard session={workout} character={character} style={{ ["--i" as string]: 3 }} />}
 
           {/* ---------- Water: the card fills like a glass ---------- */}
           <section aria-labelledby="water-h" className="rise card relative min-h-[11rem] overflow-hidden p-5" style={{ ["--i" as string]: 4 }}>
@@ -597,70 +538,87 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </Link>
           )}
 
-          {/* ---------- Day summary: a note with round nutrient badges ---------- */}
-          <section aria-labelledby="sum-h" className="rise card relative overflow-hidden p-5 pl-6" style={{ ["--i" as string]: 6 }}>
-            <span className="absolute inset-y-5 left-0 w-1.5 rounded-r-full bg-accent" aria-hidden />
-            <SectionHead
-              id="sum-h"
-              action={
-                <Link href={`/radar?date=${date}`} className="inline-flex items-center gap-1 hover:underline">
-                  Gap Radar <ArrowRight size={15} strokeWidth={2.4} />
-                </Link>
-              }
-            >
-              {isToday ? "Today's summary" : "Day summary"}
-            </SectionHead>
-            <p className="text-ui leading-snug text-ink">{summary}</p>
-            <ul className="mt-4 flex justify-around gap-2 text-center">
-              {(["fibreG", "ironMg", "calciumMg"] as NutrientKey[]).map((k) => {
-                const v = agg.totals[k];
-                const cov = agg.coverage[k];
-                const shown = agg.itemCount > 0 && v !== null && cov.known / Math.max(cov.total, 1) >= 0.75;
-                const NI = NUTRIENT_STYLE[k].icon;
-                return (
-                  <li key={k} className="flex min-w-0 flex-col items-center">
-                    <span className="relative flex h-16 w-16 items-center justify-center rounded-full" style={{ background: NUTRIENT_STYLE[k].tint, boxShadow: `inset 0 0 0 3px ${NUTRIENT_STYLE[k].color}22` }}>
-                      <b className="text-ui font-bold text-ink tabular-nums">{agg.itemCount === 0 ? "—" : shown ? `${isPartial(cov) ? "≥" : ""}${fmt(v as number, k)}` : "?"}</b>
-                      <span className="absolute -right-0.5 -top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-sm" style={{ color: NUTRIENT_STYLE[k].color }} aria-hidden>
-                        <NI size={13} strokeWidth={2.4} />
+          {/* ---------- Day summary: a motivational sunrise card ---------- */}
+          <section
+            aria-labelledby="sum-h"
+            className="rise relative overflow-hidden rounded-[24px] p-5 text-white shadow-[0_22px_40px_-24px_rgb(150_40_80/0.85)] sm:p-6"
+            style={{ ["--i" as string]: 6, background: "linear-gradient(140deg, #d9381e 0%, #c22f63 52%, #6d2a78 100%)" }}
+          >
+            {/* Decor: a rising sun glow, sparkles, a soft ring. */}
+            <span className="pointer-events-none absolute -right-14 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgb(255_214_120/0.55)_0%,rgb(255_214_120/0)_70%)]" aria-hidden />
+            <span className="deco-stars pointer-events-none absolute inset-0 opacity-70" aria-hidden />
+            <span className="pointer-events-none absolute -bottom-20 -left-16 h-44 w-44 rounded-full border-[18px] border-white/10" aria-hidden />
+
+            <div className="relative">
+              <div className="flex items-start justify-between gap-3">
+                <p id="sum-h" className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-caption font-bold uppercase tracking-[0.08em] text-white">
+                  {isToday ? "Today's summary" : "Day summary"}
+                </p>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-[#ffd678] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.35)]" aria-hidden>
+                  <Trophy size={21} strokeWidth={2.2} />
+                </span>
+              </div>
+
+              <h2 className="mt-3 text-title font-extrabold leading-tight tracking-[-0.02em] [text-wrap:balance]">{cheerHeadline}</h2>
+              <p className="mt-1.5 text-ui leading-snug text-white/90">{summary}</p>
+
+              {/* Today's wins: meals, water, energy */}
+              <ul className="mt-4 grid grid-cols-3 gap-2" aria-label={isToday ? "Today's wins" : "The day's wins"}>
+                {wins.map((w) => {
+                  const WI = w.icon;
+                  return (
+                    <li key={w.label} className="rounded-2xl bg-white/15 px-2.5 py-2.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)]">
+                      <span className="flex items-center gap-1.5 text-micro font-semibold uppercase tracking-[0.06em] text-white/80">
+                        <WI size={13} strokeWidth={2.5} aria-hidden /> {w.label}
                       </span>
-                    </span>
-                    <span className="mt-1.5 text-micro text-muted">
-                      {NUTRIENT_META[k].label} ({NUTRIENT_META[k].unit})
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="hint mt-3">“?” means too few logged items have data. Unknown is not zero.</p>
-          </section>
-          {/* ---------- Planned, other meals ---------- */}
-          {planned.filter((p) => p !== plannedNext).length > 0 && (
-            <section aria-labelledby="plan-h" className="card p-5">
-              <SectionHead id="plan-h">Planned, not yet eaten</SectionHead>
-              <ul className="divide-y divide-line">
-                {planned
-                  .filter((p) => p !== plannedNext)
-                  .map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
-                      <FoodThumb category={p.food.category} kind={p.food.kind} name={p.food.name} size={44} rounded="rounded-xl" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">{p.food.name}</p>
-                        <p className="text-small text-muted">
-                          {MEAL_LABEL[p.mealType as MealType]} · {p.servingLabel}
-                        </p>
-                      </div>
-                      <ActionButton action={logPlannedSuggestion.bind(null, p.id)} className="btn-primary min-h-9 px-3.5 text-sm" pendingLabel="Logging…">
-                        I ate this
-                      </ActionButton>
-                      <ActionButton action={removePlanned.bind(null, p.id)} className="btn-ghost" ariaLabel={`Remove ${p.food.name} from plan`}>
-                        Remove
-                      </ActionButton>
+                      <b className="mt-0.5 block text-lead font-extrabold leading-tight tabular-nums">{w.value}</b>
+                      <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/20" aria-hidden>
+                        <span className="block h-full rounded-full bg-[#ffd678] transition-[width] duration-700" style={{ width: `${Math.round(Math.min(1, w.pct) * 100)}%` }} />
+                      </span>
                     </li>
-                  ))}
+                  );
+                })}
               </ul>
-            </section>
-          )}
+
+              {/* Nutrients that often run low, as white badges */}
+              <ul className="mt-4 flex justify-around gap-2 text-center">
+                {(["fibreG", "ironMg", "calciumMg"] as NutrientKey[]).map((k) => {
+                  const v = agg.totals[k];
+                  const cov = agg.coverage[k];
+                  const shown = agg.itemCount > 0 && v !== null && cov.known / Math.max(cov.total, 1) >= 0.75;
+                  const NI = NUTRIENT_STYLE[k].icon;
+                  return (
+                    <li key={k} className="flex min-w-0 flex-col items-center">
+                      <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-[0_10px_20px_-12px_rgb(40_10_40/0.8)]">
+                        <b className="text-ui font-bold text-ink tabular-nums">{agg.itemCount === 0 ? "—" : shown ? `${isPartial(cov) ? "≥" : ""}${fmt(v as number, k)}` : "?"}</b>
+                        <span className="absolute -right-0.5 -top-0.5 flex h-6 w-6 items-center justify-center rounded-full shadow-sm" style={{ background: NUTRIENT_STYLE[k].tint, color: NUTRIENT_STYLE[k].color }} aria-hidden>
+                          <NI size={13} strokeWidth={2.4} />
+                        </span>
+                      </span>
+                      <span className="mt-1.5 text-micro font-medium text-white/85">
+                        {NUTRIENT_META[k].label} ({NUTRIENT_META[k].unit})
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {/* Daily boost + next step */}
+              <figure className="mt-5 rounded-2xl bg-black/15 px-4 py-3">
+                <blockquote className="text-ui font-semibold italic leading-snug text-white">“{boost}”</blockquote>
+                <figcaption className="mt-0.5 text-micro font-medium text-white/75">Daily boost</figcaption>
+              </figure>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-micro text-white/75">“?” means too few logged items have data. Unknown is not zero.</p>
+                <Link
+                  href="/insights"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-small font-bold text-[#b0294f] shadow-[0_10px_20px_-12px_rgb(40_10_40/0.9)] transition hover:bg-[#fff4e6] active:scale-[0.98]"
+                >
+                  See analytics <ArrowRight size={16} strokeWidth={2.5} aria-hidden />
+                </Link>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
 

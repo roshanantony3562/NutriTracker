@@ -11,8 +11,8 @@ import { parseList } from "@/lib/json";
 
 const SECTIONS = {
   personal: { title: "Personal info", sub: "How your name appears, and optional weight features." },
-  food: { title: "Food preferences", sub: "Your dietary pattern and what suggestions should focus on." },
-  restrictions: { title: "Restrictions & allergies", sub: "Foods to avoid and declared allergies. Suggestions never include them." },
+  food: { title: "Food preferences", sub: "Your dietary pattern and what your food ideas should focus on." },
+  restrictions: { title: "Restrictions & allergies", sub: "Foods to avoid and declared allergies, shared with the Assistant so its ideas avoid them." },
   water: { title: "Water preferences", sub: "Your daily water goal. Logging stays on the Water tracker." },
   notifications: { title: "Notifications & reminders", sub: "Gentle meal and water reminders in this browser." },
   privacy: { title: "Privacy & data", sub: "Consent, export and deletion of your data." },

@@ -1,0 +1,32 @@
+{
+  "appam-palappam-47c1ba.jpg": {
+    "food": "Appam (palappam)",
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Paalappam.JPG",
+    "title": "Paalappam.JPG",
+    "author": "Jomesh at Malayalam Wikipedia",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "resized": "640×480 crop"
+  },
+  "idli-081b3b.jpg": {
+    "food": "Idli",
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Idli_Sambhar_with_Coconut_Chatni.jpg",
+    "title": "Idli Sambhar with Coconut Chatni.jpg",
+    "author": "Shreya.Bhopal",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "resized": "640×480 crop"
+  },
+  "puttu-rice-2c2273.jpg": {
+    "food": "Puttu (rice)",
+    "origin": "Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Puttu_(Rice_Flour_steamed_cake).jpg",
+    "title": "Puttu (Rice Flour steamed cake).jpg",
+    "author": "Mathew Jibin",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "resized": "640×480 crop"
+  }
+}

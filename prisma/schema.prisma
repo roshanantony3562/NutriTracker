@@ -44,6 +44,10 @@ model User {
   recipes       Recipe[]
   foods         Food[]         @relation("CreatedFoods")
   reports       FoodReport[]
+
+  fitnessProfile  FitnessProfile?
+  workoutPlans    WorkoutPlan[]
+  workoutSessions WorkoutSession[]
 }
 
 model NutritionGoal {
@@ -323,4 +327,116 @@ model FoodReport {
   resolvedAt DateTime?
 
   @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Personalised workouts (src/lib/workout). Progress lives on WorkoutExercise and
+// the session timer on WorkoutSession; past sessions are the workout history and
+// are never deleted when a plan is regenerated.
+// ---------------------------------------------------------------------------
+
+// Fitness details that the body profile doesn't hold. Age, sex, height, weight, goal weight
+// and activity level come from BodyProfile / User.weightKg, so they are not duplicated here.
+model FitnessProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fitnessGoal       String // weight_loss | weight_gain | muscle_building | strength | general_fitness | endurance | maintain
+  experience        String // beginner | intermediate | advanced
+  minutesPerSession Int
+  daysPerWeek       Int
+  equipment         String   @default("[]") // JSON Equipment[]
+  limitations       String   @default("[]") // JSON Limitation[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// Mirror of the exercise library in src/lib/workout/exercises.ts (the code is the source of
+// truth; rows are upserted on demand). Instructions and animations stay in code.
+model Exercise {
+  id         String            @id // slug, e.g. "push-up"
+  name       String
+  category   String // primary movement pattern
+  patterns   String // JSON Pattern[]
+  muscles    String // JSON string[]
+  difficulty Int // 1 beginner | 2 intermediate | 3 advanced
+  impact     String // low | high
+  met        Float
+  mode       String // reps | time
+  equipment  String // JSON Equipment[]
+  updatedAt  DateTime          @updatedAt
+  items      WorkoutExercise[]
+}
+
+// One generated week for one user. Regenerated (old one superseded) when the profile changes.
+model WorkoutPlan {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart   String // Monday, YYYY-MM-DD
+  fingerprint String // hash of the inputs the plan was built from
+  status      String           @default("active") // active | superseded
+  profile     String // JSON snapshot of the inputs
+  notes       String           @default("[]") // JSON string[]: why the plan looks this way
+  cautions    String           @default("[]") // JSON string[]: safety messages
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  sessions    WorkoutSession[]
+
+  @@index([userId, weekStart, status])
+}
+
+// One day of a plan (a workout or a rest day) and its progress. One per user per day.
+model WorkoutSession {
+  id             String            @id @default(cuid())
+  userId         String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId         String
+  plan           WorkoutPlan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+  date           String // YYYY-MM-DD in the app time zone
+  kind           String // workout | rest
+  focus          String
+  title          String
+  intensity      String // low | moderate | high
+  status         String            @default("planned") // planned | in_progress | paused | completed
+  estMinutes     Int
+  estKcal        Float
+  startedAt      DateTime?
+  /// Set while the timer runs; cleared on pause and finish.
+  lastResumedAt  DateTime?
+  lastActivityAt DateTime?
+  activeSeconds  Int               @default(0)
+  completedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  exercises      WorkoutExercise[]
+
+  @@unique([userId, date])
+  @@index([planId])
+}
+
+// An exercise within a session: the prescription and the person's progress on it.
+model WorkoutExercise {
+  id          String         @id @default(cuid())
+  sessionId   String
+  session     WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exerciseId  String
+  exercise    Exercise       @relation(fields: [exerciseId], references: [id])
+  position    Int
+  phase       String // warmup | main | cooldown
+  sets        Int
+  reps        Int?
+  durationSec Int?
+  restSec     Int
+  perSide     Boolean        @default(false)
+  estSec      Int
+  estKcal     Float
+  status      String         @default("pending") // pending | done | skipped
+  setsDone    Int            @default(0)
+  repsDone    Int?
+  secondsDone Int?
+  completedAt DateTime?
+
+  @@unique([sessionId, position])
+  @@index([exerciseId])
 }

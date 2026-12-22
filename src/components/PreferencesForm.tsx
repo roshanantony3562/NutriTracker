@@ -38,7 +38,7 @@ export function PreferencesForm({ values, onboarding = false }: { values: PrefVa
             </label>
           ))}
         </div>
-        <p className="hint">Suggestions never include foods outside this pattern.</p>
+        <p className="hint">The Assistant&apos;s food ideas follow this pattern.</p>
       </fieldset>
 
       <div>
@@ -87,7 +87,7 @@ export function PreferencesForm({ values, onboarding = false }: { values: PrefVa
           Allow optional third-party AI processing for the Assistant.{" "}
           <span className="text-muted">
             The Assistant sends your messages and a summary of today&apos;s log, targets, diet and allergies to Google Gemini. Name, email and weight are
-            never sent. Food logging, meal suggestions and analytics always stay local.
+            never sent. Food logging, workouts and analytics always stay local.
           </span>
         </span>
       </label>

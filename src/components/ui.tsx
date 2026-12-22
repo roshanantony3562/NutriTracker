@@ -29,7 +29,10 @@ import {
   Carrot,
 } from "lucide-react";
 import Image from "next/image";
+import { DatePicker } from "./DatePicker";
 import Link from "next/link";
+import { foodPhotoKey } from "@/lib/catalogue/foodPhotoKey";
+import { FOOD_PHOTO } from "@/lib/catalogue/foodPhotos";
 import { addDays, formatDay, todayIso } from "@/lib/dates";
 import type { Completeness, GapStatus } from "@/lib/engine/gaps";
 import { round } from "@/lib/nutrition/calc";
@@ -66,16 +69,17 @@ export function NutrientIcon({ k, size = 40 }: { k: NutrientKey; size?: number }
 }
 
 /* ------------------------------------------------------------------ */
-/* Food thumbnails: licensed local photo where we have one, else icon.  */
+/* Food thumbnails: a verified photo of this exact food, else an icon.  */
 /* ------------------------------------------------------------------ */
 
-/** Category photos shipped in /public/food/cat (see public/food/CREDITS.md). Illustrative, not the exact dish. */
-export const CATEGORY_PHOTO: Partial<Record<string, string>> = Object.fromEntries(
-  [
-    "beverage", "bread", "breakfast_dish", "curry", "dairy_egg", "fast_food", "fruit", "grain_cereal", "ingredient", "legume",
-    "meat_poultry", "mixed_dish", "nuts_seeds", "rice_grain", "seafood", "side", "snack", "snack_dessert", "soup_sauce", "vegetable",
-  ].map((c) => [c, `/food/cat/${c}.jpg`]),
-);
+/**
+ * A food's own photo, only when Gemini verified the photo shows exactly this food and variety
+ * (scripts/food-photos.ts → src/lib/catalogue/foodPhotos.ts, credits in public/food/items/).
+ * Category photos are never used for a food: a look-alike would show the wrong food.
+ */
+export function foodPhoto(name: string, kind?: string): string | undefined {
+  return kind === "product" ? undefined : FOOD_PHOTO[foodPhotoKey(name)];
+}
 
 /*
   The market palette: one vivid colour per food group, drawn as the ring around a food photo,
@@ -141,14 +145,14 @@ export function FoodThumb({
   /** Load eagerly (use for the largest image above the fold). */
   priority?: boolean;
 }) {
-  const photo = kind === "product" ? undefined : CATEGORY_PHOTO[category];
+  const photo = foodPhoto(name, kind);
   const box = banner ? { className: "relative flex h-44 w-full shrink-0 items-center justify-center overflow-hidden", style: {} } : { className: `relative flex shrink-0 items-center justify-center overflow-hidden ${rounded}`, style: { width: size, height: size } };
   if (photo) {
     // Small thumbs wear their food group's colour as a ring; the photo itself is never tinted.
     const ring = banner ? {} : { border: `${size >= 44 ? 3 : 2}px solid ${categoryColor(category, kind).color}` };
     return (
       <span className={box.className} style={{ ...box.style, ...ring, background: "var(--line)" }}>
-        <Image src={photo} alt={banner ? `Illustrative photo for ${name}` : ""} fill priority={priority} sizes={banner ? "(min-width: 1024px) 560px, 100vw" : `${size * 2}px`} className="object-cover" />
+        <Image src={photo} alt={banner ? `Photo of ${name}` : ""} fill priority={priority} sizes={banner ? "(min-width: 1024px) 560px, 100vw" : `${size * 2}px`} className="object-cover" />
       </span>
     );
   }
@@ -218,7 +222,7 @@ function longWeekday(iso: string): string {
 }
 
 /** Day switcher pill: ‹ Today · Tue, 15 Dec › */
-export function DateSwitcher({ date, basePath, extraQuery = "" }: { date: string; basePath: string; extraQuery?: string }) {
+export function DateSwitcher({ date, basePath, extraQuery = "", marked }: { date: string; basePath: string; extraQuery?: string; marked?: string[] }) {
   const today = todayIso();
   const isToday = date === today;
   const name = isToday ? "Today" : date === addDays(today, -1) ? "Yesterday" : longWeekday(date);
@@ -229,9 +233,18 @@ export function DateSwitcher({ date, basePath, extraQuery = "" }: { date: string
       <Link href={href(addDays(date, -1))} className={`${btn} hover:bg-accent-soft`} aria-label="Previous day">
         <ChevronLeft size={18} strokeWidth={2.4} />
       </Link>
-      <span className="min-w-[150px] px-1 text-center text-ui">
-        <b className="font-semibold text-ink">{name}</b> <span className="text-muted">· {formatDay(date)}</span>
-      </span>
+      <DatePicker
+        date={date}
+        today={today}
+        basePath={basePath}
+        extraQuery={extraQuery}
+        marked={marked}
+        label={
+          <>
+            <b className="font-semibold text-ink">{name}</b> <span className="text-muted">· {formatDay(date)}</span>
+          </>
+        }
+      />
       {isToday ? (
         <span className={`${btn} opacity-30`} aria-hidden>
           <ChevronRight size={18} strokeWidth={2.4} />

@@ -4,7 +4,7 @@ import { AuthForm } from "@/components/AuthForm";
 import { AuthShell } from "@/components/AuthShell";
 import { getSession } from "@/lib/auth";
 
-export const metadata = { title: "Sign in · NutriTrack AI" };
+export const metadata = { title: "Sign in · Vital" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;

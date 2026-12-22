@@ -33,10 +33,10 @@ export function ReminderRunner({ reminders }: { reminders: R[] }) {
           localStorage.setItem(key, today);
           const body = r.label || (r.type === "water" ? "A gentle water check-in" : "Time to log your meal?");
           try {
-            new Notification("NutriTrack", { body });
+            new Notification("Vital", { body });
           } catch {
             // Android Chrome forbids `new Notification()` outside a service worker; use one if registered.
-            navigator.serviceWorker?.getRegistration().then((reg) => reg?.showNotification("NutriTrack", { body })).catch(() => {});
+            navigator.serviceWorker?.getRegistration().then((reg) => reg?.showNotification("Vital", { body })).catch(() => {});
           }
         }
       }

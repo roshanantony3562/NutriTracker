@@ -1,14 +1,15 @@
-# NutriTrack AI — Work History
+# Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 21 December 2026 (session 8)
+**Last updated:** 22 December 2026 (session 10)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
-**Current state:** a working Next.js 15 + local SQLite prototype with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Latest checks (session 8):
+**Current state:** a working Next.js 15 + local SQLite prototype with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Latest checks (session 10):
 - TypeScript and ESLint: clean
-- 101 unit tests (vitest): all pass
-- Production build (`.next-verify`): passes
-- Live Gemini calls through the app's own code (demo account): chat, chat memory and tips all work
-- Not re-run since session 6: `npm run test:actions` and `npm run smoke` (see §6)
+- 106 tests (vitest, 9 files; the new `src/lib/workout/workout.test.ts` has 22; the 31 Smart Swap tests were removed with the engine): all pass
+- Production build: passes
+- `npm run smoke` (all pass) and `npm run test:actions` (59 checks, all pass): both updated for workouts and re-run against the production build
+- Headless Chrome screenshots of `/workout`, `/workout/history`, `/workout/profile` and the dashboard at 390 px and 1280 px: no horizontal overflow
+- Sessions 9 and 10 are **not committed or pushed** yet
 
 ---
 
@@ -19,11 +20,13 @@
 | Framework | Next.js 15.5 (App Router), React 19, TypeScript, Tailwind v4 |
 | Data | SQLite + Prisma 6 (local only, no Supabase or cloud services) |
 | Auth | Custom: bcrypt hashes, HS256 JWT in the HTTP-only `nt_session` cookie (`jose`) carrying a session version (a password change signs out other devices), middleware route guard, login rate limiting. Plain email + password (Gmail verification was tried and removed in session 7) |
-| Engine | Deterministic, unit-tested: Nutrition Gap Radar + day-aware meal suggestions with 4-factor explanations (budget removed in session 6) |
+| Engine | Deterministic, unit-tested: nutrition gap analysis (dashboard and analytics), and since session 10 a **workout recommendation engine** (`src/lib/workout/engine.ts`). The meal-suggestion (Smart Swap) engine was removed in session 10 |
 | UI | "Spice market" design (`DESIGN.md`): Plus Jakarta Sans, #F8F7F4 ground, #D9472B accent, aubergine sidebar / bottom bar, food photos, a distinct card composition per purpose (meal cards, calorie ring, macro rings, filling water glass, …) |
 | Personalisation | Body profile + weight history (`/body`, `/weight`); targets from Mifflin-St Jeor with safety floors; personal water goal (30 ml/kg + activity); profile photo |
 | Catalogue | 12,794 foods in the DB: 57 seeded + 84 curated Indian foods (estimates) + 12,651 imported USDA foods (SR Legacy = verified source, FNDDS = estimate); 22 browse groups |
-| AI assistant | Optional, `/assistant` (session 8): Google Gemini via `@google/genai` on the server, default model `gemini-3.5-flash-lite`. Off without `GEMINI_API_KEY`; per user, only after AI consent. The Gap → Swap engine stays local and deterministic |
+| AI assistant | Optional, `/assistant` (session 8): Google Gemini via `@google/genai` on the server, default model `gemini-3.5-flash-lite`. Off without `GEMINI_API_KEY`; per user, only after AI consent. The Gap → Swap engine stays local and deterministic. Session 9: food photo recognition in the chat, "Ask AI" in the Log search, floating assistant button on every app page |
+| Food photos | Session 9: a food shows a photo only when Gemini verified it is exactly that food (`public/food/items/`, ~76 so far); every other food shows its icon tile. Category photos are no longer used as food photos |
+| Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in SQLite |
 | Source control | Git repo pushed to GitHub (session 8). Secrets, the database and screenshots are git-ignored |
 
 ## 2. Decisions made by the user
@@ -48,6 +51,15 @@
 | Assistant look (session 8) | Matched to the user's reference image "NutriTrack AI Muscle Gain Guide 1.png": a light-blue frosted-glass water theme, **scoped to the assistant page only**. The rest of the app stays "Spice market". |
 | Gemini model (session 8) | `gemini-3.5-flash-lite` (≈2 s replies). The requested `gemini-2.5-flash` is retired for new keys; `gemini-3.8-flash` took 109 s and then reported overload; the `gemini-flash-latest` alias doesn't exist for this key. Override with `GEMINI_MODEL`. |
 | GitHub (session 8) | Pushed to `roshanantony3562/NutriTracker`. The access token is **never** stored in the project; it lives in Windows Credential Manager. |
+| Logo (session 9) | From the user's Gemini-generated image: a green apple with leaf and stem, a white disc with an orange progress arc and a green check, on a mint tile. The "NutriTrack" wordmark text was left as it was. |
+| Assistant entry (session 9) | The dashboard header chat button was replaced by a **floating water-drop bot** (bottom right, all app pages except the chat), no backing circle; every ~45 s it waves and pops "Need help? Ask anything!". The phone bottom bar is hidden inside the chat and uses the chat's water theme elsewhere. |
+| Chat quick actions (session 9) | The 4 buttons above the input became **one dropdown** (lightbulb) beside New chat; the chat blurs while it is open. |
+| Food photos (session 9) | The user asked that every food show an image of exactly that food (e.g. Nendran banana), verified with Gemini, with a placeholder when none can be verified, and no nutrient data changed. Chosen: Wikimedia Commons photos with open licences, verified by Gemini; scope = the 140 curated / logged / suggested foods; the 12,651 USDA reference foods show the icon placeholder. |
+| Photo logging (session 9) | The user asked for Gemini Vision food recognition in the chat. Photo estimates are saved as **estimates** with no catalogue link (source "AI photo estimate (Google Gemini)"), only after the user confirms. |
+| App name (session 9) | A rename to "StayHealthy" was done and then **fully reverted** at the user's request. The name stays NutriTrack / NutriTrack AI. |
+| Suggestions → Workout (session 10) | The user asked to **remove the meal Suggestions page completely** and put a personalised Workout module in its nav position. The old `MealSuggestion` / `UserFeedback` tables and their rows were **kept** (the user asked not to delete existing records); nothing reads them now, except the privacy export and "Delete all logs". |
+| App name and logo (session 10) | The user asked to use the name and logo from their image `Gemini_Generated_Image_dcb6ecff7405cf88 (1).png`: **Vital · Health & Fitness**, with a navy and green ribbon mark. This replaces the session 9 rule to keep "NutriTrack". The repository, the `nutritrack` package name, the `nt_session` cookie and the demo logins (`@nutritrack.local`) were not renamed, so nothing breaks and no one is logged out. |
+| Workout engine (session 10) | Rule-based and deterministic (no AI): the same profile on the same day gives the same plan, while the user id and date seed variety between people and weeks. Calories are always labelled estimates (MET × weight × time). |
 
 ## 3. Setup
 
@@ -64,6 +76,10 @@
   - `.env` / `.env.example`: `GEMINI_API_KEY` (server only, never sent to the browser) and optional `GEMINI_MODEL`.
   - Git 2.56.1 installed by the user (winget's download kept timing out). Repo-local identity `roshanantony3562` with the GitHub noreply email, so no personal email is in the history.
   - `.gitignore` additions: `prisma/*.db` and `*.db-journal` (real accounts and logs), `.next-verify/`, the `390x844/` and `.impeccable/review|questions/` screenshot folders, `.claude/settings.local.json`; `!.env.example` so the template is committed.
+- Session 9:
+  - dev dependencies `jsdom`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event` (component tests only; nothing ships to the browser). npm again reported `protobufjs`'s install script outside `allowScripts`; not needed.
+  - `vitest.config.ts`: also runs `src/**/*.test.tsx`; compiles JSX with the automatic runtime (`oxc.jsx`), since tsconfig keeps JSX as `preserve` for Next.js. Component tests opt into a DOM with `// @vitest-environment jsdom`.
+  - `npm run photos:audit` (`scripts/food-photos.ts`), see §4.8.
 
 ## 4. What is built
 
@@ -96,11 +112,8 @@
 - `src/lib/engine/gaps.ts`:
   - **Completeness:** how much of the day the logged meal slots cover, and how complete their data is. The result is a level of none, low, medium or high.
   - **Gap analysis:** compares intake with the share of the target expected so far. Each nutrient gets a status: below, on_track, above, unknown, insufficient_data or no_target. Every result carries a caveat.
-- `src/lib/engine/swap.ts`:
-  - Hard filters: diet hierarchy, dislikes and allergies. Missing allergen data counts as not safe.
-  - Four weighted factors: goal 45%, preference 30%, practicality 15%, variety 10% (budget removed in session 6).
-  - Day-aware plan from the actual log (`chooseTargets`): **gap** (fill flagged gaps), **light** (energy target met → fibre-rich, lighter), **balance** (little eaten → balanced meal sized by `mealEnergyShare`). Foods eaten today rank last.
-  - Explanations and the one-line "why" are generated from the factors themselves, so they always match the score.
+- `src/lib/engine/swap.ts` (meal suggestions): **removed in session 10** with the `/radar` page.
+- `src/lib/workout/` (session 10): `engine.ts` (plan generation), `stats.ts` (streaks, summaries, progression), `figure.ts` and `render.ts` (stick-figure kinematics and SVG drawing), `exercises.ts` (41-exercise library), `format.ts`, `data.ts` (server-side loading and plan lifecycle). Tests: `workout.test.ts`.
 - Other engine modules:
   - `mealType.ts`
   - `parse.ts`: a deterministic matcher for typed or spoken descriptions
@@ -129,7 +142,8 @@
   - auth: signup, login, logout
   - meals: add (idempotent with client key), update, delete, repeat
   - water: add, delete
-  - suggestions: generate (day-aware, up to 6 options), log now, accept to plan, reject + regenerate, log a planned item, remove a planned item
+  - workout (session 10, `src/app/actions/workout.ts`): `saveFitnessProfile` (form), `startWorkout`, `pauseWorkout`, `finishWorkout`, `logSet`, `completeExercise`, `skipExercise`, `undoExercise`. Every action checks that the session or exercise belongs to the signed-in user and is today's. Guarded updates stop a double tap from crediting twice
+  - (removed in session 10: the suggestions actions: generate, log now, accept, reject, log planned, remove planned)
   - profile: preferences (onboarding, now continues to `/body?setup=1`), section editors (`saveProfileSection`: personal, food, restrictions, privacy, water; water marks the goal "set by you"), change password, reminders, delete logs, delete account
   - body (session 7): `saveBodyProfile`, `logWeight`, `deleteWeightEntry`, `switchToPersonalisedTargets`, `switchToPersonalWater`
   - avatar (session 7): `uploadAvatar` (sharp: rotate, 256 px square crop, JPEG, metadata stripped; 5 MB cap), `removeAvatar`
@@ -137,8 +151,9 @@
   - foods: create recipe, report, save manual product (packaged / dish / drink)
   - admin: update food, resolve report
   - assistant (session 8): `askAssistant` (one chat turn), `getAssistantSuggestions` (3–5 tips), `enableAiConsent`
+  - assistant (session 9): `aiFoodSearch` (Log page "Ask AI"), `analyzeFoodImage` (food photo → estimate), `logPhotoEstimate` (save confirmed estimates). All behind the same consent + rate limit as the chat
 - **API routes:**
-  - `/api/foods/search`: `q`, `group` (browse key), `offset`; token AND search over name, local names, category and cuisine; ranked; 30 per page with `hasMore`. Each result includes `per100` {kcal, protein, carbs, fat, unit} and a `sourceTag`.
+  - `/api/foods/search`: `q`, `group` (browse key), `offset`; token AND search over name, local names, category and cuisine; ranked; 30 per page with `hasMore`. Each result includes `per100` {kcal, protein, carbs, fat, unit} and a `sourceTag`. Session 9: the ranked search moved to `src/lib/catalogue/query.ts` (`rankedFoods`, `catalogueWhere`, `FOOD_LIST_SELECT`) so "Ask AI" ranks the same way; the route's output is unchanged.
   - `/api/foods/[id]`: includes `category`.
   - `/api/parse`
   - `/api/export` (session 7: also exports body profile, weight history and the profile photo as base64)
@@ -158,8 +173,15 @@ The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The 
   - Analytics: icon headers, tinted chart areas, labelled dashed target lines, the average of fully logged days, donut with the week's macro kcal in the centre, numbered "This week" insights.
 - Decorative helpers `.deco-dots`, `.deco-ticks`, `.deco-stars`, `.wave-drift`, `.tap`; all motion is off under `prefers-reduced-motion`.
 - `/hero-demo` shows the hero-ascii component added on request (signed-in only).
-- Session 8: no sparkle icons anywhere (chef's hat where an icon is needed). New entry points to the assistant: an "Assistant" item in the desktop sidebar and a chat button in the dashboard header. The phone tab bar keeps its 5 tabs.
-- **Assistant page, "aqua" theme** (session 8; only on `/assistant`): `.aqua`, `.glass`, `.droplet`, `.aqua-in`, `.aqua-dot` in `globals.css`; `src/components/assistant/AquaShell.tsx` (full-height frame, header with back / logo / "Your Nutrition Assistant" / new-chat, decorative droplets, and the `DropBot` water-drop robot avatar as an SVG). Navy user bubbles, white glass assistant bubbles, replies' "- Label: detail" bullets drawn as icon rows, a "Get tips" bubble ending in a navy "Show meal ideas →" link to `/radar`, quick actions (Check my nutrition, Get tips, Track water, More; icon over label on phones), "Ask anything…" pill with a round send button. The set-up and consent screens use the same frame.
+- Session 8: no sparkle icons anywhere (chef's hat where an icon is needed). New entry points to the assistant: an "Assistant" item in the desktop sidebar and a chat button in the dashboard header (the header button was replaced by the floating button in session 9). The phone tab bar keeps its 5 tabs.
+- Session 9 UI changes:
+  - **Logo:** green apple mark (`LogoMark` in `src/components/Wordmark.tsx`, `public/icon.svg`).
+  - **Phone bottom bar:** frosted light-blue glass with a navy active pill (`.aqua-bar` in `globals.css`), matching the chat; hidden on `/assistant`, where the chat is full screen on phones (`AquaShell` is `fixed inset-0` below `md`, with safe-area padding).
+  - **Floating assistant button** (`src/components/assistant/AssistantFab.tsx`): the `DropBot` alone, gently bobbing; a "Need help? Ask anything!" bubble 4 s after a page opens, then every ~45 s, for 6 s, while the bot waves. Reduced motion: no bob, the bubble only fades.
+  - **Chat:** the "Ask anything" textarea has no border or outline of its own (`.aqua-input`; an unlayered `:focus-visible` rule had been beating Tailwind's `focus:outline-none`); the pill keeps a focus ring. Quick actions are one dropdown (`QuickMenu` in `AssistantChat.tsx`: Check my nutrition, Get tips, Track water, the suggested questions), keyboard and outside-tap handling, the chat blurs behind it. Camera and gallery buttons in the input (photo estimate card, §4.7).
+  - **Log page:** no list until the user types or picks a cuisine/food-group chip (recent foods still show); "Ask AI" button inside the search bar (§4.7).
+  - **Dashboard "Today's summary":** a motivational sunrise card (chilli → guava → aubergine gradient, trophy badge): a headline that reacts to the day, "today's wins" tiles (meals x/4, water %, energy %), the fibre/iron/calcium badges in white, a daily "boost" line (original lines, rotating by date), and a "Fill my gaps" / "Open Gap Radar" button. No sparkle icon (removed at the user's request).
+- **Assistant page, "aqua" theme** (session 8; only on `/assistant`): `.aqua`, `.glass`, `.droplet`, `.aqua-in`, `.aqua-dot` in `globals.css`; `src/components/assistant/AquaShell.tsx` (full-height frame, header with back / logo / "Your Nutrition Assistant" / new-chat, decorative droplets, and the `DropBot` water-drop robot avatar as an SVG). Navy user bubbles, white glass assistant bubbles, replies' "- Label: detail" bullets drawn as icon rows, a "Get tips" bubble ending in a navy link (since session 10 "Log food →" to `/log`; it used to point at the removed `/radar`), quick actions (Check my nutrition, Get tips, Track water, More; icon over label on phones; since session 9 a single dropdown in the header), "Ask anything…" pill with a round send button (since session 9 with camera and gallery buttons). The set-up and consent screens use the same frame.
 
 ### 4.6 Personalised nutrition, weight and water (session 7)
 
@@ -178,6 +200,33 @@ The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The 
 - **Sent to Google:** the message, the conversation so far, and a day summary (meals logged, nutrient totals vs targets and their status, water, diet, allergies, dislikes, ingredients at home, wellness goal, a special-needs flag). **Never** name, email, weight or body measurements.
 - **Consent:** the existing `User.aiConsent` switch. Its wording in Settings → Privacy and in onboarding said "no data leaves this server for AI"; it now describes exactly what the assistant sends. Users without consent see a screen listing what would be sent, with a "Turn on" button.
 - **Errors:** friendly messages for no key, rejected key, retired model (404 → "set GEMINI_MODEL"), rate limit (429), Gemini unavailable (5xx), no internet, blocked or empty replies. Brief 500/503s are retried once (seen in testing). Unexpected errors are logged on the server with Google's original error.
+- **Ask AI in the Log search** (session 9): `interpretFoodText` (gemini.ts) splits free text ("2 dosa, coconut chutney and a chaya") into foods with quantity, portion and alternative search names (JSON schema, zod-checked). Each food is then matched in the **local catalogue** with `rankedFoods` (up to 3 matches with default serving and kcal), so nutrients never come from the AI. Tapping a match opens the serving picker with the quantity filled in. Only the typed text is sent. Without a key the button is hidden; without consent it links to Privacy & data.
+- **Food photo recognition** (session 9): camera (`capture="environment"`) and gallery buttons in the chat input. The browser shrinks the photo to ≤1280 px JPEG (original sent if it can't decode, e.g. HEIC) and keeps a 320 px preview. `analyzeFoodImage` checks the real type from the file's bytes (JPEG/PNG/WebP/HEIC) and the 5 MB cap, then `analyzeFoodPhoto` (Gemini Vision, JSON schema) returns up to 6 foods with portion, grams, kcal, protein, carbs, fat and fibre for the visible serving, a confidence level and a note; unclear or non-food photos return `recognized: false` and the chat gives tips. The card (`src/components/assistant/PhotoEstimate.tsx`) shows the photo, confidence, each food, a nutrient breakdown, amount (½× – 2×), meal and per-food tick boxes, and an estimate disclaimer. `logPhotoEstimate` saves the confirmed foods to today's log (`foodId` null, `estimated: true`, idempotent client keys); the log row's Edit explains these can only be deleted. A text summary stays in the chat history for follow-up questions. The consent screen now lists photos. Only the photo is sent to Google.
+
+### 4.8 Food photos verified by Gemini (session 9, in progress)
+
+- **Problem found:** `FoodThumb` showed one of 20 category photos for every food, so most foods showed a different food (every fruit the same apples-and-bananas photo, every curry an egg curry).
+- **Display now:** `foodPhoto(name, kind)` in `src/components/ui.tsx` looks the food up in `src/lib/catalogue/foodPhotos.ts` (generated; key = `foodPhotoKey(name)`). No verified photo → the existing icon tile. `CATEGORY_PHOTO` was removed. The dashboard's decorative banners (sadya, "Start strong!" etc.) are not tied to a food and stay. Nutrient data and food rows are untouched.
+- **Pipeline** (`scripts/food-photos.ts`, `npm run photos:audit`): Gemini writes search phrases → Wikimedia Commons search (real photos ≥ 400 px, licences CC0 / public domain / CC BY / CC BY-SA, maps, logos, drawings etc. skipped) → each candidate is cropped to the exact 640×480 JPEG that would ship and verified by Gemini (verdict "exact", confidence ≥ 0.8) → then a second, adversarial audit (main subject? right variety and form? no text/diagram, people or several dishes?). Accepted files go to `public/food/items/` with author/licence in `public/food/items/provenance.json`; a report is written to `docs/FOOD_PHOTO_AUDIT.md`. Decisions are cached in `scripts/food-photos.cache.json` so runs resume; failed searches are retried, not recorded as "no photo"; Commons/Gemini rate limits are waited out.
+- **Human review:** `scripts/food-photos.review.json` lists photos a person rejected for a food; they are deleted and never accepted again. `--audit-existing` re-checks earlier acceptances with the audit step.
+- **Scope:** the 141 curated foods plus every food in a meal log or suggestion (140 unique names). USDA reference foods that were never logged are not checked and show the placeholder.
+
+### 4.9 Personalised workouts (session 10)
+
+- **Where:** `/workout` (today), `/workout/profile` (fitness questions; `?setup=1` on first visit), `/workout/history` (records and analytics; `?date=` opens a day, `?month=` changes the calendar). Nav: "Workout" (dumbbell) replaced "Suggestions" in the same position in the phone bar and the sidebar. The dashboard's "Next meal" suggestion card became a **Today's workout** card (set-up prompt, progress bar, start/continue button).
+- **Profile inputs:** goal (weight loss, weight gain, muscle building, strength, general fitness, endurance, maintain), experience, minutes per session (10–60), days per week (2–6), equipment (chair, dumbbells), limitations (knee, back, shoulder, wrist, ankle, hip, no jumping, no floor work, heart condition, pregnancy). Age, sex, weight, height, goal weight and activity level come from the existing **body profile** (`/body`), which is unchanged; when they are missing the page links there. If no fitness goal is stored yet, it is guessed from the body profile's weight goal.
+- **Engine** (`src/lib/workout/engine.ts`, pure, unit-tested):
+  - Safety filters first: limitations exclude exercises that load that joint, or are high impact, floor-based, or (for heart / pregnancy) breath-holding or inverted. Low impact is forced for age 60+, BMI 30+, special needs, heart, pregnancy and "no jumping". Beginners stay at difficulty 1 (sedentary non-advanced users too); intermediate ≤ 2.
+  - Training days are capped by experience (beginner 4, intermediate 5, advanced 6), with Sunday always a rest day plus spaced rest days.
+  - Each goal has its own split rotation (full body, upper/lower, cardio + core, circuits, endurance) and prescription (sets, reps or seconds, rest); intensity rises one step after two good weeks (≥ 75 % done).
+  - Each day is warm-up, main and cool-down, fitted to the time budget (sets are reduced before exercises are dropped). The user id and date seed the choice, so people with the same answers still get some variety.
+  - The plan explains itself ("Why this plan") and shows cautions.
+- **Plan lifecycle** (`src/lib/workout/data.ts` → `ensureCurrentWeek`): one plan per user per Monday-start week. A profile **fingerprint** (answers, body data, progression step, engine version) is stored; when it changes, the old plan is marked superseded, untouched sessions from today on are replaced, and past days and anything already started are kept. An in-process lock and the unique `(userId, date)` index stop duplicate plans.
+- **Exercise library** (`src/lib/workout/exercises.ts`): 41 exercises, each with target muscles, difficulty, impact, MET, equipment, instructions, common mistakes and safety notes, plus **its own keyframe animation**. Figures are drawn in SVG (`figure.ts` forward/inverse kinematics, `render.ts`), animated by `ExerciseAnimation` (requestAnimationFrame; pauses off-screen; with reduced motion it shows still numbered key poses instead). There are no image or video files and no new dependencies. The catalogue is synced to the `Exercise` table so workout rows have a foreign key.
+- **Tracking:** the player (`WorkoutPlayer.tsx`) runs full screen: session clock, pause/resume, per-set logging, a reps stepper, a countdown for timed moves (switching sides for per-side moves), a rest timer (+15 s / skip), the how-to sheet, skip, previous/next and finish, plus the screen wake lock and a vibration cue. Exercises can also be ticked off from the list. Active time is counted on the server from `lastResumedAt`; a session left running for 15+ minutes auto-pauses, credited with 5 minutes.
+- **Stats** (`src/lib/workout/stats.ts`): a workout day counts as done when completed with at least half its exercises; rest days never break a streak; today's unfinished workout doesn't break it. History shows current/longest streak, totals, a weekly-minutes bar chart (single hue, hover/focus tooltips), daily records, a month calendar heatmap (one sequential brinjal ramp; rest and missed days carry an icon, not just a colour) and monthly stats.
+- **Privacy:** every query filters by `userId`; actions refuse other users' rows (tested). Workouts are included in the JSON export, "Delete all logs" deletes workout plans and sessions (the fitness profile stays), and account deletion cascades.
+
 ## 5. Session log
 
 ### Session 1: build the prototype
@@ -294,9 +343,118 @@ Standing rule this session: keep current functionality the same. No schema chang
 - **API key added** by the user. Testing it showed the planned default model name didn't exist and `gemini-2.5-flash` is retired, so the default became `gemini-3.5-flash-lite` after timing four models. An early chat had failed with only a generic message; that led to the retired-model message, server logging of the original error, and the one-time retry.
 - **Chat restyled** to the user's reference image (§4.5). Differences from the image on purpose: the app's own logo; a speech-bubble icon in the input instead of the sparkle; the top-right button starts a new chat (no conversation history exists to show); a one-line "not medical advice" note. Checked with headless Chrome (CDP) as the demo user at 390 × 844 and 1440 × 900 in four states (conversation, tips, empty, consent). The demo user's AI consent was switched on only for each capture and restored to off; no real account was used. Fixes from the captures: chips wrapping and overflowing on phones, messages cutting off under the header, a bounce easing flagged by the design checker.
 - **GitHub:** `.gitignore` hardened (§3), all 196 pushable files scanned for the Gemini key, the token and `AUTH_SECRET` (none found), two personal email addresses removed from this file, README "Repository" section added, first commit `4333f66` (182 files) pushed to `main`.
+
+### Session 9: logo, photo logging, Ask AI, verified food photos (21 Dec 2026)
+
+No schema change, no migration, no re-seed. Not yet committed to git.
+
+- **Started `npm run dev`** (the user typed "npm rum dev").
+- **New logo** from the user's image (`Gemini_Generated_Image_b46bed1cca0f5591.png`): apple mark in `LogoMark` and `public/icon.svg`, checked by rendering it with sharp.
+- **Bottom bar** restyled to the chat's water theme; later **hidden inside the chat**, which became full screen on phones.
+- **Chat input:** removed the inner border/outline so it blends into the pill (cause: unlayered global `:focus-visible` CSS beat the Tailwind utility).
+- **Floating assistant button** replaced the dashboard header icon; the backing circle was removed on request; the periodic "Need help? Ask anything!" bubble added.
+- **Ask AI in the Log search** (§4.7). Live check: Gemini split "2 dosa, coconut chutney and a chaya" into 3 foods, and the catalogue matched Plain Dosa, Coconut chutney and Tea with milk.
+- **Log page** shows results only for a search or a chosen group.
+- **Chat quick actions → one dropdown**, chat blurred while it's open. Later the user reported the dropdown buttons did nothing. Cause: the header and the chat area were both `z-10` and the chat came later in the DOM, so it covered the dropdown; taps hit the chat, the outside-tap handler closed the menu and the item never ran. Fix: header `z-20`. Confirmed in headless Chrome with a hit test (before: tap lands on the chat; after: on the item). Also added: a "wait for the current reply" note while busy, touch feedback, `overscroll-contain`. New test `src/components/AssistantChat.test.tsx` (7 tests) clicks every item.
+- **Food photo recognition** in the chat (§4.7). Live check with the real key: an idli plate → Idli, Sambar, Coconut chutney with portions and nutrients; the app logo → "not food" with a reason.
+- **Motivational "Today's summary" card**; its sparkle icon then removed on request.
+- **Food photo audit** (§4.8). First run: 85 foods; a manual look at all 72 accepted photos found 13 wrong (e.g. "Cavendish banana from Maracaibo" accepted as Banana (Nendran), sardines as mackerel fry, boiled chickpeas as roasted chana, a labelled diagram for boiled egg, a prize table for potato). Those went into the review file and the second audit step was added. Second run (`--audit-existing`): 6 of the 60 earlier photos failed the audit and were removed; it then continued with the remaining foods, slowed by Gemini and Commons rate limits. At the time of writing: 98 of 140 foods decided, 76 with a verified photo. Still to do: finish the run, look at every newly accepted photo, update `public/food/CREDITS.md`.
+- **Rename to "StayHealthy"**, then fully reverted at the user's request (checked against git: every renamed-only file is identical to the last commit). The one kept change: the Log page's "Ask AI" uses a robot icon instead of a sparkle, per the no-sparkles rule.
+- **Questions answered:** how to control this Claude Code session from a phone (`/remote-control`, then the Claude app's Code tab or the QR code); how to use the app on a phone for free (same Wi-Fi at `http://<PC IP>:3000` + "Add to Home screen"; noted that the Wi-Fi is a Windows "Public" network, which may block the phone, and that the session cookie is `secure` in production, so `npm start` over plain http on the LAN would break login; a free Cloudflare Tunnel was offered only with the user's OK; SQLite rules out free always-on hosting; Prisma/sharp don't run on Android). Nothing was changed for deployment yet.
+
+### Session 10: Suggestions page replaced by personalised workouts (22 Dec 2026)
+
+One additive migration; no re-seed. Not yet committed to git.
+
+- **Started `npm run dev`** (it was stopped for `prisma generate` and the production test run, then restarted).
+- **Database:** backed up `prisma/dev.db` to `prisma/dev.db.bak-before-workout-2026-12-22`. Then added migration `prisma/migrations/20261222100000_workouts/migration.sql` (generated with `prisma migrate diff`; only `CREATE TABLE` / `CREATE INDEX`), applied with `prisma migrate deploy`, and ran `prisma generate`. New models:
+  - `FitnessProfile` (one per user)
+  - `Exercise` (id = slug)
+  - `WorkoutPlan` (week, fingerprint, active/superseded, notes, cautions)
+  - `WorkoutSession` (one per user per day, with status and the timer fields; `@@unique([userId, date])`)
+  - `WorkoutExercise` (prescription and progress: sets, reps/seconds done, status)
+
+  The brief's `WorkoutProgress` and `WorkoutHistory` are not separate tables: progress lives on `WorkoutExercise` and `WorkoutSession`, and past sessions are the history (this avoids duplicating data). No existing table or row was changed or deleted.
+- **Workout module built** (§4.9): engine, 41 animated exercises, pages, player, dashboard card, history and analytics.
+- **Suggestions removed:**
+  - Deleted `src/app/(app)/radar/`, `src/app/actions/suggestions.ts`, `src/components/SwapActions.tsx`, `src/lib/engine/swap.ts`, the unused config constants and candidate loaders in `src/lib/data.ts`, and the Smart Swap unit tests. `UserPrefs` moved into `data.ts` (the Assistant still uses it).
+  - Dashboard: dropped the "Next meal" card and the "Planned, not yet eaten" list. The encouragement banner now opens `/log` for the next meal, and the summary button opens Analytics.
+  - Nav, landing-page feature card and example, Assistant link, and the settings/onboarding/admin copy that mentioned suggestions were updated. `/radar` now returns 404.
+- **Shared formatting** (`src/lib/workout/format.ts`) holds `clock` and `prescriptionText`, so server pages don't import from client components.
+- **Test scripts updated:**
+  - `scripts/actions-test.ts`: the Smart Swap steps were replaced by a workout flow (setup redirect, validation, plan with a knee limitation, start / set / complete / pause / reload / skip / undo / double tap / finish, history, profile change keeping started days) and a cross-user check on workout actions. The account-deletion check now covers workouts.
+  - `scripts/smoke-test.ts`: `/radar` is 404, the nav shows Workout, engine checks on the demo user's body data (different goals → different plans, rest days, limitations).
+  - Three older checks had gone stale after the session 7 redesign and were updated to the current page text: the "Not logged" label, the day-total label, and the personal editor (which no longer takes a weight).
+- **Lint config:** `.next-verify/**` added to the ESLint ignores (`npm run lint` was scanning that build folder).
+- **Exact Gemini limit messages** (user request): when Gemini returns 429, the chat (and Log's Ask AI) now says which limit was hit, read from Google's `QuotaFailure` / `RetryInfo` details (`describeQuota` in `src/lib/ai/gemini.ts`). It names per minute or per day, requests or input tokens, free tier or not, the model and the limit size, plus the wait time. A daily limit says it resets at midnight Pacific time with the hours left, and suggests `GEMINI_MODEL` or billing. If Google sends no details, its own first sentence is shown with the retry time. NutriTrack's own per-user cap now says "30 requests per 10 minutes" with the exact wait. 7 new tests in `src/lib/ai/gemini.test.ts` (113 tests in total).
+- **Date picker on Home** (user request):
+  - The day switcher's date label now opens a month calendar (`src/components/DatePicker.tsx`, used by `DateSwitcher` in `ui.tsx`, so the Water page gets it too). The ‹ › arrows stay.
+  - Future days are disabled (logs can't be written ahead); the next-month arrow stops at the current month.
+  - Days with food logged (Home) or water logged (Water) show a chilli dot; the data comes from one `distinct` date query covering about a year. Today is ringed and the selected day filled.
+  - "Yesterday" and "Today" shortcuts.
+  - Keyboard: Enter opens it, arrows / PageUp / PageDown / Home / End move between days, Enter picks, Escape closes and returns focus. An outside tap also closes it.
+  - Checked in headless Chrome as the demo user (no data changed): opens at 390 px and 1280 px without overflow; 7 dotted days and 9 disabled future days in December; a click moved to `?date=2026-12-15`; keyboard ← ↑ Enter moved to `?date=2026-12-07`; Escape closes it. tsc, lint and 119 tests pass.
+- **3D exercise animations** (user request: "change the workout animation into a 3d model"):
+  - New dependency **three** (+ `@types/three`, dev), loaded lazily with `import()` so it isn't in any page's first load (`/workout` first load stays 150 kB).
+  - `src/lib/workout/lift3d.ts` (pure, tested): lifts the existing 2D keyframe skeleton into 3D joints. Side-view exercises keep their x/y and spread near/far limbs across the body (shoulder and hip widths per athlete); front-view ones turn their sideways spread into the body's left/right with feet pointing forward. All 41 hand-made animations are reused unchanged.
+  - `src/lib/workout/model3d.ts` (browser only): a three.js scene with the 3D athlete in the user's art style (navy body, orange tank top and shorts, neon waistband / wristband / soles; woman with ponytail and neon tie, man with short hair and broader build), tapered limb segments, ellipsoid torso, head with nose, ears and hair, dumbbells, the wall / box / mat props, hemisphere + key + rim lights, soft floor shadow, and a camera that frames the whole movement. Working limbs get a neon outline glow. One shared off-screen renderer makes the still images (cached per exercise, frame and athlete).
+  - `src/components/workout/Figure3D.tsx`: `Figure3D` (live tutorial canvas; drag to turn, "Reset view") and `FigureStill` (3D still as an image). Both show the 2D figure until three.js has loaded and keep it when WebGL isn't available. Used by the tutorial sheet, the workout player, today's exercise list, the paused step strip and the Home workout card. Reduced motion still shows the step strip, not movement.
+  - Fixed during testing: orbit-control "change" events re-rendering recursively (crashed the sheet); now only a real drag counts and redraws are batched per frame.
+  - Checked: all 41 exercises rendered in 3D at 3 points of the movement for both athletes in headless Chrome (SwiftShader WebGL) and reviewed; on the real `/workout` page (throwaway user, deleted afterwards) the 10 thumbnails and 4 step stills are 3D renders, the tutorial canvas plays, dragging turns it and shows "Reset view", no console errors. 2 new tests (finite 3D joints for every frame of every exercise for both athletes; side/front lifting geometry). tsc, lint, 121 tests and `next build` pass.
+  - Limitations: the 3D body is built from simple shapes (not a sculpted, rigged character model), so it is smoother than the 2D figure but still stylised; the movement depth comes from the 2D animations, so limbs move in one plane per exercise.
+- **Demo athletes from the user's art** (`female charecter.png`, `male charecter.png`):
+  - The thin stick figure was replaced by a filled athlete in that style (`src/lib/workout/render.ts`), drawn on the same skeleton, so all 41 animations keep working.
+  - Shared look: navy body (far-side limbs darker), orange tank top and shorts, neon waistband, wristband and shoe soles with laces, a face profile with a nose.
+  - **Woman:** ponytail with a neon tie, fuller bust and hips, shorter shorts. **Man:** short flat hair, broader shoulders and back, longer shorts.
+  - Working muscles get a soft neon glow instead of red limbs, so they don't clash with the orange clothes.
+  - When the hands are behind the head, the head is drawn over them.
+  - **Which athlete:** the user's pick from a "Demo athlete: Woman / Man" switch above today's exercise list (cookie `vital_demo`, one year; server action `setDemoCharacter`), else the body profile's sex, else the woman. A cookie means no database change. The pick reaches the list thumbnails, the tutorial sheet and the player through `CharacterContext`, and the dashboard card through a prop.
+  - Checked: contact sheets of all 41 exercises × both athletes; the real page at 390 px (list, tutorial sheet, switching to Man, which survives a reload); 3 new renderer tests (119 in total); tsc, lint and a production build.
+- **Chat showed only "Not answered" on the phone** (user screenshot `chatbot error.jpeg`):
+  - The server log showed the real cause: Gemini's **daily free-tier limit** (500 requests per day for `gemini-3.5-flash-lite`, retry in about 1 h 36 min).
+  - It was mapped to "unknown" because inside the Next.js server bundle the SDK's error failed `instanceof ApiError`. Errors are now recognised by shape too (status property, or the `"code"` in Google's JSON body) in `apiErrorOf`; the 500/503 retry uses the same check.
+  - The daily-limit message now uses Google's own retry delay ("in about 1 h 36 min"); the Pacific-midnight estimate is only the fallback.
+  - The chat now shows the reason **inside the failed message bubble**, under "Not answered", instead of only in a banner above the input that could be missed.
+  - Verified end to end on the dev server with the quota really exhausted (390 px headless Chrome, throwaway user): the bubble reads "Gemini free-tier limit reached: 500 requests per day for gemini-3.5-flash-lite. Today's quota is used up; it resets at midnight Pacific time (in about 89 minutes)…". Tests: 116, including 3 built from the exact logged error.
+- **Renamed to Vital and new logo** (user request):
+  - The mark was cut out of the user's image with sharp: each pixel was unmixed against the paper colour into pure navy or green with a soft alpha edge; the "VITAL" text and Gemini's corner badge were left out.
+  - Outputs: `public/brand/vital-mark.png`, `favicon-32.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, and a new `src/app/favicon.ico`. The old `public/icon.svg` apple was deleted.
+  - `LogoMark` puts the mark on a light tile (it would vanish on the aubergine sidebar); `Wordmark` shows "VITAL" and "HEALTH & FITNESS".
+  - Every visible "NutriTrack" was changed to "Vital": page titles ("… · Vital"), the manifest, the landing page, auth pages, the Assistant ("Vital Assistant", Gemini's instructions, which also no longer mention the removed Meal suggestions), the disclaimer, reminders and the export filename (`vital-export-…json`).
+  - The middleware matcher now lets the new icon files through without a login.
+  - The landing page's line about picking the next meal (the removed feature) now mentions daily workouts.
+  - Checked: tsc, lint, 113 tests, smoke test on the dev server, and headless screenshots of the landing page, sign-in, dashboard (sidebar and phone header) and Assistant; all icon URLs return 200.
+- **Screenshots** (throwaway user, then deleted) caught one chart problem: the weekly chart's axis labels overlapped the bars and the gridlines didn't line up on phones. The chart was rebuilt with a separate plot area and label row.
+
 ## 6. Verification
 
-**Session 8 (latest):**
+**Session 10 (latest):**
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | ✅ clean |
+| `npm run lint` (and `npx eslint src scripts`) | ✅ clean |
+| `npx vitest run` | ✅ 106/106 (9 files; `workout.test.ts` 22 tests: library integrity, poses above the floor, IK, two contrasting profiles, rest days, beginner caps, every limitation, equipment, low-impact triggers, time budget, determinism and variety, fingerprint, progression, streaks, summaries) |
+| `npm run build` | ✅ `/workout` 24 kB, `/workout/history`, `/workout/profile`; no `/radar` route |
+| `npm run smoke` (production server) | ✅ all checks pass |
+| `npm run test:actions` (production server) | ✅ 59/59, including the workout flow, refresh persistence, history and cross-user isolation |
+| Headless Chrome screenshots | ✅ `/workout`, `/workout/history`, `/workout/profile`, dashboard at 390 × 844 and 1280 × 900; no horizontal overflow |
+| Data check afterwards | ✅ 0 test users left; 48 old meal-suggestion rows still present; 41 exercises synced |
+| Not done | ⚠️ no test on a real phone; the player's timers and wake lock were only exercised through the actions, not clicked through in a browser |
+
+**Session 9:**
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | ✅ clean |
+| `npx eslint src` | ✅ clean |
+| `npx vitest run` | ✅ 108/108 (8 files; new: `src/components/AssistantChat.test.tsx`, 7 dropdown tests) |
+| Headless Chrome hit test of the dropdown layering | ✅ tap lands on the menu item after the fix (on the chat before) |
+| Live Gemini (scripts, real key) | ✅ photo analysis (food + non-food), Ask AI splitting + catalogue matching |
+| Food photo audit | ⏳ in progress (98/140 decided, 76 verified); every accepted photo so far was looked at by hand |
+| Not done | ⚠️ production build, `npm run test:actions`, `npm run smoke`; no browser click-through of photo logging, Ask AI or the new cards; nothing tested on a real phone |
+
+**Session 8:**
 
 | Check | Result |
 |---|---|
@@ -340,19 +498,29 @@ Standing rule this session: keep current functionality the same. No schema chang
 ## 7. Known limitations / open items
 
 - Curated nutrient values are **approximate estimates**. Check them against IFCT 2017 / USDA before claiming accuracy, then mark them verified on the admin page.
-- Imported USDA foods: allergens unknown, US names and portions (plus 100 g), diet inferred from the name ("unknown" when unsure). They can be logged but are never suggested.
+- Imported USDA foods: allergens unknown, US names and portions (plus 100 g), diet inferred from the name ("unknown" when unsure).
 - `npm run db:seed` wipes the DB **including the imported catalogue**; run `npm run import:usda -- .usda-data` and `npm run import:catalogue` afterwards. The USDA downloads (about 71 MB) sit in the git-ignored `.usda-data/` folder and can be deleted after import.
 - `prisma/seed.ts` still writes `budgetPerMealInr`/`costInr` values; they are unused.
-- Ranking weights are project parameters, not clinically validated.
 - Reminders only fire while the app tab is open. There is no offline data cache.
-- Not implemented: photo-assisted logging.
+- Photo-assisted logging (session 9) is AI estimation, not measurement: values can be well off (oil, ghee, coconut, portion size). Photo entries have no catalogue link, so their portion can't be edited, only deleted; iron and calcium are not estimated (unknown).
 - Assistant: needs internet, a `GEMINI_API_KEY` and the user's AI consent. The conversation is kept only in the browser tab (closing it clears the chat; there is no saved history). Its rate limit is in memory like the login limiter. Google retires models over time: when replies start failing with "model isn't available", set `GEMINI_MODEL` in `.env`. AI answers can be wrong; the app says so on the page.
 - The GitHub token used for the first push was pasted into a chat. Revoke it at https://github.com/settings/tokens and use a new one; Git will ask for it once on the next push.
 - Login rate limiting is in memory: it resets on restart and covers one process only.
 - SQLite runs on one machine only. For deployment, switch the Prisma provider to PostgreSQL and move the limiter to the database or Redis.
-- Food photos are per category (`public/food/cat/`), not per dish. To add one, put it in `public/food/`, map it in `CATEGORY_PHOTO` (`src/components/ui.tsx`) and credit it in `CREDITS.md`.
+- Food photos (session 9): only foods with a Gemini-verified photo show one; the other ~12,650 foods show the icon placeholder. Gemini Flash-Lite alone accepted wrong photos, so the audit step and the human review file exist; still look at new acceptances before a demo. To add or redo foods: `npm run photos:audit` (add a wrong photo's title to `scripts/food-photos.review.json` to reject it). `public/food/CREDITS.md` does not yet list the per-food photos (they are credited in `public/food/items/provenance.json`). The audit run was still going at the end of session 9.
+- No "Robusta banana" food exists in the catalogue (only Nendran and USDA "Bananas, raw").
+- Using the app on a phone: the PC must stay on; Windows marks the current Wi-Fi as Public (may block the phone); in production mode (`npm start`) the `secure` session cookie breaks login over plain http on the LAN until a setting is added.
+- The new component test mocks the server actions; it does not exercise Gemini.
 - `DESIGN.md` describes the current "Spice market" design; keep it in step with `globals.css`.
-- `npm run smoke` / `npm run test:actions` were not re-run after the session 7 redesign; update their page-text checks and run them before a demo.
+- Workouts (session 10):
+  - The plans are general fitness guidance from rules, not a coach or medical advice; the page says so and shows cautions for limitations.
+  - Calories are estimates (MET × body weight × time; 70 kg assumed when no weight is known).
+  - The animations are schematic stick figures, not videos.
+  - Progress is saved per set and per exercise; a rest timer or countdown that is running when the page closes is not saved (the exercise resumes from its last saved set).
+  - The plan lock is in memory (one process), like the login limiter.
+  - There are no custom exercises or hand-editing of plans yet.
+  - The old `MealSuggestion` / `UserFeedback` tables are kept unused; drop them in a later migration only if the user agrees.
+- Smart Swap and the `/radar` page were removed in session 10. SRS FR items about meal suggestions are now a documented deviation (the Assistant can still give food ideas when AI is on).
 - Email features (verification, forgot password) are not in the app. Without email, a forgotten password can only be reset by someone with access to the database.
 - Personal targets are estimates from equations, not medical advice; the app points under-18s and people with special needs to a professional.
 - The unslop audit ran without its canon server. To get a canon-verified audit, connect it first: `claude mcp add --transport http unslop https://oleg.design/unslop/mcp`.
@@ -363,7 +531,8 @@ Standing rule this session: keep current functionality the same. No schema chang
 ```bash
 cd "D:\project folder sem6\nutritrack"
 npm run dev            # http://localhost:3000
-npm test               # unit tests
+npm test               # unit + component tests
+npm run photos:audit   # per-food photos (resumes; --audit-existing re-checks accepted ones)
 npm run db:seed        # reset demo data (WIPES the local DB, imported catalogue and all real accounts; ask first)
 git add -A; git commit -m "..."; git push   # publish to GitHub (main)
 ```

@@ -2,6 +2,7 @@ import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { AppNav } from "@/components/AppNav";
+import { AssistantFab } from "@/components/assistant/AssistantFab";
 import { ReminderRunner } from "@/components/ReminderRunner";
 import { Wordmark } from "@/components/Wordmark";
 import { requireUser } from "@/lib/auth";
@@ -17,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-dvh overflow-x-clip md:flex">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-accent-night px-4 py-6 text-on-accent-muted md:flex">
-        <Link href="/dashboard" aria-label="NutriTrack, home" className="mb-8 px-2">
+        <Link href="/dashboard" aria-label="Vital, home" className="mb-8 px-2">
           <Wordmark tone="on-accent" />
         </Link>
         <AppNav variant="sidebar" isAdmin={user.role === "admin"} />
@@ -37,6 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="md:hidden">
         <AppNav variant="bar" />
       </div>
+      <AssistantFab />
       <ReminderRunner reminders={reminders} />
     </div>
   );

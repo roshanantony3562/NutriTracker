@@ -5,9 +5,10 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { signSession } from "../src/lib/session";
-import { getCandidates, getDay, getHistory, userPrefs } from "../src/lib/data";
-import { recommendSwaps, hardExclusion } from "../src/lib/engine/swap";
 import { todayIso } from "../src/lib/dates";
+import { getWorkoutProfile } from "../src/lib/workout/data";
+import { type WorkoutProfile, generateWeek, weekStartOf } from "../src/lib/workout/engine";
+import { getExercise } from "../src/lib/workout/exercises";
 
 const BASE = process.env.SMOKE_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -43,9 +44,9 @@ async function main() {
 
   // --- Pages render with seeded data
   for (const [path, needle] of [
-    ["/dashboard", "Next meal"],
+    ["/dashboard", "Water"],
     ["/log", "Log Food"],
-    ["/radar", "Gap Radar"],
+    ["/workout/profile?setup=1", "Set up your workouts"],
     ["/water", "Water"],
     ["/insights", "Nutrition Analytics"],
     ["/goals", "Your Goals"],
@@ -70,7 +71,7 @@ async function main() {
   const lastLog = await prisma.mealLog.findFirstOrThrow({ where: { userId: demo.id, items: { some: {} } }, orderBy: { date: "desc" }, include: { items: true } });
   const dash = await get(`/dashboard?date=${lastLog.date}`, demoToken);
   check(`dashboard shows a logged item (${lastLog.items[0].foodName}) on ${lastLog.date}`, dash.text.includes(lastLog.items[0].foodName.replace(/&/g, "&amp;")));
-  check("dashboard distinguishes unlogged meals from zero", (await get("/dashboard?date=2020-01-01", demoToken)).text.includes("Not logged yet"));
+  check("dashboard distinguishes unlogged meals from zero", (await get("/dashboard?date=2020-01-01", demoToken)).text.includes("Not logged"));
   check("dashboard has no per-meal budget", !dash.text.includes("budget"));
 
   // --- Barcode scanning is removed; manual entry stays
@@ -152,30 +153,29 @@ async function main() {
     await prisma.user.delete({ where: { id: other.id } });
   }
 
-  // --- Engine on real seeded data (MVP acceptance: ≥2 explainable options respecting preferences)
-  const today = todayIso();
-  const day = await getDay(demo.id, today);
-  const prefs = userPrefs(demo);
-  const result = recommendSwaps({
-    gaps: day.gaps,
-    targets: day.targets,
-    mealType: "lunch",
-    prefs,
-    candidates: await getCandidates(demo.id),
-    history: await getHistory(demo.id, today),
-    remainingEnergyKcal: day.targets.energyKcal && day.agg.totals.energyKcal !== null ? day.targets.energyKcal - day.agg.totals.energyKcal : null,
-    day: { eatenKcal: day.agg.itemCount ? day.agg.totals.energyKcal : 0, openSlots: ["lunch", "dinner", "snack"], eatenTodayIds: [] },
-  });
-  check("engine returns ≥ 2 suggestions for demo lunch", result.suggestions.length >= 2, String(result.suggestions.length));
-  check("all suggestions pass hard constraints", result.suggestions.every((s) => hardExclusion(s.candidate, prefs) === null));
+  {
+    // --- Suggestions page removed, Workout in its place
+    const radar = await get("/radar", demoToken);
+    check("old /radar suggestions page is gone (404)", radar.status === 404, String(radar.status));
+    const dash = await get("/dashboard", demoToken);
+    check("navigation shows Workout and no Suggestions link", dash.text.includes('href="/workout"') && !dash.text.includes('href="/radar"'));
 
-  check("no non-vegetarian items for eggetarian demo user", result.suggestions.every((s) => s.candidate.diet !== "non_vegetarian"));
-  check("every suggestion has a 4-factor explanation and a 'why'", result.suggestions.every((s) => s.explanation.length === 4 && s.why.length > 10));
-  console.log(
-    "\nDemo lunch suggestions:",
-    result.mode,
-    result.suggestions.map((s) => `${s.candidate.name} (${Math.round(s.score * 100)})`).join(", "),
-  );
+    // --- Workout engine on the demo user's real body data (read-only: plans are generated in memory)
+    const today = todayIso();
+    const base: WorkoutProfile = (await getWorkoutProfile(demo.id)) ?? {
+      fitnessGoal: "general_fitness", experience: "beginner", minutesPerSession: 20, daysPerWeek: 3, equipment: [], limitations: [],
+      age: null, sex: null, weightKg: demo.weightKg, heightCm: null, goalWeightKg: null, activityLevel: null, specialNeeds: false,
+    };
+    const ws = weekStartOf(today);
+    const a = generateWeek({ ...base, fitnessGoal: "weight_loss", experience: "beginner", minutesPerSession: 20 }, ws, demo.id);
+    const b = generateWeek({ ...base, fitnessGoal: "muscle_building", experience: "intermediate", minutesPerSession: 45, daysPerWeek: 4, equipment: ["dumbbells"] }, ws, demo.id);
+    const sig = (w: typeof a) => w.days.map((d) => d.exercises.map((x) => x.slug).join(",")).join("|");
+    check("different goals produce different plans", sig(a) !== sig(b));
+    check("every week has rest days", a.days.some((d) => d.kind === "rest") && b.days.some((d) => d.kind === "rest"));
+    check("every planned exercise exists in the library", [...a.days, ...b.days].every((d) => d.exercises.every((x) => !!getExercise(x.slug))));
+    const knee = generateWeek({ ...base, limitations: ["knee", "no_jumping"] }, ws, demo.id);
+    check("limitations respected (knee, no jumping)", knee.days.every((d) => d.exercises.every((x) => { const e = getExercise(x.slug)!; return !e.stress.includes("knee") && e.impact !== "high"; })));
+  }
 
   console.log(`\n${failures === 0 ? "ALL CHECKS PASSED" : `${failures} CHECK(S) FAILED`}`);
   process.exitCode = failures ? 1 : 0;

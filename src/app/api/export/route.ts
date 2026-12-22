@@ -7,7 +7,7 @@ export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const userId = session.userId;
-  const [user, goal, mealLogs, hydration, suggestions, feedback, reminders, foods, bodyProfile, weightHistory, avatar] = await Promise.all([
+  const [user, goal, mealLogs, hydration, suggestions, feedback, reminders, foods, bodyProfile, weightHistory, avatar, fitnessProfile, workouts] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -25,17 +25,19 @@ export async function GET() {
     prisma.bodyProfile.findUnique({ where: { userId } }),
     prisma.weightEntry.findMany({ where: { userId }, orderBy: { date: "asc" } }),
     prisma.userAvatar.findUnique({ where: { userId } }),
+    prisma.fitnessProfile.findUnique({ where: { userId } }),
+    prisma.workoutSession.findMany({ where: { userId }, include: { exercises: { orderBy: { position: "asc" } } }, orderBy: { date: "asc" } }),
   ]);
   const profilePhoto = avatar ? { contentType: "image/jpeg", updatedAt: avatar.updatedAt, base64: Buffer.from(avatar.data).toString("base64") } : null;
   const body = JSON.stringify(
-    { exportedAt: new Date().toISOString(), user, profilePhoto, goal, bodyProfile, weightHistory, mealLogs, hydration, suggestions, feedback, reminders, customFoods: foods },
+    { exportedAt: new Date().toISOString(), user, profilePhoto, goal, bodyProfile, weightHistory, mealLogs, hydration, fitnessProfile, workouts, suggestions, feedback, reminders, customFoods: foods },
     null,
     2,
   );
   return new NextResponse(body, {
     headers: {
       "Content-Type": "application/json",
-      "Content-Disposition": `attachment; filename="nutritrack-export-${new Date().toISOString().slice(0, 10)}.json"`,
+      "Content-Disposition": `attachment; filename="vital-export-${new Date().toISOString().slice(0, 10)}.json"`,
       "Cache-Control": "no-store",
     },
   });

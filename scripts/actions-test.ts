@@ -1,7 +1,7 @@
 /**
  * Server-action integration test against a running PRODUCTION build (`npm run build && npm run start`).
  * Exercises the full demo workflow with a throw-away user, then deletes it:
- * signup → preferences → log meals → edit/delete → Gap Radar → Smart Swap (reject → alternative → accept → log)
+ * signup → preferences → log meals → edit/delete → dashboard → workouts (setup → plan → track → pause → finish)
  * → water → cross-user isolation → wrong-password login → login rate limit → account deletion.
  * Run: npm run test:actions
  */
@@ -30,6 +30,9 @@ const actionId = (name: string) => {
 
 let cookie = "";
 
+/** Drop React's text-node separators so rendered text can be matched as plain strings. */
+const strip = (html: string) => html.replace(/<!-- -->/g, "");
+
 /** Invoke a JSON-argument server action exactly as the React client does. */
 async function call(name: string, ...args: unknown[]): Promise<{ ok?: boolean; error?: string; foodId?: string } | null> {
   const res = await fetch(`${BASE}/dashboard`, {
@@ -49,7 +52,7 @@ async function call(name: string, ...args: unknown[]): Promise<{ ok?: boolean; e
 
 /** Submit a server-action <form> the way a browser without JS does (progressive enhancement). */
 async function submitForm(page: string, fields: Record<string, string>) {
-  const html = await (await fetch(BASE + page, { headers: { cookie } })).text();
+  const html = strip(await (await fetch(BASE + page, { headers: { cookie } })).text());
   // Pick the form that contains the first field we want to submit.
   const firstField = Object.keys(fields)[0];
   const forms = html.split("<form").slice(1).map((f) => f.slice(0, f.indexOf("</form>")));
@@ -120,7 +123,7 @@ async function main() {
     const breakfast = await prisma.mealLog.findMany({ where: { userId: user.id, date, mealType: "breakfast" }, include: { items: true } });
     check("three foods share one breakfast log", breakfast.length === 1 && breakfast[0].items.length === 3, `${breakfast.length} logs / ${breakfast[0]?.items.length} items`);
     const sum = breakfast[0].items.reduce((s, i) => s + (i.energyKcal ?? 0), 0);
-    const logHtml = await (await fetch(`${BASE}/log?meal=breakfast&date=${date}`, { headers: { cookie } })).text();
+    const logHtml = strip(await (await fetch(`${BASE}/log?meal=breakfast&date=${date}`, { headers: { cookie } })).text());
     check("Log Food tray lists every breakfast item", ["Idli", "Sambar", "Coconut chutney"].every((n) => logHtml.includes(n)) && logHtml.includes("3 items"));
     check("Log Food tray shows the combined breakfast kcal", logHtml.includes(`>${Math.round(sum).toLocaleString("en-IN")}<`), String(Math.round(sum)));
 
@@ -147,54 +150,68 @@ async function main() {
     await call("deleteLogItem", chutneyItem.id);
     check("deleting one item keeps the rest of the meal", (await prisma.mealLogItem.count({ where: { mealLog: { userId: user.id, mealType: "breakfast" } } })) === 2);
 
-    // 5. Dashboard / Radar render with the new data
-    const dash = await (await fetch(`${BASE}/dashboard`, { headers: { cookie } })).text();
+    // 5. Dashboard renders with the new data
+    const dash = strip(await (await fetch(`${BASE}/dashboard`, { headers: { cookie } })).text());
     const dayKcal = (await prisma.mealLogItem.findMany({ where: { mealLog: { userId: user.id, date } } })).reduce((s, i) => s + (i.energyKcal ?? 0), 0);
-    check("dashboard shows the updated day total", dash.includes(`>${Math.round(dayKcal).toLocaleString("en-IN")}</b>`), String(Math.round(dayKcal)));
+    check("dashboard shows the updated day total", dash.includes(`${Math.round(dayKcal)} of `) && dash.includes("kcal eaten"), String(Math.round(dayKcal)));
     check("dashboard meal tiles show 2 of 4 logged", dash.includes("2 of 4 logged"));
     check("dashboard has no budget wording", !dash.includes("budget"));
-    const radar = await (await fetch(`${BASE}/radar?meal=dinner`, { headers: { cookie } })).text();
-    check("Gap Radar flags a possible gap with the 'not a diagnosis' caveat", radar.includes("Possibly low") && radar.includes("not a diagnosis"));
+    check("old suggestions page is gone", (await fetch(`${BASE}/radar`, { headers: { cookie } })).status === 404);
+    check("navigation links to Workout, not Suggestions", dash.includes('href="/workout"') && !dash.includes('href="/radar"'));
 
-    // 6. Smart Swap: generate → reject → alternative → accept → log
-    const g = await call("generateSuggestions", { date, mealType: "dinner" });
-    let pending = await prisma.mealSuggestion.findMany({ where: { userId: user.id, date, mealType: "dinner", status: "pending" }, include: { food: true }, orderBy: { rank: "asc" } });
-    check("generate returns ok with ≥ 2 options", g?.ok === true && pending.length >= 2, `${JSON.stringify(g)} ${pending.length}`);
-    check("all options vegetarian/vegan", pending.every((p) => ["vegan", "vegetarian"].includes(p.food.diet)));
-    check("no option contains a declared allergen or dislike", pending.every((p) => !/peanut|bitter gourd|okra/i.test(`${p.food.allergens} ${p.food.ingredients} ${p.food.name}`)));
-    check("options stored in 'gap' mode with 4-factor explanations and a 'why'", pending.every((p) => p.mode === "gap" && JSON.parse(p.explanation).length === 4 && typeof JSON.parse(p.gapNutrients).why === "string"));
-    check("up to 6 options ranked (recommended + alternatives)", pending.length >= 3 && pending.length <= 6, String(pending.length));
-    const radar2 = await (await fetch(`${BASE}/radar?meal=dinner&date=${date}`, { headers: { cookie } })).text();
-    check("suggestions page shows Log This Meal, Add to Meal Plan and Show Alternatives", ["Log This Meal", "Add to Meal Plan", "Show Alternatives"].every((t) => radar2.includes(t)));
-    const first = pending[0];
-    await call("rejectSuggestion", { id: first.id, reason: "Takes too long" });
-    const fb = await prisma.userFeedback.findFirst({ where: { suggestionId: first.id } });
-    pending = await prisma.mealSuggestion.findMany({ where: { userId: user.id, date, mealType: "dinner", status: "pending" }, include: { food: true }, orderBy: { rank: "asc" } });
-    check("reject records feedback with reason", fb?.action === "rejected" && fb.reason === "Takes too long");
-    check("reject regenerates alternatives, rejected item demoted", pending.length >= 2 && pending[0].foodId !== first.foodId);
-    const pick = pending[0];
-    await call("acceptSuggestion", pick.id);
-    const acc = await prisma.mealSuggestion.findUniqueOrThrow({ where: { id: pick.id } });
-    check("accept → status accepted, other pending cleared", acc.status === "accepted" && (await prisma.mealSuggestion.count({ where: { userId: user.id, status: "pending" } })) === 0);
-    const dash2 = await (await fetch(`${BASE}/dashboard`, { headers: { cookie } })).text();
-    check("dashboard plan shows accepted suggestion", dash2.includes(pick.food.name.replace(/&/g, "&amp;")) && dash2.includes("I ate this"));
-    await call("logPlannedSuggestion", pick.id);
-    check(
-      "'I ate this' logs it to dinner",
-      (await prisma.mealLogItem.count({ where: { mealLog: { userId: user.id, mealType: "dinner" }, foodId: pick.foodId } })) === 1 &&
-        (await prisma.mealSuggestion.findUniqueOrThrow({ where: { id: pick.id } })).status === "logged",
-    );
-
-    // 6b. "Log This Meal" straight from a suggestion (snack), double tap logs once
-    await call("generateSuggestions", { date, mealType: "snack" });
-    const snackOpt = await prisma.mealSuggestion.findFirstOrThrow({ where: { userId: user.id, date, mealType: "snack", status: "pending" }, orderBy: { rank: "asc" } });
-    const [l1, l2] = await Promise.all([call("logSuggestionNow", snackOpt.id), call("logSuggestionNow", snackOpt.id)]);
-    const snackItems = await prisma.mealLogItem.count({ where: { mealLog: { userId: user.id, date, mealType: "snack" }, foodId: snackOpt.foodId } });
-    check("Log This Meal logs the option once, even on a double tap", [l1, l2].some((r) => r?.ok === true) && snackItems === 1, `${JSON.stringify([l1, l2])} ${snackItems}`);
-    check("Log This Meal clears the slot's other options", (await prisma.mealSuggestion.count({ where: { userId: user.id, date, mealType: "snack", status: "pending" } })) === 0);
-    const again = await call("generateSuggestions", { date, mealType: "snack" });
-    const next = await prisma.mealSuggestion.findMany({ where: { userId: user.id, date, mealType: "snack", status: "pending" }, orderBy: { rank: "asc" } });
-    check("re-ranking after eating avoids the food already eaten today", again?.ok !== false && next[0]?.foodId !== snackOpt.foodId);
+    {
+      // 6. Personalised workouts: setup → plan → track → pause/resume → finish
+      const noProfile = await fetch(`${BASE}/workout`, { headers: { cookie }, redirect: "manual" });
+      // The (app) layout streams (loading.tsx), so redirect() arrives as a 307 or as an in-page redirect.
+      const npBody = noProfile.status === 200 ? await noProfile.text() : "";
+      check("workout page asks for setup first", (noProfile.status === 307 && !!noProfile.headers.get("location")?.includes("/workout/profile")) || npBody.includes("/workout/profile?setup=1"), String(noProfile.status));
+      const bad = await submitForm("/workout/profile?setup=1", { fitnessGoal: "fly", experience: "beginner", minutesPerSession: "20", daysPerWeek: "3" });
+      check("fitness profile validates the goal", !(await prisma.fitnessProfile.findUnique({ where: { userId: user.id } })), String(bad.status));
+      await submitForm("/workout/profile?setup=1", { fitnessGoal: "weight_loss", experience: "beginner", minutesPerSession: "20", daysPerWeek: "6", limitations: "knee" });
+      const fp = await prisma.fitnessProfile.findUnique({ where: { userId: user.id } });
+      check("fitness profile saved", fp?.fitnessGoal === "weight_loss" && fp.limitations === '["knee"]', JSON.stringify(fp));
+      const plan = await prisma.workoutPlan.findFirst({ where: { userId: user.id, status: "active" }, include: { sessions: { include: { exercises: true } } } });
+      check("a plan is generated for the rest of this week", !!plan && plan.sessions.some((x) => x.date === date), String(plan?.sessions.length));
+      const items = plan?.sessions.flatMap((x) => x.exercises) ?? [];
+      const { getExercise } = await import("../src/lib/workout/exercises");
+      check("beginner plan stays at beginner difficulty", items.length > 0 && items.every((i) => (getExercise(i.exerciseId)?.difficulty ?? 9) <= 1));
+      check("knee-stressing exercises excluded", items.every((i) => !getExercise(i.exerciseId)?.stress.includes("knee")));
+      check("beginner capped at 4 training days", (plan?.sessions.filter((x) => x.kind === "workout").length ?? 0) <= 4);
+      const today = await prisma.workoutSession.findUniqueOrThrow({ where: { userId_date: { userId: user.id, date } }, include: { exercises: { orderBy: { position: "asc" } } } });
+      const wkHtml = strip(await (await fetch(`${BASE}/workout`, { headers: { cookie } })).text());
+      check("workout page renders today's session", wkHtml.includes(today.title.replace(/&/g, "&amp;")) || today.kind === "rest", today.title);
+      const [e1, e2] = today.exercises;
+      await call("startWorkout", today.id);
+      let s1 = await prisma.workoutSession.findUniqueOrThrow({ where: { id: today.id } });
+      check("start sets the session running", s1.status === "in_progress" && !!s1.lastResumedAt, s1.status);
+      await call("logSet", { itemId: e1.id, setsDone: 1 });
+      check("a finished set is saved", (await prisma.workoutExercise.findUniqueOrThrow({ where: { id: e1.id } })).setsDone >= 1);
+      const c1 = await call("completeExercise", { itemId: e1.id, repsDone: 7, secondsDone: 95 });
+      const d1 = await prisma.workoutExercise.findUniqueOrThrow({ where: { id: e1.id } });
+      check("completing an exercise saves status and time", c1?.ok === true && d1.status === "done" && d1.secondsDone === 95, JSON.stringify(c1));
+      await call("pauseWorkout", today.id);
+      s1 = await prisma.workoutSession.findUniqueOrThrow({ where: { id: today.id } });
+      check("pause stops the timer and keeps progress", s1.status === "paused" && s1.lastResumedAt === null, s1.status);
+      const wkAgain = strip(await (await fetch(`${BASE}/workout`, { headers: { cookie } })).text());
+      check("progress survives a reload", wkAgain.includes("Resume") , "no Resume in page");
+      await call("startWorkout", today.id);
+      await call("skipExercise", e2.id);
+      check("skip marks the exercise skipped", (await prisma.workoutExercise.findUniqueOrThrow({ where: { id: e2.id } })).status === "skipped");
+      await call("undoExercise", e2.id);
+      check("undo restores it", (await prisma.workoutExercise.findUniqueOrThrow({ where: { id: e2.id } })).status === "pending");
+      const dup = await Promise.all([call("completeExercise", { itemId: e2.id }), call("completeExercise", { itemId: e2.id })]);
+      check("double tap credits the exercise once", dup.filter((r) => r?.ok === true).length >= 1 && (await prisma.workoutExercise.count({ where: { id: e2.id, status: "done" } })) === 1);
+      await call("finishWorkout", today.id);
+      s1 = await prisma.workoutSession.findUniqueOrThrow({ where: { id: today.id } });
+      check("finish completes the session", s1.status === "completed" && !!s1.completedAt && s1.lastResumedAt === null, s1.status);
+      const hist = strip(await (await fetch(`${BASE}/workout/history`, { headers: { cookie } })).text());
+      check("history lists the day", hist.includes("Daily records") && hist.includes(`2/${today.exercises.length} exercises`));
+      // Changing the profile rebuilds untouched future days but keeps today's started session.
+      await submitForm("/workout/profile", { fitnessGoal: "endurance", experience: "intermediate", minutesPerSession: "30", daysPerWeek: "3" });
+      const keptToday = await prisma.workoutSession.findUnique({ where: { id: today.id } });
+      const newPlan = await prisma.workoutPlan.findFirst({ where: { userId: user.id, status: "active" } });
+      check("profile change supersedes the plan and keeps started days", !!keptToday && !!newPlan && newPlan.id !== plan?.id);
+    }
 
     // 7. Water
     await call("addWater", { date, ml: 250 });
@@ -224,20 +241,34 @@ async function main() {
     check("water editor validates the range", badWater.text.includes("at least 500 ml") && (await prisma.nutritionGoal.findUniqueOrThrow({ where: { userId: user.id } })).waterMl === 3000);
     await submitForm("/settings/personal", { section: "personal", name: "Renamed Tester", weightFeatures: "on", weightKg: "61.5" });
     u3 = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    check("personal editor saves name and weight", u3.name === "Renamed Tester" && u3.weightKg === 61.5);
+    check("personal editor saves name and the weight-features switch", u3.name === "Renamed Tester" && u3.weightFeatures);
     await submitForm("/settings/personal", { section: "personal", name: "Renamed Tester" });
     check("turning weight features off deletes the weight", (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).weightKg === null);
-    const settingsHtml = await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text();
+    const settingsHtml = strip(await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text());
     check("settings overview shows saved values", settingsHtml.includes("Renamed Tester") && settingsHtml.includes("Vegan") && settingsHtml.includes("Allergies: milk, peanut"));
-    const veganOpts = await call("generateSuggestions", { date, mealType: "dinner" });
-    const vegan = await prisma.mealSuggestion.findMany({ where: { userId: user.id, date, mealType: "dinner", status: "pending" }, include: { food: true } });
-    check("new diet and allergies apply to suggestions", veganOpts !== null && vegan.every((p) => p.food.diet === "vegan" && !/milk|peanut/.test(p.food.allergens ?? "null")));
     const wrongPw = await submitForm("/settings/security", { current: "not-it", next: "newpass1234", confirm: "newpass1234" });
     check("change password refuses a wrong current password", wrongPw.text.includes("Current password is incorrect"));
     const okPw = await submitForm("/settings/security", { current: "testpass123", next: "newpass1234", confirm: "newpass1234" });
     check("change password succeeds with the right current password", okPw.text.includes("Password changed"));
 
     // 9. Cross-user isolation on mutations
+    const stranger = await prisma.user.create({ data: { email: `stranger-${Date.now()}@test.local`, passwordHash: "x" } });
+    try {
+      const sp = await prisma.workoutPlan.create({ data: { userId: stranger.id, weekStart: date, fingerprint: "x", profile: "{}" } });
+      const ss = await prisma.workoutSession.create({
+        data: {
+          userId: stranger.id, planId: sp.id, date, kind: "workout", focus: "full_body", title: "Theirs", intensity: "low", estMinutes: 10, estKcal: 50,
+          exercises: { create: [{ exerciseId: "push-up", position: 0, phase: "main", sets: 1, reps: 5, restSec: 30, estSec: 60, estKcal: 5 }] },
+        },
+        include: { exercises: true },
+      });
+      const r1 = await call("completeExercise", { itemId: ss.exercises[0].id });
+      const r2 = await call("startWorkout", ss.id);
+      const after = await prisma.workoutSession.findUniqueOrThrow({ where: { id: ss.id }, include: { exercises: true } });
+      check("cannot track another user's workout", r1?.ok === false && r2?.ok === false && after.status === "planned" && after.exercises[0].status === "pending", JSON.stringify([r1, r2]));
+    } finally {
+      await prisma.user.delete({ where: { id: stranger.id } });
+    }
     const demoItem = await prisma.mealLogItem.findFirstOrThrow({ where: { mealLog: { user: { email: "demo@nutritrack.local" } } } });
     const steal = await call("deleteLogItem", demoItem.id);
     check("cannot delete another user's log item", steal?.ok === false && !!(await prisma.mealLogItem.findUnique({ where: { id: demoItem.id } })));
@@ -258,8 +289,8 @@ async function main() {
     const del = await prisma.user.findUnique({ where: { email } });
     if (del) {
       await prisma.user.delete({ where: { id: del.id } });
-      const left = await prisma.mealLog.count({ where: { userId: del.id } });
-      check("account deletion cascades all personal data", left === 0);
+      const left = (await prisma.mealLog.count({ where: { userId: del.id } })) + (await prisma.workoutSession.count({ where: { userId: del.id } })) + (await prisma.fitnessProfile.count({ where: { userId: del.id } }));
+      check("account deletion cascades all personal data (meals and workouts)", left === 0);
     }
   }
 

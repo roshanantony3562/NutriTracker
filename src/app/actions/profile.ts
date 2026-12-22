@@ -205,7 +205,7 @@ export async function deleteReminder(id: string) {
   revalidatePath("/settings", "layout");
 }
 
-/** Delete all food, water and suggestion logs but keep the account. */
+/** Delete all food, water, workout and suggestion logs but keep the account (and the fitness profile). */
 export async function deleteMyLogs(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   if (formData.get("confirm") !== "DELETE") return { error: 'Type DELETE to confirm' };
@@ -213,6 +213,8 @@ export async function deleteMyLogs(_: FormState, formData: FormData): Promise<Fo
     prisma.mealLog.deleteMany({ where: { userId: user.id } }),
     prisma.hydrationLog.deleteMany({ where: { userId: user.id } }),
     prisma.mealSuggestion.deleteMany({ where: { userId: user.id } }),
+    // Sessions cascade from their plans; this week's plan is rebuilt on the next visit to /workout.
+    prisma.workoutPlan.deleteMany({ where: { userId: user.id } }),
   ]);
   revalidatePath("/", "layout");
   return { ok: "All your logs were deleted" };

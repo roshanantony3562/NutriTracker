@@ -10,7 +10,7 @@ import { getBodyState } from "@/lib/body";
 import { getTargets } from "@/lib/data";
 import { ACTIVITY, WATER_LIMITS, WATER_ML_PER_KG } from "@/lib/nutrition/personal";
 import { WATER_BASIS_LABEL } from "@/lib/nutrition/waterGoal";
-import { APP_TZ, resolveDate, todayIso } from "@/lib/dates";
+import { addDays, APP_TZ, resolveDate, todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 
 const GLASS_ML = 250;
@@ -25,10 +25,11 @@ function cheer(pct: number) {
 export default async function WaterPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const user = await requireUser();
   const date = resolveDate((await searchParams).date);
-  const [logs, t, body] = await Promise.all([
+  const [logs, t, body, waterDays] = await Promise.all([
     prisma.hydrationLog.findMany({ where: { userId: user.id, date }, orderBy: { createdAt: "asc" } }),
     getTargets(user.id),
     getBodyState(user.id),
+    prisma.hydrationLog.findMany({ where: { userId: user.id, date: { gte: addDays(todayIso(), -400) } }, select: { date: true }, distinct: ["date"] }),
   ]);
   const plan = body.plan;
   const ml = (v: number) => v.toLocaleString("en-IN");
@@ -46,7 +47,7 @@ export default async function WaterPage({ searchParams }: { searchParams: Promis
     <div className="space-y-6">
       <PageHeader title="Water Tracker">
         <div className="flex justify-center md:justify-start">
-          <DateSwitcher date={date} basePath="/water" />
+          <DateSwitcher date={date} basePath="/water" marked={waterDays.map((d) => d.date)} />
         </div>
       </PageHeader>
 

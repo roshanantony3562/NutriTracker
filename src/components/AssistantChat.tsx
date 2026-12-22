@@ -5,12 +5,14 @@ import {
   ArrowRight,
   Atom,
   BicepsFlexed,
+  Camera,
   ChartColumn,
   Droplet,
   Egg,
-  Ellipsis,
+  ChevronDown,
   Fish,
   GlassWater,
+  ImagePlus,
   Leaf,
   Lightbulb,
   type LucideIcon,
@@ -26,11 +28,24 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { askAssistant, getAssistantSuggestions } from "@/app/actions/assistant";
+import { analyzeFoodImage, askAssistant, getAssistantSuggestions } from "@/app/actions/assistant";
 import { AquaShell, DropBot } from "@/components/assistant/AquaShell";
-import type { AiSuggestion } from "@/lib/ai/gemini";
+import { PhotoCard, photoForUpload, photoSummary, photoThumb } from "@/components/assistant/PhotoEstimate";
+import type { AiSuggestion, PhotoAnalysis } from "@/lib/ai/gemini";
 
-type Message = { id: string; role: "user" | "model"; text: string; failed?: boolean; ideas?: AiSuggestion[] };
+type Message = {
+  id: string;
+  role: "user" | "model";
+  text: string;
+  failed?: boolean;
+  /** Why it wasn't answered, shown inside the bubble (e.g. which Gemini limit was hit). */
+  reason?: string;
+  ideas?: AiSuggestion[];
+  /** User turn: a small preview of the food photo sent (data URL). */
+  image?: string;
+  /** Model turn: the photo estimate card; `logged` once added to the log. */
+  photo?: { analysis: PhotoAnalysis; thumb?: string; logged?: string };
+};
 
 const MORE_QUESTIONS = [
   "What should I eat for my next meal?",
@@ -159,8 +174,17 @@ function UserBubble({ m }: { m: Message }) {
         }`}
       >
         <span className="sr-only">You: </span>
+        {m.image && (
+          // eslint-disable-next-line @next/next/no-img-element -- local data URL preview
+          <img src={m.image} alt="Food photo you sent" className="-mx-2 -mt-1.5 mb-2 block max-h-56 w-[calc(100%+1rem)] max-w-64 rounded-[18px] object-cover" />
+        )}
         {m.text}
-        {m.failed && <span className="mt-1 block text-caption font-semibold">Not answered</span>}
+        {m.failed && (
+          <span role="alert" className="mt-1.5 block border-t border-[#e5a3b0] pt-1.5 text-caption leading-snug">
+            <span className="font-semibold">Not answered</span>
+            {m.reason && <span className="mt-0.5 block font-medium">{m.reason}</span>}
+          </span>
+        )}
       </p>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--aqua-navy)] text-white shadow-[0_8px_16px_-8px_rgb(16_41_79/0.8)]" aria-hidden>
         <User size={20} strokeWidth={2.2} />
@@ -188,15 +212,134 @@ function IdeasBubble({ ideas, onAsk, busy }: { ideas: AiSuggestion[]; onAsk: (q:
         ))}
       </ul>
       <div className="mt-4 border-t border-[#9fbbe6]/50 pt-3.5 text-center">
-        <p className="text-body leading-snug">Want options ranked from your log?</p>
+        <p className="text-body leading-snug">Ready to add one of these?</p>
         <Link
-          href="/radar"
+          href="/log"
           className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--aqua-navy)] px-6 text-body font-semibold text-white shadow-[0_14px_24px_-14px_rgb(16_41_79/0.9)] transition hover:bg-[var(--aqua-navy-hover)]"
         >
-          <Utensils size={18} strokeWidth={2.3} aria-hidden /> Show meal ideas <ArrowRight size={16} strokeWidth={2.4} aria-hidden />
+          <Utensils size={18} strokeWidth={2.3} aria-hidden /> Log food <ArrowRight size={16} strokeWidth={2.4} aria-hidden />
         </Link>
       </div>
     </BotBubble>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Quick actions: one dropdown in the header, beside New chat           */
+/* ------------------------------------------------------------------ */
+
+function QuickMenu({
+  open,
+  setOpen,
+  busy,
+  questions,
+  onCheck,
+  onTips,
+  onAsk,
+}: {
+  /** Controlled by the chat, which blurs the conversation while the menu is open. */
+  open: boolean;
+  setOpen: (v: boolean | ((v: boolean) => boolean)) => void;
+  busy: boolean;
+  questions: string[];
+  onCheck: () => void;
+  onTips: () => void;
+  onAsk: (q: string) => void;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Close on a click outside or Escape (focus back on the button); focus the first item on open.
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.querySelector<HTMLElement>("[role=menuitem]:not([disabled])")?.focus();
+    const onDown = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        btnRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, setOpen]);
+
+  // Arrow keys move between items.
+  function onMenuKey(e: React.KeyboardEvent) {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const items = [...(menuRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]:not([disabled])") ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+  }
+
+  const run = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  const item =
+    "flex min-h-11 w-full touch-manipulation items-center gap-3 rounded-xl px-3 text-left text-ui font-medium text-[var(--aqua-ink)] transition hover:bg-white/80 focus-visible:bg-white/80 active:bg-[#dce8fa] disabled:opacity-50";
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        ref={btnRef}
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls="quick-menu"
+        aria-label="Quick actions"
+        title="Quick actions"
+        className="glass flex h-12 shrink-0 touch-manipulation items-center gap-1 rounded-full pl-3.5 pr-2.5 text-[var(--aqua-ink)] transition hover:bg-white/80 active:bg-white"
+      >
+        <Lightbulb size={20} strokeWidth={2.2} className="text-[var(--aqua-blue)]" />
+        <ChevronDown size={17} strokeWidth={2.4} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          id="quick-menu"
+          role="menu"
+          aria-label="Quick actions"
+          onKeyDown={onMenuKey}
+          className="glass aqua-in no-scrollbar absolute right-0 top-full z-30 mt-2 max-h-[min(70dvh,28rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-[22px] p-2 !bg-white/90"
+        >
+          {busy && (
+            <p role="status" className="mb-1 rounded-xl bg-[#e3edfb] px-3 py-2 text-small font-medium text-[var(--aqua-muted)]">
+              Wait for the current reply to finish, then pick an action.
+            </p>
+          )}
+          <button type="button" role="menuitem" onClick={run(onCheck)} disabled={busy} className={item}>
+            <ChartColumn size={19} strokeWidth={2.4} className="shrink-0 text-[var(--aqua-blue)]" aria-hidden /> Check my nutrition
+          </button>
+          <button type="button" role="menuitem" onClick={run(onTips)} disabled={busy} className={item}>
+            <Lightbulb size={19} strokeWidth={2.2} className="shrink-0 text-[#c98a00]" aria-hidden /> Get tips
+          </button>
+          <Link href="/water" role="menuitem" onClick={() => setOpen(false)} className={item}>
+            <Droplet size={19} strokeWidth={2.2} className="shrink-0 fill-[var(--water)]/70 text-[var(--water)]" aria-hidden /> Track water
+          </Link>
+
+          <p className="mt-1.5 border-t border-[#9fbbe6]/50 px-3 pb-1 pt-2.5 text-caption font-semibold uppercase tracking-[0.06em] text-[var(--aqua-muted)]" role="presentation">
+            Ask a question
+          </p>
+          {questions.map((q) => (
+            <button key={q} type="button" role="menuitem" onClick={run(() => onAsk(q))} disabled={busy} className={`${item} text-small`}>
+              <MessageCircleQuestion size={18} strokeWidth={2.1} className="shrink-0 text-[var(--aqua-blue)]" aria-hidden />
+              <span className="min-w-0 flex-1 leading-snug">{q}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -205,7 +348,7 @@ function IdeasBubble({ ideas, onAsk, busy }: { ideas: AiSuggestion[]; onAsk: (q:
 /* ------------------------------------------------------------------ */
 
 /**
- * The NutriTrack Assistant: Gemini chat plus contextual ideas, in the water-glass theme.
+ * The Vital Assistant: Gemini chat plus contextual ideas, in the water-glass theme.
  * The conversation lives in this tab (sessionStorage) and is sent with each message,
  * so the server keeps no chat history.
  */
@@ -213,13 +356,16 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [showMore, setShowMore] = useState(false);
   const [sending, startSend] = useTransition();
   const [loadingIdeas, startIdeas] = useTransition();
+  const [readingPhoto, startPhoto] = useTransition();
   const [restored, setRestored] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const busy = sending || loadingIdeas;
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const busy = sending || loadingIdeas || readingPhoto;
 
   // Restore this tab's conversation once, then keep it saved. (State, not a ref: the save effect
   // must not run with the empty initial list and wipe the stored chat before it is restored.)
@@ -252,13 +398,11 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
     if (!message || busy) return;
     setError(null);
     setDraft("");
-    setShowMore(false);
     const history = messages.filter((m) => !m.failed).map(({ role, text }) => ({ role, text }));
     const userMsg: Message = { id: newId(), role: "user", text: message };
     setMessages((prev) => [...prev, userMsg]);
     const fail = (msg: string) => {
-      setMessages((prev) => prev.map((m) => (m.id === userMsg.id ? { ...m, failed: true } : m)));
-      setError(msg);
+      setMessages((prev) => prev.map((m) => (m.id === userMsg.id ? { ...m, failed: true, reason: msg } : m)));
     };
     startSend(async () => {
       try {
@@ -272,10 +416,50 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
     });
   }
 
+  /** A food photo from the camera or gallery: preview in the chat, Gemini estimate as a card. */
+  function sendPhoto(file: File | undefined) {
+    if (!file || busy) return;
+    if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|hei[cf])$/i.test(file.name)) {
+      setError("That file isn't a photo. Choose a JPEG, PNG, WebP or HEIC image.");
+      return;
+    }
+    setError(null);
+    startPhoto(async () => {
+      const [upload, thumb] = await Promise.all([photoForUpload(file), photoThumb(file)]);
+      if (upload.size > 5 * 1024 * 1024) {
+        setError("That photo is too large. Please use one under 5 MB.");
+        return;
+      }
+      const userMsg: Message = { id: newId(), role: "user", text: "Food photo", image: thumb };
+      setMessages((prev) => [...prev, userMsg]);
+      const fail = (msg: string) => {
+        setMessages((prev) => prev.map((m) => (m.id === userMsg.id ? { ...m, failed: true, reason: msg } : m)));
+      };
+      try {
+        const fd = new FormData();
+        fd.append("photo", upload, upload instanceof File ? upload.name : "photo.jpg");
+        const r = await analyzeFoodImage(fd);
+        if (!r.ok) return fail(r.error);
+        const a = r.analysis;
+        setMessages((prev) => [
+          ...prev,
+          a.recognized
+            ? { id: newId(), role: "model", text: photoSummary(a), photo: { analysis: a, thumb } }
+            : {
+                id: newId(),
+                role: "model",
+                text: `I couldn't clearly identify food in that photo.${a.note ? ` ${a.note}` : ""}\n- Light: use daylight or a bright room, without flash glare.\n- Angle: shoot from above with the whole plate in the frame.\n- Focus: hold steady and tap the food to focus.\nYou can also type what you ate, or use Log food.`,
+              },
+        ]);
+      } catch {
+        fail(NETWORK_ERROR);
+      }
+    });
+  }
+
   function loadIdeas() {
     if (busy) return;
     setError(null);
-    setShowMore(false);
     startIdeas(async () => {
       try {
         const r = await getAssistantSuggestions();
@@ -292,10 +476,8 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
 
   const latestIdeas = [...messages].reverse().find((m) => m.ideas?.length)?.ideas ?? [];
   const moreQuestions = [...new Set([...latestIdeas.map((s) => s.ask), ...MORE_QUESTIONS])].slice(0, 8);
-  const chip = "glass inline-flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-ui font-medium text-[var(--aqua-ink)] transition hover:bg-white/80 disabled:opacity-50";
-  // Phones: all four quick actions in one row, icon over label. Wider: pills with the icon beside the label.
-  const action =
-    "glass flex h-full min-h-14 w-full flex-col items-center justify-center gap-1 rounded-[20px] px-1.5 py-2 text-center text-caption font-semibold leading-tight text-[var(--aqua-ink)] transition hover:bg-white/80 disabled:opacity-50 sm:min-h-12 sm:w-auto sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:rounded-full sm:px-4 sm:text-ui sm:font-medium";
+  const blurred = "pointer-events-none select-none blur-[6px] opacity-70 transition-[filter,opacity] duration-200 motion-reduce:transition-none";
+  const unblurred = "transition-[filter,opacity] duration-200 motion-reduce:transition-none";
 
   const newChat = (
     <button
@@ -314,13 +496,28 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
   );
 
   return (
-    <AquaShell action={newChat}>
+    <AquaShell
+      action={
+        <div className="flex shrink-0 items-center gap-2">
+          <QuickMenu open={menuOpen} setOpen={setMenuOpen} busy={busy} questions={moreQuestions} onCheck={() => send("How is my nutrition looking today?")} onTips={loadIdeas} onAsk={send} />
+          {newChat}
+        </div>
+      }
+    >
       {/* ---------- Conversation ---------- */}
-      <div ref={listRef} role="log" aria-live="polite" aria-label="Conversation" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4 [mask-image:linear-gradient(to_bottom,transparent_0,#000_28px,#000_calc(100%-16px),transparent_100%)] sm:px-6">
+      {/* While the quick-actions menu is open, the chat behind it blurs and ignores taps (a tap closes the menu). */}
+      <div
+        ref={listRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation"
+        aria-hidden={menuOpen || undefined}
+        className={`${menuOpen ? blurred : unblurred} no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4 [mask-image:linear-gradient(to_bottom,transparent_0,#000_28px,#000_calc(100%-16px),transparent_100%)] sm:px-6`}
+      >
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
           <BotBubble waving>
             <p className="text-lead font-bold">Hello{firstName ? ` ${firstName}` : ""}! 👋</p>
-            <p className="mt-0.5 text-body leading-snug">I&apos;m your NutriTrack assistant. How can I help you today?</p>
+            <p className="mt-0.5 text-body leading-snug">I&apos;m your Vital assistant. How can I help you today?</p>
           </BotBubble>
 
           {messages.map((m) =>
@@ -328,6 +525,15 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
               <UserBubble key={m.id} m={m} />
             ) : m.ideas?.length ? (
               <IdeasBubble key={m.id} ideas={m.ideas} onAsk={send} busy={busy} />
+            ) : m.photo ? (
+              <BotBubble key={m.id} label="Food photo estimate">
+                <PhotoCard
+                  analysis={m.photo.analysis}
+                  thumb={m.photo.thumb}
+                  logged={m.photo.logged}
+                  onLogged={(msg) => setMessages((prev) => prev.map((x) => (x.id === m.id && x.photo ? { ...x, photo: { ...x.photo, logged: msg } } : x)))}
+                />
+              </BotBubble>
             ) : (
               <BotBubble key={m.id}>
                 <Reply text={m.text} />
@@ -341,7 +547,8 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
                 <DropBot size={44} />
               </span>
               <span className="glass inline-flex items-center gap-1.5 rounded-[22px] rounded-tl-lg px-5 py-4">
-                <span className="sr-only">{loadingIdeas ? "Reading your day" : "The assistant is typing"}</span>
+                <span className="sr-only">{loadingIdeas ? "Reading your day" : readingPhoto ? "Looking at your photo" : "The assistant is typing"}</span>
+                {readingPhoto && <span className="mr-1.5 text-small font-medium text-[var(--aqua-muted)]" aria-hidden>Looking at your photo</span>}
                 {[0, 1, 2].map((i) => (
                   <span key={i} className="aqua-dot h-2 w-2 rounded-full bg-[var(--aqua-blue)]" style={{ animationDelay: `${i * 160}ms` }} aria-hidden />
                 ))}
@@ -352,56 +559,67 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
       </div>
 
       {/* ---------- Quick actions + input ---------- */}
-      <div className="mx-auto w-full max-w-3xl space-y-3 px-4 pb-4 pt-1 sm:px-6">
+      <div aria-hidden={menuOpen || undefined} className={`${menuOpen ? blurred : unblurred} mx-auto w-full max-w-3xl space-y-3 px-4 pb-4 pt-1 sm:px-6`}>
         {error && (
           <p role="alert" className="glass rounded-2xl px-4 py-2.5 text-small font-medium text-[#a3223c]">
             {error}
           </p>
         )}
 
-        {showMore && (
-          <ul id="more-questions" className="aqua-in no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1" aria-label="More questions">
-            {moreQuestions.map((q) => (
-              <li key={q} className="shrink-0">
-                <button type="button" onClick={() => send(q)} disabled={busy} className={`${chip} min-h-10 whitespace-nowrap text-small`}>
-                  {q}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <ul className="grid grid-cols-4 gap-2 py-1 sm:flex sm:flex-wrap sm:gap-2.5" aria-label="Quick actions">
-          <li>
-            <button type="button" onClick={() => send("How is my nutrition looking today?")} disabled={busy} className={action}>
-              <ChartColumn size={20} strokeWidth={2.4} className="shrink-0 text-[var(--aqua-blue)]" aria-hidden /> Check my nutrition
-            </button>
-          </li>
-          <li>
-            <button type="button" onClick={loadIdeas} disabled={busy} className={action}>
-              <Lightbulb size={20} strokeWidth={2.2} className="shrink-0" aria-hidden /> Get tips
-            </button>
-          </li>
-          <li>
-            <Link href="/water" className={action}>
-              <Droplet size={20} strokeWidth={2.2} className="shrink-0 fill-[var(--water)]/70 text-[var(--water)]" aria-hidden /> Track water
-            </Link>
-          </li>
-          <li>
-            <button type="button" onClick={() => setShowMore((v) => !v)} aria-expanded={showMore} aria-controls="more-questions" className={action}>
-              <Ellipsis size={20} strokeWidth={2.4} className="shrink-0" aria-hidden /> More
-            </button>
-          </li>
-        </ul>
+        {/* Food photo inputs. Camera: opens the rear camera on phones (a file picker on desktop). Gallery: existing photos. */}
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            sendPhoto(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        <input
+          ref={galleryRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*"
+          className="hidden"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            sendPhoto(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
 
         <form
-          className="glass flex items-end gap-2 rounded-full py-2 pl-5 pr-2 transition focus-within:ring-2 focus-within:ring-[var(--aqua-navy)]/35"
+          className="glass flex items-end gap-1 rounded-full py-2 pl-2 pr-2 transition focus-within:ring-2 focus-within:ring-[var(--aqua-navy)]/35 sm:gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             send(draft);
           }}
         >
-          <MessageCircleQuestion size={22} strokeWidth={2} className="mb-3 shrink-0 text-[var(--aqua-navy)]" aria-hidden />
+          <button
+            type="button"
+            onClick={() => cameraRef.current?.click()}
+            disabled={busy}
+            aria-label="Take a food photo"
+            title="Take a food photo"
+            className="flex h-12 w-11 shrink-0 items-center justify-center rounded-full text-[var(--aqua-navy)] transition hover:bg-white/70 disabled:opacity-50 sm:w-12"
+          >
+            <Camera size={22} strokeWidth={2.1} />
+          </button>
+          <button
+            type="button"
+            onClick={() => galleryRef.current?.click()}
+            disabled={busy}
+            aria-label="Upload a food photo from the gallery"
+            title="Upload a food photo"
+            className="-ml-1 flex h-12 w-11 shrink-0 items-center justify-center rounded-full text-[var(--aqua-navy)] transition hover:bg-white/70 disabled:opacity-50 sm:ml-0 sm:w-12"
+          >
+            <ImagePlus size={22} strokeWidth={2.1} />
+          </button>
           <label htmlFor="assistant-input" className="sr-only">
             Message the assistant
           </label>
@@ -419,7 +637,7 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
               }
             }}
             placeholder="Ask anything…"
-            className="max-h-32 min-h-12 flex-1 resize-none bg-transparent py-3 text-lead text-[var(--aqua-ink)] caret-[var(--aqua-navy)] placeholder:text-[var(--aqua-muted)] focus:outline-none [field-sizing:content]"
+            className="aqua-input max-h-32 min-h-12 flex-1 resize-none bg-transparent py-3 text-lead text-[var(--aqua-ink)] caret-[var(--aqua-navy)] placeholder:text-[var(--aqua-muted)] focus:outline-none [field-sizing:content]"
           />
           <button
             type="submit"

@@ -41,7 +41,11 @@ export function MealItemRow({ item }: { item: Item }) {
     setError(null);
     setQty(String(item.servingQty));
     if (!item.foodId) {
-      setError("The original food was removed from the catalogue; this entry can only be deleted.");
+      setError(
+        /photo estimate/i.test(item.source)
+          ? "This is an AI photo estimate, not a catalogue food, so its portion can't be changed. Delete it and log the food again if it's off."
+          : "The original food was removed from the catalogue; this entry can only be deleted.",
+      );
       return;
     }
     if (servings) return;

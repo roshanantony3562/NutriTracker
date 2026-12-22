@@ -19,7 +19,7 @@ export const REFERENCE_CAVEAT =
   "Needs vary with age, body size, activity, pregnancy and health conditions.";
 
 export const SAFETY_NOTICE =
-  "NutriTrack is a wellness and nutrition-awareness tool, not a medical device. It does not diagnose " +
+  "Vital is a wellness and nutrition-awareness tool, not a medical device. It does not diagnose " +
   "deficiencies or prescribe diets. If you have a medical condition, are pregnant, have a history of " +
   "disordered eating, follow a prescribed diet or have significant allergies, please seek guidance " +
   "from a registered dietitian or clinician.";
