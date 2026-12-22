@@ -1,15 +1,15 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 22 December 2026 (session 10)
+**Last updated:** 22 December 2026 (end of session 10, after the GitHub push)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
-**Current state:** a working Next.js 15 + local SQLite prototype with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Latest checks (session 10):
+**Current state:** a working Next.js 15 + local SQLite prototype with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Latest checks (end of session 10):
 - TypeScript and ESLint: clean
-- 106 tests (vitest, 9 files; the new `src/lib/workout/workout.test.ts` has 22; the 31 Smart Swap tests were removed with the engine): all pass
-- Production build: passes
-- `npm run smoke` (all pass) and `npm run test:actions` (59 checks, all pass): both updated for workouts and re-run against the production build
-- Headless Chrome screenshots of `/workout`, `/workout/history`, `/workout/profile` and the dashboard at 390 px and 1280 px: no horizontal overflow
-- Sessions 9 and 10 are **not committed or pushed** yet
+- 121 tests (vitest, 9 files; `src/lib/workout/workout.test.ts` has 27; the 31 Smart Swap tests were removed with the engine): all pass
+- Production build: passes (`/workout` first load 150 kB; three.js is loaded on demand)
+- `npm run smoke` (all pass) and `npm run test:actions` (59 checks, all pass): last run after the workout module and the rebrand; not re-run after the 3D figures and the date picker (both were checked in headless Chrome instead)
+- Headless Chrome: workout pages and dashboard at 390 px and 1280 px with no horizontal overflow; all 41 exercises rendered in 3D for both athletes; date picker by mouse and keyboard
+- Sessions 9 and 10 are **committed and pushed** to GitHub (`main`, commit `d200a2e`, 22 Dec 2026)
 
 ---
 
@@ -26,8 +26,9 @@
 | Catalogue | 12,794 foods in the DB: 57 seeded + 84 curated Indian foods (estimates) + 12,651 imported USDA foods (SR Legacy = verified source, FNDDS = estimate); 22 browse groups |
 | AI assistant | Optional, `/assistant` (session 8): Google Gemini via `@google/genai` on the server, default model `gemini-3.5-flash-lite`. Off without `GEMINI_API_KEY`; per user, only after AI consent. The Gap → Swap engine stays local and deterministic. Session 9: food photo recognition in the chat, "Ask AI" in the Log search, floating assistant button on every app page |
 | Food photos | Session 9: a food shows a photo only when Gemini verified it is exactly that food (`public/food/items/`, ~76 so far); every other food shows its icon tile. Category photos are no longer used as food photos |
-| Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in SQLite |
-| Source control | Git repo pushed to GitHub (session 8). Secrets, the database and screenshots are git-ignored |
+| Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in SQLite. Exercise demos are 3D athletes (woman or man, three.js) with a 2D fallback |
+| Branding | Session 10: **Vital · Health & Fitness**, ribbon logo (`public/brand/vital-mark.png`), PNG icons, favicon and manifest. Internal ids (package name, `nt_session` cookie, `@nutritrack.local` demo logins, repo name) unchanged |
+| Source control | Git repo on GitHub (session 8). Sessions 9–10 pushed on 22 Dec 2026 (commit `d200a2e`). Secrets, the database, backups and screenshots are git-ignored |
 
 ## 2. Decisions made by the user
 
@@ -203,7 +204,7 @@ The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The 
 - **Ask AI in the Log search** (session 9): `interpretFoodText` (gemini.ts) splits free text ("2 dosa, coconut chutney and a chaya") into foods with quantity, portion and alternative search names (JSON schema, zod-checked). Each food is then matched in the **local catalogue** with `rankedFoods` (up to 3 matches with default serving and kcal), so nutrients never come from the AI. Tapping a match opens the serving picker with the quantity filled in. Only the typed text is sent. Without a key the button is hidden; without consent it links to Privacy & data.
 - **Food photo recognition** (session 9): camera (`capture="environment"`) and gallery buttons in the chat input. The browser shrinks the photo to ≤1280 px JPEG (original sent if it can't decode, e.g. HEIC) and keeps a 320 px preview. `analyzeFoodImage` checks the real type from the file's bytes (JPEG/PNG/WebP/HEIC) and the 5 MB cap, then `analyzeFoodPhoto` (Gemini Vision, JSON schema) returns up to 6 foods with portion, grams, kcal, protein, carbs, fat and fibre for the visible serving, a confidence level and a note; unclear or non-food photos return `recognized: false` and the chat gives tips. The card (`src/components/assistant/PhotoEstimate.tsx`) shows the photo, confidence, each food, a nutrient breakdown, amount (½× – 2×), meal and per-food tick boxes, and an estimate disclaimer. `logPhotoEstimate` saves the confirmed foods to today's log (`foodId` null, `estimated: true`, idempotent client keys); the log row's Edit explains these can only be deleted. A text summary stays in the chat history for follow-up questions. The consent screen now lists photos. Only the photo is sent to Google.
 
-### 4.8 Food photos verified by Gemini (session 9, in progress)
+### 4.8 Food photos verified by Gemini (session 9; paused at 98 of 140 foods)
 
 - **Problem found:** `FoodThumb` showed one of 20 category photos for every food, so most foods showed a different food (every fruit the same apples-and-bananas photo, every curry an egg curry).
 - **Display now:** `foodPhoto(name, kind)` in `src/components/ui.tsx` looks the food up in `src/lib/catalogue/foodPhotos.ts` (generated; key = `foodPhotoKey(name)`). No verified photo → the existing icon tile. `CATEGORY_PHOTO` was removed. The dashboard's decorative banners (sadya, "Start strong!" etc.) are not tied to a food and stay. Nutrient data and food rows are untouched.
@@ -222,7 +223,7 @@ The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The 
   - Each day is warm-up, main and cool-down, fitted to the time budget (sets are reduced before exercises are dropped). The user id and date seed the choice, so people with the same answers still get some variety.
   - The plan explains itself ("Why this plan") and shows cautions.
 - **Plan lifecycle** (`src/lib/workout/data.ts` → `ensureCurrentWeek`): one plan per user per Monday-start week. A profile **fingerprint** (answers, body data, progression step, engine version) is stored; when it changes, the old plan is marked superseded, untouched sessions from today on are replaced, and past days and anything already started are kept. An in-process lock and the unique `(userId, date)` index stop duplicate plans.
-- **Exercise library** (`src/lib/workout/exercises.ts`): 41 exercises, each with target muscles, difficulty, impact, MET, equipment, instructions, common mistakes and safety notes, plus **its own keyframe animation**. Figures are drawn in SVG (`figure.ts` forward/inverse kinematics, `render.ts`), animated by `ExerciseAnimation` (requestAnimationFrame; pauses off-screen; with reduced motion it shows still numbered key poses instead). There are no image or video files and no new dependencies. The catalogue is synced to the `Exercise` table so workout rows have a foreign key.
+- **Exercise library** (`src/lib/workout/exercises.ts`): 41 exercises, each with target muscles, difficulty, impact, MET, equipment, instructions, common mistakes and safety notes, plus **its own keyframe animation** (`figure.ts`, forward/inverse kinematics on a 2D skeleton). `ExerciseAnimation` plays it (requestAnimationFrame; pauses off-screen; with reduced motion it shows still numbered key poses instead). The figure is a **3D athlete** (`lift3d.ts` lifts the skeleton into 3D, `model3d.ts` draws it with three.js; `Figure3D.tsx` for the live, draggable tutorial and `FigureStill` for thumbnails), with the 2D SVG athlete (`render.ts`) as the fallback. Woman or man: the "Demo athlete" switch on `/workout` (cookie `vital_demo`), else the body profile's sex, else the woman. No image or video files; three.js is the only new dependency. The catalogue is synced to the `Exercise` table so workout rows have a foreign key.
 - **Tracking:** the player (`WorkoutPlayer.tsx`) runs full screen: session clock, pause/resume, per-set logging, a reps stepper, a countdown for timed moves (switching sides for per-side moves), a rest timer (+15 s / skip), the how-to sheet, skip, previous/next and finish, plus the screen wake lock and a vibration cue. Exercises can also be ticked off from the list. Active time is counted on the server from `lastResumedAt`; a session left running for 15+ minutes auto-pauses, credited with 5 minutes.
 - **Stats** (`src/lib/workout/stats.ts`): a workout day counts as done when completed with at least half its exercises; rest days never break a streak; today's unfinished workout doesn't break it. History shows current/longest streak, totals, a weekly-minutes bar chart (single hue, hover/focus tooltips), daily records, a month calendar heatmap (one sequential brinjal ramp; rest and missed days carry an icon, not just a colour) and monthly stats.
 - **Privacy:** every query filters by `userId`; actions refuse other users' rows (tested). Workouts are included in the JSON export, "Delete all logs" deletes workout plans and sessions (the fitness profile stays), and account deletion cascades.
@@ -364,7 +365,7 @@ No schema change, no migration, no re-seed. Not yet committed to git.
 
 ### Session 10: Suggestions page replaced by personalised workouts (22 Dec 2026)
 
-One additive migration; no re-seed. Not yet committed to git.
+One additive migration; no re-seed. Committed and pushed at the end of the session (commit `d200a2e`).
 
 - **Started `npm run dev`** (it was stopped for `prisma generate` and the production test run, then restarted).
 - **Database:** backed up `prisma/dev.db` to `prisma/dev.db.bak-before-workout-2026-12-22`. Then added migration `prisma/migrations/20261222100000_workouts/migration.sql` (generated with `prisma migrate diff`; only `CREATE TABLE` / `CREATE INDEX`), applied with `prisma migrate deploy`, and ran `prisma generate`. New models:
@@ -425,10 +426,23 @@ One additive migration; no re-seed. Not yet committed to git.
   - The landing page's line about picking the next meal (the removed feature) now mentions daily workouts.
   - Checked: tsc, lint, 113 tests, smoke test on the dev server, and headless screenshots of the landing page, sign-in, dashboard (sidebar and phone header) and Assistant; all icon URLs return 200.
 - **Screenshots** (throwaway user, then deleted) caught one chart problem: the weekly chart's axis labels overlapped the bars and the gridlines didn't line up on phones. The chart was rebuilt with a separate plot area and label row.
+- **Pushed to GitHub** (user request): sessions 9 and 10 in one commit, `d200a2e` "Vital: workouts with 3D demos, rebrand, date picker, Gemini limit messages" (177 files), pushed to `main` at https://github.com/roshanantony3562/NutriTracker. Checked before committing: `.env`, `prisma/*.db`, the database backup and build folders are git-ignored; no API key or personal email in the committed files. `public/food/items/` (76 photos, about 4 MB) is included with its licence file.
 
 ## 6. Verification
 
-**Session 10 (latest):**
+**Session 10, end (3D figures, date picker, push):**
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npm run lint` | ✅ clean |
+| `npx vitest run` | ✅ 121/121 (9 files; new since the table below: Gemini quota messages, 3 renderer tests, 2 3D-lift tests) |
+| `next build` (into `.next-verify`) | ✅ `/workout` 11.1 kB page, 150 kB first load (three.js lazy) |
+| Headless Chrome, 3D | ✅ all 41 exercises × 3 moments × both athletes rendered (SwiftShader WebGL) and reviewed; real `/workout` page: 10 thumbnails and 4 step stills are 3D, tutorial plays, drag shows "Reset view", no console errors |
+| Headless Chrome, date picker | ✅ 390 / 1280 px, 7 dotted days, 9 disabled future days, click and keyboard navigation, Escape |
+| Data check afterwards | ✅ 0 throwaway users left |
+| Not done | ⚠️ `npm run smoke` / `npm run test:actions` not re-run after the 3D figures and the date picker; 3D not tried on a real phone GPU |
+
+**Session 10 (workout module):**
 
 | Check | Result |
 |---|---|
@@ -515,7 +529,7 @@ One additive migration; no re-seed. Not yet committed to git.
 - Workouts (session 10):
   - The plans are general fitness guidance from rules, not a coach or medical advice; the page says so and shows cautions for limitations.
   - Calories are estimates (MET × body weight × time; 70 kg assumed when no weight is known).
-  - The animations are schematic stick figures, not videos.
+  - The demos are stylised 3D figures built from simple shapes (not a sculpted, rigged model or video); each exercise moves in one plane, taken from its 2D animation. Older or low-end phones without WebGL get the 2D figure.
   - Progress is saved per set and per exercise; a rest timer or countdown that is running when the page closes is not saved (the exercise resumes from its last saved set).
   - The plan lock is in memory (one process), like the login limiter.
   - There are no custom exercises or hand-editing of plans yet.
@@ -524,6 +538,7 @@ One additive migration; no re-seed. Not yet committed to git.
 - Email features (verification, forgot password) are not in the app. Without email, a forgotten password can only be reset by someone with access to the database.
 - Personal targets are estimates from equations, not medical advice; the app points under-18s and people with special needs to a professional.
 - The unslop audit ran without its canon server. To get a canon-verified audit, connect it first: `claude mcp add --transport http unslop https://oleg.design/unslop/mcp`.
+- The `three` package adds two lazy-loaded chunks of about 575 kB (about 140 kB gzipped) to pages with exercise figures; they load after the page, not in its first load.
 - Git on Windows shows "LF will be replaced by CRLF" warnings; they are harmless (files are stored with LF).
 
 ## 8. How to resume
