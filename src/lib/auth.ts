@@ -21,6 +21,16 @@ export async function signIn(user: Pick<User, "id" | "role" | "sessionVersion">)
   await createSession({ userId: user.id, role: user.role === "admin" ? "admin" : "user", version: user.sessionVersion });
 }
 
+/**
+ * Sign out for real: the session version goes up, so any copy of the cookie stops working too.
+ * Cookies are stateless, so this signs the person out on their other devices as well.
+ */
+export async function endSession() {
+  const user = await sessionUser();
+  if (user) await prisma.user.updateMany({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
+  await destroySession();
+}
+
 export async function destroySession() {
   const store = await cookies();
   store.delete(SESSION_COOKIE);

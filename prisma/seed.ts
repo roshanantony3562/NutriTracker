@@ -2,13 +2,13 @@
  * Run: npm run db:seed   (DESTRUCTIVE: wipes all tables first — local demo database only)
  */
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcryptjs";
 import { CATALOGUE_SOURCE, SEED_FOODS, SEED_RECIPE } from "../src/data/catalogue";
 import { scaleNutrients, servingToGrams } from "../src/lib/nutrition/calc";
 import { computeRecipe } from "../src/lib/nutrition/recipe";
 import { GENERAL_REFERENCE } from "../src/lib/nutrition/reference";
 import type { MealType, NutrientValues } from "../src/lib/nutrition/types";
 import { addDays, todayIso } from "../src/lib/dates";
+import { hashPassword } from "../src/lib/password";
 
 const prisma = new PrismaClient();
 
@@ -18,6 +18,7 @@ function per100ToValues(n: (number | null)[]): NutrientValues {
 }
 
 async function main() {
+  if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed: this wipes the database and creates logins with published passwords.");
   // Wipe (child tables first)
   await prisma.userFeedback.deleteMany();
   await prisma.mealSuggestion.deleteMany();
@@ -108,7 +109,7 @@ async function main() {
   await prisma.user.create({
     data: {
       email: "admin@nutritrack.local",
-      passwordHash: await bcrypt.hash("admin1234", 10),
+      passwordHash: await hashPassword(process.env.SEED_ADMIN_PASSWORD || "admin1234"),
       name: "Catalogue Admin",
       role: "admin",
       onboarded: true,
@@ -118,7 +119,7 @@ async function main() {
   const demo = await prisma.user.create({
     data: {
       email: "demo@nutritrack.local",
-      passwordHash: await bcrypt.hash("demo1234", 10),
+      passwordHash: await hashPassword("demo1234"),
       name: "Anu (demo)",
       dietPattern: "eggetarian",
       dislikes: JSON.stringify(["bitter gourd"]),

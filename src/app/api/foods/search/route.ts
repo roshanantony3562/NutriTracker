@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { privateJson } from "@/lib/apiResponse";
 import { getSession } from "@/lib/auth";
 import { catalogueWhere, FOOD_LIST_SELECT, rankedFoods } from "@/lib/catalogue/query";
 import { searchTokens, sourceTag } from "@/lib/catalogue/search";
@@ -16,7 +17,7 @@ const PAGE = 30;
  */
 export async function GET(req: NextRequest) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!session) return privateJson({ error: "Not signed in" }, 401);
 
   const sp = req.nextUrl.searchParams;
   const q = (sp.get("q") ?? "").trim().slice(0, 60);
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
 
   // Per-100 figures for the list line; null stays null (unknown is never zero).
   const per100 = (v: number | null | undefined, ref: number) => (v === null || v === undefined || !ref ? null : Math.round((v / ref) * 1000) / 10);
-  return NextResponse.json({
+  return privateJson({
     results: rows.map(({ nutrients: n, servings, createdById, ...rest }) => {
       const { sourceId, ...f } = rest;
       void sourceId; // internal key, not sent to the client

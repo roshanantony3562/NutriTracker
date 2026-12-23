@@ -29,7 +29,7 @@ export async function signSession(payload: SessionPayload): Promise<string> {
 export async function verifySession(token: string | undefined): Promise<SessionPayload | null> {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
+    const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"], requiredClaims: ["sub", "iat", "exp"] });
     if (typeof payload.sub !== "string") return null;
     return { userId: payload.sub, role: payload.role === "admin" ? "admin" : "user", version: typeof payload.v === "number" ? payload.v : 0 };
   } catch {

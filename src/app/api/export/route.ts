@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { privateJson } from "@/lib/apiResponse";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 /** FR-13: export all of the signed-in user's personal data as JSON. */
 export async function GET() {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!session) return privateJson({ error: "Not signed in" }, 401);
   const userId = session.userId;
   const [user, goal, mealLogs, hydration, suggestions, feedback, reminders, foods, bodyProfile, weightHistory, avatar, fitnessProfile, workouts] = await Promise.all([
     prisma.user.findUnique({
@@ -38,7 +39,7 @@ export async function GET() {
     headers: {
       "Content-Type": "application/json",
       "Content-Disposition": `attachment; filename="vital-export-${new Date().toISOString().slice(0, 10)}.json"`,
-      "Cache-Control": "no-store",
+      "Cache-Control": "private, no-store",
     },
   });
 }

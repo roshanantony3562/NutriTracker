@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { applyPersonalTargets, getBodyState, syncCurrentWeight } from "@/lib/body";
 import { addDays, formatDay, isLoggableDate, todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { isId } from "@/lib/ids";
 import { ACTIVITY_LEVELS, LIMITS, SEXES, WEIGHT_GOALS } from "@/lib/nutrition/personal";
 import { GENERAL_REFERENCE } from "@/lib/nutrition/reference";
 import type { FormState } from "./auth";
@@ -105,6 +106,7 @@ export async function logWeight(_: FormState, formData: FormData): Promise<FormS
 /** Delete one of the user's own weight entries (e.g. a typo). */
 export async function deleteWeightEntry(id: string) {
   const user = await requireUser();
+  if (!isId(id)) return { ok: false, error: "That entry was not found" };
   const { count } = await prisma.weightEntry.deleteMany({ where: { id, userId: user.id } });
   if (!count) return { ok: false, error: "That entry was not found" };
   await syncCurrentWeight(user.id);

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { isLoggableDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { isId } from "@/lib/ids";
 import type { ActionResult } from "./meals";
 
 const schema = z.object({
@@ -23,6 +24,7 @@ export async function addWater(input: z.input<typeof schema>): Promise<ActionRes
 
 export async function deleteWater(id: string): Promise<ActionResult> {
   const user = await requireUser();
+  if (!isId(id)) return { ok: false, error: "Entry not found" };
   const { count } = await prisma.hydrationLog.deleteMany({ where: { id, userId: user.id } });
   revalidatePath("/", "layout");
   return count ? { ok: true } : { ok: false, error: "Entry not found" };

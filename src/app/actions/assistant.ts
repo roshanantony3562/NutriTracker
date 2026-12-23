@@ -17,6 +17,7 @@ import { requireUser } from "@/lib/auth";
 import { rankedFoods } from "@/lib/catalogue/query";
 import { todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { sniffImage } from "@/lib/image";
 import { MEAL_LABEL, MEAL_TYPES } from "@/lib/nutrition/types";
 import { ASSISTANT_LIMIT, assistantLimiter } from "@/lib/rateLimit";
 import type { ActionResult } from "./meals";
@@ -146,18 +147,6 @@ export async function aiFoodSearch(text: string): Promise<{ ok: true; items: AiF
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
-/** The real image type from the file's first bytes (the browser's claimed type is not trusted). */
-function sniffImage(b: Buffer): string | null {
-  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
-  if (b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
-  if (b.length > 12 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") return "image/webp";
-  if (b.length > 12 && b.toString("ascii", 4, 8) === "ftyp") {
-    const brand = b.toString("ascii", 8, 12);
-    if (/^(heic|heix|hevc|heim|heis|mif1|msf1)$/.test(brand)) return "image/heic";
-  }
-  return null;
-}
-
 /**
  * Chat "food photo": Gemini identifies the foods and estimates the visible serving's nutrients.
  * Only the photo is sent to Google. Nothing is saved until the user confirms with logPhotoEstimate.
@@ -168,7 +157,7 @@ export async function analyzeFoodImage(form: FormData): Promise<{ ok: true; anal
   if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: "That photo is too large. Please use one under 5 MB." };
   const bytes = Buffer.from(await file.arrayBuffer());
   const mime = sniffImage(bytes);
-  if (!mime) return { ok: false, error: "That file isn't a supported photo. Use a JPEG, PNG, WebP or HEIC image." };
+  if (!mime || mime === "image/gif" || mime === "image/avif") return { ok: false, error: "That file isn't a supported photo. Use a JPEG, PNG, WebP or HEIC image." };
   const g = await gate();
   if (!g.ok) return g;
   try {

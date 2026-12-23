@@ -15,6 +15,8 @@ export async function GET(req: NextRequest) {
     headers: {
       "Content-Type": "image/jpeg",
       "Cache-Control": versioned ? "private, max-age=31536000, immutable" : "private, no-store",
+      // The URL is the same shape for everyone, so a shared browser must not reuse the last person's photo.
+      Vary: "Cookie",
       "X-Content-Type-Options": "nosniff",
     },
   });

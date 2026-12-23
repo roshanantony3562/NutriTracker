@@ -23,6 +23,9 @@
 # misc
 .DS_Store
 *.pem
+*.key
+*.p12
+*.pfx
 
 # debug
 npm-debug.log*
@@ -40,7 +43,13 @@ yarn-error.log*
 # local database and backups: real accounts, password hashes and food logs. Never commit.
 /prisma/*.db
 /prisma/*.db-journal
-/prisma/*.db.bak-*
+/prisma/*.db.bak*
+/prisma/*.db-wal
+/prisma/*.db-shm
+*.sqlite
+*.sqlite3
+# "Export my data" downloads: personal data
+vital-export-*.json
 
 # verification builds (NEXT_DIST_DIR) and local screenshots, which can show personal data
 /.next-verify/

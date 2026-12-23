@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import sharp from "sharp";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { sniffImage } from "@/lib/image";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const SIZE = 256;
@@ -20,11 +21,13 @@ export async function uploadAvatar(formData: FormData): Promise<Result> {
   const file = formData.get("photo");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a photo first" };
   if (file.size > MAX_BYTES) return { ok: false, error: "That photo is too large. Choose one under 5 MB" };
-  if (file.type && !file.type.startsWith("image/")) return { ok: false, error: "Choose an image file (JPG, PNG or WebP)" };
+  const input = Buffer.from(await file.arrayBuffer());
+  // Checked by content: the browser's type can be faked, and SVG (which sharp would render) is a document, not a photo.
+  if (!sniffImage(input)) return { ok: false, error: "Choose an image file (JPG, PNG or WebP)" };
 
   let data: Buffer;
   try {
-    data = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 50_000_000 })
+    data = await sharp(input, { limitInputPixels: 50_000_000 })
       .rotate() // respect the camera's orientation before metadata is dropped
       .resize(SIZE, SIZE, { fit: "cover", position: "attention" })
       .flatten({ background: "#ffffff" })

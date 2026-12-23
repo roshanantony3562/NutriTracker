@@ -1,15 +1,16 @@
 "use server";
 
-import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { destroySession, requireUser, signIn } from "@/lib/auth";
 import { clearBodyData } from "@/lib/body";
 import { prisma } from "@/lib/db";
+import { isId } from "@/lib/ids";
 import { csvToList } from "@/lib/json";
 import { GENERAL_REFERENCE } from "@/lib/nutrition/reference";
 import { DIETS } from "@/lib/nutrition/types";
+import { hashPassword, newPasswordSchema, verifyPassword } from "@/lib/password";
 import { loginLimiters } from "@/lib/rateLimit";
 import type { FormState } from "./auth";
 
@@ -76,7 +77,7 @@ export type ProfileSection = keyof typeof sectionSchemas;
 export async function saveProfileSection(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const section = formData.get("section");
-  if (typeof section !== "string" || !(section in sectionSchemas)) return { error: "Unknown settings section" };
+  if (typeof section !== "string" || !Object.hasOwn(sectionSchemas, section)) return { error: "Unknown settings section" };
   const raw = Object.fromEntries(formData);
 
   switch (section as ProfileSection) {
@@ -136,8 +137,8 @@ export async function saveProfileSection(_: FormState, formData: FormData): Prom
 
 const passwordSchema = z
   .object({
-    current: z.string().min(1, "Enter your current password"),
-    next: z.string().min(8, "New password must be at least 8 characters").max(128),
+    current: z.string().min(1, "Enter your current password").max(1024, "Current password is incorrect"),
+    next: newPasswordSchema,
     confirm: z.string(),
   })
   .refine((v) => v.next === v.confirm, { message: "The new passwords don't match", path: ["confirm"] })
@@ -149,21 +150,19 @@ export async function changePassword(_: FormState, formData: FormData): Promise<
   const user = await requireUser();
   const parsed = passwordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const wait = loginLimiters.byEmail.retryAfterMs(user.email);
+  const wait = loginLimiters.byEmail.take(user.email); // counted first, like sign-in
   if (wait > 0) return { error: `Too many failed attempts. Try again in ${Math.ceil(wait / 60_000)} minute(s).` };
-  if (!(await bcrypt.compare(parsed.data.current, user.passwordHash))) {
-    loginLimiters.byEmail.recordFailure(user.email);
-    return { error: "Current password is incorrect" };
-  }
+  if (!(await verifyPassword(parsed.data.current, user.passwordHash))) return { error: "Current password is incorrect" };
   loginLimiters.byEmail.reset(user.email);
   const updated = await prisma.user.update({
     where: { id: user.id },
-    data: { passwordHash: await bcrypt.hash(parsed.data.next, 10), sessionVersion: { increment: 1 } },
+    data: { passwordHash: await hashPassword(parsed.data.next), sessionVersion: { increment: 1 } },
   });
   await signIn(updated);
   return { ok: "Password changed. Other devices have been signed out" };
 }
 
+const MAX_REMINDERS = 50;
 const reminderSchema = z.object({
   id: z.string().optional(),
   type: z.enum(["meal", "water"]),
@@ -193,6 +192,8 @@ export async function saveReminder(_: FormState, formData: FormData): Promise<Fo
     const { count } = await prisma.reminder.updateMany({ where: { id, userId: user.id }, data });
     if (!count) return { error: "Reminder not found" };
   } else {
+    // Every page loads the reminders, so their number is bounded.
+    if ((await prisma.reminder.count({ where: { userId: user.id } })) >= MAX_REMINDERS) return { error: `You can have up to ${MAX_REMINDERS} reminders` };
     await prisma.reminder.create({ data: { ...data, userId: user.id } });
   }
   revalidatePath("/settings", "layout");
@@ -201,6 +202,7 @@ export async function saveReminder(_: FormState, formData: FormData): Promise<Fo
 
 export async function deleteReminder(id: string) {
   const user = await requireUser();
+  if (!isId(id)) return;
   await prisma.reminder.deleteMany({ where: { id, userId: user.id } });
   revalidatePath("/settings", "layout");
 }

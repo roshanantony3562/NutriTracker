@@ -8,7 +8,8 @@ import { prisma } from "@/lib/db";
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireAdmin();
-  const q = ((await searchParams).q ?? "").trim().slice(0, 60);
+  const rawQ: unknown = (await searchParams).q; // ?q=a&q=b arrives as an array
+  const q = typeof rawQ === "string" ? rawQ.trim().slice(0, 60) : "";
   let dbOk = true;
   try {
     await prisma.$queryRaw`SELECT 1`;

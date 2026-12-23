@@ -1,6 +1,6 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 22 December 2026 (end of session 10, after the GitHub push)
+**Last updated:** 23 December 2026 (session 11, security audit)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
 **Current state:** a working Next.js 15 + local SQLite prototype with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Latest checks (end of session 10):
@@ -129,7 +129,7 @@
   - Login gives the same error for an unknown email and a wrong password.
   - After login, users are only redirected to paths inside the app.
 - **Login rate limiting** (`src/lib/rateLimit.ts`, `FailureLimiter`):
-  - Limits: 5 failures per email and 20 per client IP, each per 15 minutes.
+  - Limits: 5 failures per email and 20 per client IP, each per 15 minutes. Since session 11 the IP is used only with `TRUSTED_PROXY_HOPS`; otherwise all visitors share 100.
   - The lock is checked before the password, and a successful login clears the email's count.
   - Counts live in memory on `globalThis`.
 - Meal adds carry a client key (`MealLogItem.clientKey`, unique); a repeated key returns "Already added", and another user's key is rejected. Suggestion log actions claim the row with a status-guarded `updateMany`, so a double tap logs once.
@@ -428,7 +428,22 @@ One additive migration; no re-seed. Committed and pushed at the end of the sessi
 - **Screenshots** (throwaway user, then deleted) caught one chart problem: the weekly chart's axis labels overlapped the bars and the gridlines didn't line up on phones. The chart was rebuilt with a separate plot area and label row.
 - **Pushed to GitHub** (user request): sessions 9 and 10 in one commit, `d200a2e` "Vital: workouts with 3D demos, rebrand, date picker, Gemini limit messages" (177 files), pushed to `main` at https://github.com/roshanantony3562/NutriTracker. Checked before committing: `.env`, `prisma/*.db`, the database backup and build folders are git-ignored; no API key or personal email in the committed files. `public/food/items/` (76 photos, about 4 MB) is included with its licence file.
 
+### Session 11: security audit and hardening (23 Dec 2026)
+
+Full report, with every finding, test result and remaining risk: [`SECURITY_AUDIT_REPORT.md`](SECURITY_AUDIT_REPORT.md).
+
+- **Method:** `scripts/security-test.ts` (`npm run test:security`) was written first and run on the original code (25 failed checks), then after the fixes (92/92). User isolation and admin checks already held.
+- **Sign-in:** attempts are counted before the password check; `X-Forwarded-For` is ignored unless `TRUSTED_PROXY_HOPS` is set; sign-ups are limited; bcrypt cost 12 with upgrade at sign-in; common passwords refused; signing out ends every copy of the session (all devices).
+- **Demo logins** are refused in production unless `DEMO_LOGINS=true`.
+- **Middleware:** nonce-based CSP, cross-site write check, per-user request limits; it now also covers `/food/<id>` pages. The root layout is `force-dynamic` because of the nonce.
+- **Input and output:** id checks, body limits, photo type checked by content, `no-store` on API JSON, no raw error text, safe `?next=` handling.
+- **Dependencies:** Next.js 15.5.31 and npm overrides; `npm audit` went from 6 to 0.
+- **Not changed:** UI, database schema, food data, nutrition calculations, existing tests, Git history.
+- **For the user:** change the seeded admin password, revoke the old GitHub token, turn on GitHub secret scanning.
+
 ## 6. Verification
+
+**Session 11 (security):** unit 146/146, security 92/92, smoke 55/55, actions 59/60 ("history lists the day" fails the same way on the original commit, probably on rest days), tsc, ESLint and build pass, and headless Edge shows no CSP errors in production or dev.
 
 **Session 10, end (3D figures, date picker, push):**
 

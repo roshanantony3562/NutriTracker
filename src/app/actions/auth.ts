@@ -1,45 +1,60 @@
 "use server";
 
-import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { destroySession, signIn } from "@/lib/auth";
+import { endSession, signIn } from "@/lib/auth";
+import { clientKeyFrom } from "@/lib/clientIp";
 import { prisma } from "@/lib/db";
-import { loginLimiters } from "@/lib/rateLimit";
 import { GENERAL_REFERENCE } from "@/lib/nutrition/reference";
+import { demoLoginsAllowed, hashPassword, isPublishedLogin, needsRehash, newPasswordSchema, verifyPassword } from "@/lib/password";
+import { forClient, loginLimiters, signupLimiters } from "@/lib/rateLimit";
+import { safeNextPath } from "@/lib/redirect";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
 const signupSchema = z.object({
   name: z.string().trim().max(60).optional(),
-  email: z.string().trim().toLowerCase().email("Enter a valid email"),
-  password: z.string().min(8, "Password must be at least 8 characters").max(128),
+  email: z.string().trim().toLowerCase().max(254, "Enter a valid email").email("Enter a valid email"),
+  password: newPasswordSchema,
 });
+
+const clientKey = async () => clientKeyFrom((await headers()).get("x-forwarded-for"));
+const inMinutes = (ms: number) => {
+  const m = Math.ceil(ms / 60_000);
+  return `${m} minute${m === 1 ? "" : "s"}`;
+};
 
 export async function signup(_: FormState, formData: FormData): Promise<FormState> {
   const parsed = signupSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, password, name } = parsed.data;
 
+  const client = await clientKey();
+  const wait = forClient(signupLimiters, client).take(client);
+  if (wait > 0) return { error: `Too many sign-ups from here. Try again in ${inMinutes(wait)}.` };
+
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) return { error: "An account with this email already exists" };
 
-  const user = await prisma.user.create({
-    data: {
-      email,
-      name: name || null,
-      passwordHash: await bcrypt.hash(password, 10),
-      goal: { create: { ...GENERAL_REFERENCE, basis: "general_reference" } },
-    },
-  });
+  const passwordHash = await hashPassword(password);
+  let user;
+  try {
+    user = await prisma.user.create({
+      data: { email, name: name || null, passwordHash, goal: { create: { ...GENERAL_REFERENCE, basis: "general_reference" } } },
+    });
+  } catch (e) {
+    // Two sign-ups with one email at the same moment: the unique index lets only one through.
+    if ((e as { code?: string }).code === "P2002") return { error: "An account with this email already exists" };
+    throw e;
+  }
   await signIn(user);
   redirect("/onboarding");
 }
 
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Enter a valid email"),
-  password: z.string().min(1, "Enter your password"),
+  email: z.string().trim().toLowerCase().max(254, "Enter a valid email").email("Enter a valid email"),
+  password: z.string().min(1, "Enter your password").max(1024, "Email or password is incorrect"),
   next: z.string().optional(),
 });
 
@@ -48,28 +63,27 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, password, next } = parsed.data;
 
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  const wait = Math.max(loginLimiters.byEmail.retryAfterMs(email), loginLimiters.byIp.retryAfterMs(ip));
-  if (wait > 0) {
-    const minutes = Math.ceil(wait / 60_000);
-    return { error: `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.` };
-  }
+  const client = await clientKey();
+  const clients = forClient(loginLimiters, client);
+  const wait = Math.max(loginLimiters.byEmail.retryAfterMs(email), clients.retryAfterMs(client));
+  if (wait > 0) return { error: `Too many failed attempts. Try again in ${inMinutes(wait)}.` };
+  // Counted now and given back on success: hashing is slow, and parallel guesses must not all pass the check above.
+  loginLimiters.byEmail.recordFailure(email);
+  clients.recordFailure(client);
 
   const user = await prisma.user.findUnique({ where: { email } });
-  // Same message for unknown email / wrong password (no account enumeration).
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-    loginLimiters.byEmail.recordFailure(email);
-    loginLimiters.byIp.recordFailure(ip);
-    return { error: "Email or password is incorrect" };
-  }
+  // Same message, and about the same time taken, for an unknown email and a wrong password.
+  if (!(await verifyPassword(password, user?.passwordHash)) || !user) return { error: "Email or password is incorrect" };
+  if (isPublishedLogin(email, password) && !demoLoginsAllowed()) return { error: "Demo logins are switched off on this server" };
 
   loginLimiters.byEmail.reset(email);
+  clients.release(client);
+  if (needsRehash(user.passwordHash)) await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password) } });
   await signIn(user);
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
-  redirect(safeNext ?? (user.role === "admin" ? "/admin" : user.onboarded ? "/dashboard" : "/onboarding"));
+  redirect(safeNextPath(next) ?? (user.role === "admin" ? "/admin" : user.onboarded ? "/dashboard" : "/onboarding"));
 }
 
 export async function logout() {
-  await destroySession();
+  await endSession();
   redirect("/login");
 }

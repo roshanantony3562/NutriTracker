@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { visibleFoodsWhere } from "@/lib/data";
 import { isIsoDate, isLoggableDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { isId } from "@/lib/ids";
 import { pickNutrients, scaleNutrients, servingToGrams } from "@/lib/nutrition/calc";
 import { MEAL_TYPES } from "@/lib/nutrition/types";
 
@@ -21,15 +22,21 @@ const addSchema = z.object({
   clientKey: z.string().regex(/^[A-Za-z0-9-]{8,64}$/, "Invalid request key").optional(),
 });
 
+/** An error whose text is written for the user. Anything else may hold file paths or SQL and is never shown. */
+class UserError extends Error {}
+
+const MAX_ITEMS_PER_MEAL = 100;
+const MEAL_FULL = `A meal can hold up to ${MAX_ITEMS_PER_MEAL} items`;
+
 /** Resolve food + serving (visible to the user) and compute a nutrient snapshot. */
 async function buildItem(userId: string, foodId: string, servingId: string, quantity: number) {
   const food = await prisma.food.findFirst({
     where: { AND: [{ id: foodId }, visibleFoodsWhere(userId)] },
     include: { nutrients: true, servings: true },
   });
-  if (!food) throw new Error("Food not found");
+  if (!food) throw new UserError("Food not found");
   const serving = food.servings.find((s) => s.id === servingId);
-  if (!serving) throw new Error("Serving not found for this food");
+  if (!serving) throw new UserError("Serving not found for this food");
   const grams = servingToGrams(quantity, serving.grams);
   const nutrients = food.nutrients
     ? scaleNutrients(pickNutrients(food.nutrients), food.nutrients.referenceQty, grams)
@@ -81,11 +88,12 @@ export async function addLogItem(input: z.input<typeof addSchema>): Promise<Acti
   try {
     const item = await buildItem(user.id, foodId, servingId, quantity);
     const log = await upsertMealLog(user.id, date, mealType);
+    if ((await prisma.mealLogItem.count({ where: { mealLogId: log.id } })) >= MAX_ITEMS_PER_MEAL) throw new UserError(MEAL_FULL);
     await prisma.mealLogItem.create({ data: { ...item, mealLogId: log.id, clientKey: clientKey ?? null } });
   } catch (e) {
     // Two concurrent requests with one key: the unique index lets only the first insert win.
     if (isUniqueViolation(e, "clientKey")) return { ok: true, message: "Already added" };
-    return { ok: false, error: e instanceof Error ? e.message : "Could not save" };
+    return { ok: false, error: e instanceof UserError ? e.message : "Could not save" };
   }
   revalidatePath("/", "layout");
   return { ok: true, message: "Added to your log" };
@@ -109,7 +117,7 @@ export async function updateLogItem(input: z.input<typeof updateSchema>): Promis
     const item = await buildItem(user.id, existing.foodId, parsed.data.servingId, parsed.data.quantity);
     await prisma.mealLogItem.update({ where: { id: existing.id }, data: item });
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Could not update" };
+    return { ok: false, error: e instanceof UserError ? e.message : "Could not update" };
   }
   revalidatePath("/", "layout");
   return { ok: true };
@@ -117,6 +125,7 @@ export async function updateLogItem(input: z.input<typeof updateSchema>): Promis
 
 export async function deleteLogItem(itemId: string): Promise<ActionResult> {
   const user = await requireUser();
+  if (!isId(itemId)) return { ok: false, error: "Item not found" };
   const { count } = await prisma.mealLogItem.deleteMany({ where: { id: itemId, mealLog: { userId: user.id } } });
   if (!count) return { ok: false, error: "Item not found" };
   // Remove now-empty meal logs so "logged meals" stays accurate.
@@ -149,6 +158,8 @@ export async function repeatMeal(input: z.input<typeof repeatSchema>): Promise<A
     update: {},
     create: { userId: user.id, date: toDate, mealType },
   });
+  // Without this, repeating a meal from day to day could multiply rows without end.
+  if ((await prisma.mealLogItem.count({ where: { mealLogId: target.id } })) + source.items.length > MAX_ITEMS_PER_MEAL) return { ok: false, error: MEAL_FULL };
   await prisma.mealLogItem.createMany({
     data: source.items.map((i) => ({
       mealLogId: target.id,

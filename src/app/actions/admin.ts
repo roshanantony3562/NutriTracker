@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { isId } from "@/lib/ids";
 import type { FormState } from "./auth";
 
 const optN = z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().min(0).max(5000).nullable());
@@ -46,6 +47,7 @@ export async function adminUpdateFood(_: FormState, formData: FormData): Promise
 
 export async function adminResolveReport(id: string) {
   await requireAdmin();
-  await prisma.foodReport.update({ where: { id }, data: { status: "resolved", resolvedAt: new Date() } });
+  if (!isId(id)) return;
+  await prisma.foodReport.updateMany({ where: { id }, data: { status: "resolved", resolvedAt: new Date() } });
   revalidatePath("/admin");
 }

@@ -67,7 +67,7 @@ npm run setup                 # apply migrations + generate client + seed demo d
 npm run dev                   # http://localhost:3000
 ```
 
-Production mode: `npm run build && npm run start`.
+Production mode: `npm run build && npm run start`. The demo logins below are refused there unless `.env` has `DEMO_LOGINS="true"`, because their passwords are public.
 To reset the demo data at any time, run `npm run db:seed`. **This wipes the local database**, including the imported catalogue: run the two import commands below again afterwards.
 
 ### Expanded food catalogue (optional, offline after download)
@@ -94,6 +94,8 @@ Both imports are additive and idempotent (keyed by `Food.sourceId`). They never 
 | `npm test` | 80 unit tests: serving conversion, nutrient scaling and multi-item aggregation, unknown-vs-zero handling, recipe calculation, completeness, gap analysis, hard filters (diet, allergy, dislike), day-aware ranking (low protein, energy met, little eaten, no repeats), explanation-matches-score, determinism, search tokenising and ranking, diet/cuisine classification, curated-data integrity, text parsing, weekly insights |
 | `npm run smoke` | Needs the app running. 53 end-to-end HTTP checks: auth redirects, tampered tokens, admin guard, every page incl. the 7 settings editors, removed barcode routes (404), regional/multi-word/browse search with paging and source tags, unknown nutrients, parse API, export, **cross-user isolation**, engine acceptance on seeded data |
 | `npm run test:actions` | Needs a **production build** running. 59 checks with a throw-away user: signup → preferences → multi-item meals, duplicate-submit protection, edit/delete one item → dashboard totals, `/radar` gone → workouts (setup, plan respecting a knee limitation, start / set / complete / pause / reload / skip / undo / double tap / finish, history, profile change) → water → goals → every profile editor → change password → isolation (meals and workouts) → lockout → cascade delete |
+
+Security: `npm run test:security` attacks a running production build (92 checks; restart the server afterwards). See [`docs/SECURITY_AUDIT_REPORT.md`](docs/SECURITY_AUDIT_REPORT.md).
 
 See [`docs/TEST_CHECKLIST.md`](docs/TEST_CHECKLIST.md) for the SRS acceptance checklist.
 
@@ -152,5 +154,5 @@ scripts/                    smoke + server-action integration tests, import-usda
 - The ranking weights are project parameters, **not clinically validated**.
 - Imported USDA foods have unknown allergens, no Indian household servings (USDA portions + 100 g only) and US naming.
 - The smoke test reads the demo user's latest logged day, because the seed writes sample logs relative to the day it ran.
-- Login is rate limited in memory: 5 failures per email or 20 per IP in 15 minutes. The counts reset when the server restarts; move them to the database or Redis before running more than one instance.
+- Login is rate limited in memory: 5 failures per email in 15 minutes, plus 20 per IP behind a proxy (`TRUSTED_PROXY_HOPS`) or 100 for all visitors together. The counts reset when the server restarts; move them to the database or Redis before running more than one instance.
 - SQLite suits a single-machine demo. Move to PostgreSQL for multi-user deployment by changing the Prisma `provider`.

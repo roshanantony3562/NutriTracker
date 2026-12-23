@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { privateJson } from "@/lib/apiResponse";
 import { getSession } from "@/lib/auth";
 import { visibleFoodsWhere } from "@/lib/data";
 import { prisma } from "@/lib/db";
@@ -7,14 +7,14 @@ import { pickNutrients } from "@/lib/nutrition/calc";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!session) return privateJson({ error: "Not signed in" }, 401);
   const { id } = await params;
   const f = await prisma.food.findFirst({
     where: { AND: [{ id }, visibleFoodsWhere(session.userId)] },
     include: { nutrients: true, servings: { orderBy: [{ isDefault: "desc" }, { grams: "asc" }] } },
   });
-  if (!f) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({
+  if (!f) return privateJson({ error: "Not found" }, 404);
+  return privateJson({
     id: f.id,
     name: f.name,
     localNames: parseList(f.localNames),

@@ -10,6 +10,7 @@ declare global {
 
 const UNICORN_SRC =
   'https://cdn.jsdelivr.net/gh/hiunicornstudio/unicornstudio.js@v1.4.33/dist/unicornStudio.umd.js';
+const UNICORN_SRI = 'sha384-sooUf0qsivdP2Pfz8I8FBQd3YvIHbxyiyQMB3n9MMXiNInTgaU+jNRe5eBQwKscg';
 
 /* Fixed bar heights for the footer meter (Math.random() in render breaks hydration). */
 const BAR_HEIGHTS = [9, 14, 6, 12, 15, 7, 11, 5];
@@ -29,6 +30,9 @@ export default function AnimationPage() {
     const script = document.createElement('script');
     script.src = UNICORN_SRC;
     script.async = true;
+    // Third-party code: the browser refuses it if the file ever differs from the one reviewed.
+    script.integrity = UNICORN_SRI;
+    script.crossOrigin = 'anonymous';
     script.onload = () => {
       const loaded = window.UnicornStudio;
       if (loaded && !loaded.isInitialized && loaded.init) {
