@@ -11,7 +11,7 @@ import { csvToList } from "@/lib/json";
 import { GENERAL_REFERENCE } from "@/lib/nutrition/reference";
 import { DIETS } from "@/lib/nutrition/types";
 import { hashPassword, newPasswordSchema, verifyPassword } from "@/lib/password";
-import { loginLimiters } from "@/lib/rateLimit";
+import { loginLimiters } from "@/lib/sharedLimiter";
 import type { FormState } from "./auth";
 
 const prefsSchema = z.object({
@@ -150,10 +150,10 @@ export async function changePassword(_: FormState, formData: FormData): Promise<
   const user = await requireUser();
   const parsed = passwordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const wait = loginLimiters.byEmail.take(user.email); // counted first, like sign-in
+  const wait = await loginLimiters.byEmail.take(user.email); // counted first, like sign-in
   if (wait > 0) return { error: `Too many failed attempts. Try again in ${Math.ceil(wait / 60_000)} minute(s).` };
   if (!(await verifyPassword(parsed.data.current, user.passwordHash))) return { error: "Current password is incorrect" };
-  loginLimiters.byEmail.reset(user.email);
+  await loginLimiters.byEmail.reset(user.email);
   const updated = await prisma.user.update({
     where: { id: user.id },
     data: { passwordHash: await hashPassword(parsed.data.next), sessionVersion: { increment: 1 } },

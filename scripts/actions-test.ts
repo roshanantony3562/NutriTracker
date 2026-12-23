@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { todayIso } from "../src/lib/dates";
+import { assertLocalDatabase } from "./local-db";
 
 const BASE = process.env.SMOKE_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -69,6 +70,7 @@ async function submitForm(page: string, fields: Record<string, string>) {
 }
 
 async function main() {
+  assertLocalDatabase("this test (it creates and deletes users)");
   const email = `action-test-${Date.now()}@test.local`;
   const date = todayIso();
 

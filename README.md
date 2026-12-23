@@ -37,7 +37,7 @@ Both pipelines are deterministic and unit-tested (`src/lib/engine/*`, `src/lib/w
 |---|---|---|
 | App | **Next.js 15 (App Router) + TypeScript + Tailwind v4**. Mobile-first, installable as a PWA. | The SRS suggested Flutter/Kotlin; the developer chose a web stack. |
 | 3D exercise demos | **three.js** (the only new dependency for workouts), loaded on demand by the Workout page and the Home workout card. Falls back to the 2D figure without WebGL. | Not in the SRS. |
-| Database | **SQLite via Prisma** (local file `prisma/dev.db`), with migrations in `prisma/migrations`. | The SRS suggested Supabase/Firebase; the developer chose a fully local setup. |
+| Database | **PostgreSQL via Prisma** (Supabase in production), with migrations in `prisma/migrations`. Supabase is used only as a database: its web API has no access to the tables, and sign-in stays in the app. | Started on local SQLite; moved on 23 Dec 2026. The old migrations are in `prisma/migrations-sqlite`. |
 | Auth | Email + password (bcrypt), signed HTTP-only JWT session cookie (`jose`), middleware route protection. Every query is scoped by the signed-in user's ID on the server. | Replaces Postgres row-level security. Access isolation is enforced in the data layer and covered by tests. |
 | Catalogue | Bulk import of **USDA FoodData Central** (SR Legacy + FNDDS, public domain CSVs) plus hand-curated Indian/Kerala dishes. Offline: no API calls at runtime. | No API keys. Barcode scanning was removed (Dec 2026, owner decision). |
 | Voice / text | Web Speech API → deterministic local matcher (`src/lib/engine/parse.ts`). | No third-party AI is called. |
@@ -62,7 +62,7 @@ Requires Node.js 20+ (developed on Node 26).
 ```bash
 cd nutritrack
 npm install
-cp .env.example .env          # then set AUTH_SECRET to a long random string (see comment in the file)
+cp .env.example .env          # then set AUTH_SECRET and the address of a local PostgreSQL database to a long random string (see comment in the file)
 npm run setup                 # apply migrations + generate client + seed demo data
 npm run dev                   # http://localhost:3000
 ```
@@ -154,5 +154,5 @@ scripts/                    smoke + server-action integration tests, import-usda
 - The ranking weights are project parameters, **not clinically validated**.
 - Imported USDA foods have unknown allergens, no Indian household servings (USDA portions + 100 g only) and US naming.
 - The smoke test reads the demo user's latest logged day, because the seed writes sample logs relative to the day it ran.
-- Login is rate limited in memory: 5 failures per email in 15 minutes, plus 20 per IP behind a proxy (`TRUSTED_PROXY_HOPS`) or 100 for all visitors together. The counts reset when the server restarts; move them to the database or Redis before running more than one instance.
-- SQLite suits a single-machine demo. Move to PostgreSQL for multi-user deployment by changing the Prisma `provider`.
+- Login is rate limited: 5 failures per email in 15 minutes, plus 20 per IP behind a proxy (`TRUSTED_PROXY_HOPS`) or 100 for all visitors together. These counts are stored in the database, so all server instances share them. The general per-user request limits in the middleware are per instance.
+- `npm run db:seed`, `db:migrate` and the HTTP test suites refuse to run unless the database is on this computer, because they wipe or fill it. Apply migrations to production with `npm run db:deploy`.

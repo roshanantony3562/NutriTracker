@@ -74,7 +74,7 @@ export async function getDay(userId: string, date: string) {
   const [logs, water, targetInfo] = await Promise.all([
     prisma.mealLog.findMany({
       where: { userId, date },
-      include: { items: { orderBy: { createdAt: "asc" } } },
+      include: { items: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
     }),
     prisma.hydrationLog.findMany({ where: { userId, date }, orderBy: { createdAt: "asc" } }),
     getTargets(userId),

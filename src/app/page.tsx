@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { ArrowRight, ChartColumn, Droplet, Dumbbell, Target, Utensils } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -37,7 +35,6 @@ const EXAMPLE: { k: NutrientKey; v: string }[] = [
 
 export default async function Home() {
   if (await getSession()) redirect("/dashboard");
-  const hasHero = existsSync(join(process.cwd(), "public", "food", "hero.jpg"));
   return (
     <div className="min-h-dvh overflow-x-clip bg-bg">
       {/* Aubergine band: name, promise, actions, and the food itself. */}
@@ -76,11 +73,9 @@ export default async function Home() {
           </div>
 
           <div className="relative mx-auto w-full max-w-md">
-            {hasHero && (
-              <div className="relative h-64 overflow-hidden rounded-[22px] sm:h-72">
-                <Image src="/food/hero.jpg" alt="Coconut puttu with kadala curry and steamed banana" fill priority sizes="(min-width: 1024px) 450px, 92vw" className="object-cover" />
-              </div>
-            )}
+            <div className="relative h-64 overflow-hidden rounded-[22px] sm:h-72">
+              <Image src="/food/hero.jpg" alt="Coconut puttu with kadala curry and steamed banana" fill priority sizes="(min-width: 1024px) 450px, 92vw" className="object-cover" />
+            </div>
             {/* The catalogue's own food groups, each in its market colour. */}
             <ul className="mt-4 flex justify-center gap-3 lg:justify-start" aria-label="Some of the food groups in the catalogue">
               {MARKET_ROW.map((g) => (

@@ -18,11 +18,14 @@ export function searchTokens(q: string): string[] {
     .slice(0, 5);
 }
 
+/** PostgreSQL compares case-sensitively unless told otherwise. */
+const has = (t: string) => ({ contains: t, mode: "insensitive" as const });
+
 /** Every token must appear in the name, a regional name, the food group or the cuisine. */
 export function tokensWhere(tokens: string[]): Prisma.FoodWhereInput {
   return {
     AND: tokens.map((t) => ({
-      OR: [{ name: { contains: t } }, { localNames: { contains: t } }, { category: { contains: t } }, { region: { contains: t } }],
+      OR: [{ name: has(t) }, { localNames: has(t) }, { category: has(t) }, { region: has(t) }],
     })),
   };
 }

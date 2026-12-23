@@ -202,7 +202,7 @@ export async function ensureCurrentWeek(userId: string): Promise<{ planId: strin
           });
         }
         return created;
-      });
+      }, { maxWait: 10_000, timeout: 20_000 }); // many small writes, now over a network
       return { planId: plan.id };
     } catch (err) {
       // Another process won the race for the same days: use what it created.

@@ -8,6 +8,7 @@ import { computeRecipe } from "../src/lib/nutrition/recipe";
 import { GENERAL_REFERENCE } from "../src/lib/nutrition/reference";
 import type { MealType, NutrientValues } from "../src/lib/nutrition/types";
 import { addDays, todayIso } from "../src/lib/dates";
+import { assertLocalDatabase } from "../scripts/local-db";
 import { hashPassword } from "../src/lib/password";
 
 const prisma = new PrismaClient();
@@ -18,6 +19,7 @@ function per100ToValues(n: (number | null)[]): NutrientValues {
 }
 
 async function main() {
+  assertLocalDatabase("the seed script (it wipes every table)");
   if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed: this wipes the database and creates logins with published passwords.");
   // Wipe (child tables first)
   await prisma.userFeedback.deleteMany();

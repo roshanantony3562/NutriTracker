@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
     const page = await prisma.food.findMany({
       where: catalogueWhere(session.userId, opts),
       select: FOOD_LIST_SELECT,
-      orderBy: [{ sourceId: "asc" }, { name: "asc" }],
+      orderBy: [{ sourceId: { sort: "asc", nulls: "first" } }, { name: "asc" }, { id: "asc" }],
       skip: offset,
       take: PAGE + 1,
     });

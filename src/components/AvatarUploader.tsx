@@ -4,6 +4,7 @@ import { Camera, LoaderCircle, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { removeAvatar, uploadAvatar } from "@/app/actions/avatar";
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/limits";
 
 /**
  * Shrink a picked photo in the browser before upload (big phone photos are several MB).
@@ -48,6 +49,10 @@ export function AvatarUploader({ src, initials, name }: { src: string | null; in
     }
     start(async () => {
       const blob = await shrink(file);
+      if (blob.size > MAX_PHOTO_BYTES) {
+        setMsg({ ok: false, text: `That photo is too large. Choose one under ${MAX_PHOTO_MB} MB` });
+        return;
+      }
       const local = URL.createObjectURL(blob);
       setPreview(local);
       const fd = new FormData();

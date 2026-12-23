@@ -8,8 +8,8 @@ import { clientKeyFrom } from "@/lib/clientIp";
 import { prisma } from "@/lib/db";
 import { GENERAL_REFERENCE } from "@/lib/nutrition/reference";
 import { demoLoginsAllowed, hashPassword, isPublishedLogin, needsRehash, newPasswordSchema, verifyPassword } from "@/lib/password";
-import { forClient, loginLimiters, signupLimiters } from "@/lib/rateLimit";
 import { safeNextPath } from "@/lib/redirect";
+import { forClient, loginLimiters, signupLimiters } from "@/lib/sharedLimiter";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -31,7 +31,7 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
   const { email, password, name } = parsed.data;
 
   const client = await clientKey();
-  const wait = forClient(signupLimiters, client).take(client);
+  const wait = await forClient(signupLimiters, client).take(client);
   if (wait > 0) return { error: `Too many sign-ups from here. Try again in ${inMinutes(wait)}.` };
 
   const exists = await prisma.user.findUnique({ where: { email } });
@@ -65,19 +65,20 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
 
   const client = await clientKey();
   const clients = forClient(loginLimiters, client);
-  const wait = Math.max(loginLimiters.byEmail.retryAfterMs(email), clients.retryAfterMs(client));
+  // Counted now and given back on success: hashing is slow, and parallel guesses must not all pass a check done first.
+  let wait = await clients.take(client);
+  if (wait === 0) {
+    wait = await loginLimiters.byEmail.take(email);
+    if (wait > 0) await clients.release(client); // refused for the account, so it isn't an attempt by this client
+  }
   if (wait > 0) return { error: `Too many failed attempts. Try again in ${inMinutes(wait)}.` };
-  // Counted now and given back on success: hashing is slow, and parallel guesses must not all pass the check above.
-  loginLimiters.byEmail.recordFailure(email);
-  clients.recordFailure(client);
 
   const user = await prisma.user.findUnique({ where: { email } });
   // Same message, and about the same time taken, for an unknown email and a wrong password.
   if (!(await verifyPassword(password, user?.passwordHash)) || !user) return { error: "Email or password is incorrect" };
   if (isPublishedLogin(email, password) && !demoLoginsAllowed()) return { error: "Demo logins are switched off on this server" };
 
-  loginLimiters.byEmail.reset(email);
-  clients.release(client);
+  await Promise.all([loginLimiters.byEmail.reset(email), clients.release(client)]);
   if (needsRehash(user.passwordHash)) await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password) } });
   await signIn(user);
   redirect(safeNextPath(next) ?? (user.role === "admin" ? "/admin" : user.onboarded ? "/dashboard" : "/onboarding"));

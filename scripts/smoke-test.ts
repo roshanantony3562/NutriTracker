@@ -9,6 +9,7 @@ import { todayIso } from "../src/lib/dates";
 import { getWorkoutProfile } from "../src/lib/workout/data";
 import { type WorkoutProfile, generateWeek, weekStartOf } from "../src/lib/workout/engine";
 import { getExercise } from "../src/lib/workout/exercises";
+import { assertLocalDatabase } from "./local-db";
 
 const BASE = process.env.SMOKE_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -25,10 +26,11 @@ async function get(path: string, token?: string) {
 }
 
 async function main() {
+  assertLocalDatabase("this test (it creates and deletes users)");
   const demo = await prisma.user.findUniqueOrThrow({ where: { email: "demo@nutritrack.local" } });
   const admin = await prisma.user.findUniqueOrThrow({ where: { email: "admin@nutritrack.local" } });
-  const demoToken = await signSession({ userId: demo.id, role: "user" });
-  const adminToken = await signSession({ userId: admin.id, role: "admin" });
+  const demoToken = await signSession({ userId: demo.id, role: "user", version: demo.sessionVersion });
+  const adminToken = await signSession({ userId: admin.id, role: "admin", version: admin.sessionVersion });
 
   // --- Auth & access control
   const anon = await get("/dashboard");

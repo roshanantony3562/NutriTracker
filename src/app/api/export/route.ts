@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
-import { privateJson } from "@/lib/apiResponse";
+import { privateJson, tooMany } from "@/lib/apiResponse";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { exportLimiter } from "@/lib/sharedLimiter";
 
 /** FR-13: export all of the signed-in user's personal data as JSON. */
 export async function GET() {
   const session = await getSession();
   if (!session) return privateJson({ error: "Not signed in" }, 401);
+  const wait = await exportLimiter.take(session.userId);
+  if (wait > 0) return tooMany(wait);
   const userId = session.userId;
   const [user, goal, mealLogs, hydration, suggestions, feedback, reminders, foods, bodyProfile, weightHistory, avatar, fitnessProfile, workouts] = await Promise.all([
     prisma.user.findUnique({
@@ -17,7 +20,7 @@ export async function GET() {
       },
     }),
     prisma.nutritionGoal.findUnique({ where: { userId } }),
-    prisma.mealLog.findMany({ where: { userId }, include: { items: true }, orderBy: { date: "asc" } }),
+    prisma.mealLog.findMany({ where: { userId }, include: { items: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } }, orderBy: { date: "asc" } }),
     prisma.hydrationLog.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
     prisma.mealSuggestion.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
     prisma.userFeedback.findMany({ where: { userId } }),

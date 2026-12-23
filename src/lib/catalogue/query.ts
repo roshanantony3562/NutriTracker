@@ -40,7 +40,7 @@ export function catalogueWhere(userId: string, opts: { group?: string | null; ki
 }
 
 /**
- * Every food matching all words of `q`, best first. Rank in memory: SQLite LIKE can't order by
+ * Every food matching all words of `q`, best first. Rank in memory: SQL LIKE can't order by
  * relevance. Three bounded pools so a common word ("rice") still surfaces the curated dish and the
  * name-prefix matches among thousands of rows. Returns [] when `q` has no search words.
  */
@@ -52,7 +52,7 @@ export async function rankedFoods(userId: string, q: string, opts: { group?: str
   const [own, prefix, rest] = await Promise.all([
     // NULL sourceId = original seed foods and the user's own foods. (NOT LIKE would drop NULLs in SQL.)
     prisma.food.findMany({ where: { AND: [where, { OR: [{ sourceId: null }, { sourceId: { startsWith: "curated:" } }] }] }, select: FOOD_LIST_SELECT, take: 200 }),
-    prisma.food.findMany({ where: { AND: [where, usda, { name: { startsWith: tokens[0] } }] }, select: FOOD_LIST_SELECT, take: 200 }),
+    prisma.food.findMany({ where: { AND: [where, usda, { name: { startsWith: tokens[0], mode: "insensitive" } }] }, select: FOOD_LIST_SELECT, take: 200 }),
     prisma.food.findMany({ where: { AND: [where, usda] }, select: FOOD_LIST_SELECT, take: POOL }),
   ]);
   const seen = new Set<string>();

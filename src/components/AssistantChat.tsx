@@ -32,6 +32,7 @@ import { analyzeFoodImage, askAssistant, getAssistantSuggestions } from "@/app/a
 import { AquaShell, DropBot } from "@/components/assistant/AquaShell";
 import { PhotoCard, photoForUpload, photoSummary, photoThumb } from "@/components/assistant/PhotoEstimate";
 import type { AiSuggestion, PhotoAnalysis } from "@/lib/ai/gemini";
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/limits";
 
 type Message = {
   id: string;
@@ -426,8 +427,8 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
     setError(null);
     startPhoto(async () => {
       const [upload, thumb] = await Promise.all([photoForUpload(file), photoThumb(file)]);
-      if (upload.size > 5 * 1024 * 1024) {
-        setError("That photo is too large. Please use one under 5 MB.");
+      if (upload.size > MAX_PHOTO_BYTES) {
+        setError(`That photo is too large. Please use one under ${MAX_PHOTO_MB} MB.`);
         return;
       }
       const userMsg: Message = { id: newId(), role: "user", text: "Food photo", image: thumb };

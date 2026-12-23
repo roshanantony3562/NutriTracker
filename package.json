@@ -4,23 +4,24 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "postinstall": "prisma generate",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "db:migrate": "prisma migrate dev",
+    "db:migrate": "tsx --env-file=.env scripts/local-db.ts \"prisma migrate dev\" && prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts",
+    "db:seed": "tsx --env-file=.env prisma/seed.ts",
     "smoke": "tsx --env-file=.env scripts/smoke-test.ts",
     "test:security": "tsx --env-file=.env scripts/security-test.ts",
     "test:actions": "tsx --env-file=.env scripts/actions-test.ts",
     "import:usda": "tsx --env-file=.env scripts/import-usda.ts",
     "import:catalogue": "tsx --env-file=.env scripts/import-catalogue.ts",
     "photos:audit": "tsx --env-file=.env scripts/food-photos.ts",
-    "setup": "prisma migrate deploy && prisma generate && tsx prisma/seed.ts"
+    "setup": "prisma migrate deploy && prisma generate && tsx --env-file=.env prisma/seed.ts"
   },
   "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx --env-file=.env prisma/seed.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

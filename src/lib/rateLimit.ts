@@ -1,9 +1,7 @@
 /**
- * Fixed-window counters: password guessing, sign-ups, assistant use and general API abuse.
- *
- * In-memory on purpose: the app is a single local Node process (SQLite),
- * so there is nothing to share between instances. A restart clears it.
- * For a multi-instance deployment, move this to the database or Redis.
+ * In-memory fixed-window counters for the middleware: a cheap first line that needs no database.
+ * Each server instance counts on its own, so sign-in, sign-up, the assistant and the heavy API routes
+ * also have limits shared through the database (sharedLimiter.ts).
  */
 
 export type LimiterOptions = {
@@ -77,49 +75,6 @@ export class FailureLimiter {
       this.entries.delete(key);
     }
   }
-}
-
-const FIFTEEN_MIN = 15 * 60 * 1000;
-
-// Survive Next.js dev hot reloads, like the Prisma client does.
-const g = globalThis as unknown as {
-  __loginLimiters?: { byEmail: FailureLimiter; byIp: FailureLimiter; direct: FailureLimiter };
-  __assistantLimiter?: FailureLimiter;
-  __signupLimiters?: { byIp: FailureLimiter; direct: FailureLimiter };
-};
-
-/**
- * Assistant requests per user: 30 per 10 minutes, to protect the Gemini quota.
- * Every request is "recorded" (not only failures), so this works as a plain fixed-window counter.
- */
-export const ASSISTANT_LIMIT = { max: 30, windowMin: 10 } as const;
-export const assistantLimiter =
-  g.__assistantLimiter ?? (g.__assistantLimiter = new FailureLimiter({ maxFailures: ASSISTANT_LIMIT.max, windowMs: ASSISTANT_LIMIT.windowMin * 60 * 1000 }));
-
-export const loginLimiters =
-  g.__loginLimiters ??
-  (g.__loginLimiters = {
-    /** One account: 5 wrong passwords per 15 minutes. */
-    byEmail: new FailureLimiter({ maxFailures: 5, windowMs: FIFTEEN_MIN }),
-    /** One client trying many accounts: 20 failures per 15 minutes. */
-    byIp: new FailureLimiter({ maxFailures: 20, windowMs: FIFTEEN_MIN }),
-    /** All visitors together, when their addresses can't be trusted (see clientIp.ts). */
-    direct: new FailureLimiter({ maxFailures: 100, windowMs: FIFTEEN_MIN }),
-  });
-
-const ONE_HOUR = 60 * 60 * 1000;
-
-/** New accounts (and "email already used" answers) per hour. */
-export const signupLimiters =
-  g.__signupLimiters ??
-  (g.__signupLimiters = {
-    byIp: new FailureLimiter({ maxFailures: 10, windowMs: ONE_HOUR }),
-    direct: new FailureLimiter({ maxFailures: 40, windowMs: ONE_HOUR }),
-  });
-
-/** The limiter that fits a key from clientKeyFrom(). */
-export function forClient<T extends { byIp: FailureLimiter; direct: FailureLimiter }>(limiters: T, clientKey: string): FailureLimiter {
-  return clientKey === "direct" ? limiters.direct : limiters.byIp;
 }
 
 const ONE_MIN = 60 * 1000;

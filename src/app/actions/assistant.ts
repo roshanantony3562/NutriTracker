@@ -18,8 +18,10 @@ import { rankedFoods } from "@/lib/catalogue/query";
 import { todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { sniffImage } from "@/lib/image";
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/limits";
+import { upsertMealLog } from "@/lib/mealLog";
 import { MEAL_LABEL, MEAL_TYPES } from "@/lib/nutrition/types";
-import { ASSISTANT_LIMIT, assistantLimiter } from "@/lib/rateLimit";
+import { ASSISTANT_LIMIT, assistantLimiter } from "@/lib/sharedLimiter";
 import type { ActionResult } from "./meals";
 
 const MAX_MESSAGE = 1000;
@@ -40,13 +42,12 @@ type Gate = { ok: true; user: Awaited<ReturnType<typeof requireUser>> } | { ok: 
 async function gate(): Promise<Gate> {
   const user = await requireUser();
   if (!user.aiConsent) return { ok: false, error: "Turn on AI consent in Privacy & data to use the assistant." };
-  const wait = assistantLimiter.retryAfterMs(user.id);
+  const wait = await assistantLimiter.take(user.id);
   if (wait > 0) {
     const sec = Math.ceil(wait / 1000);
     const when = sec < 90 ? `${sec} seconds` : `about ${Math.ceil(sec / 60)} minutes`;
     return { ok: false, error: `Vital's own assistant limit reached: ${ASSISTANT_LIMIT.max} requests per ${ASSISTANT_LIMIT.windowMin} minutes (this protects the Gemini quota). Try again in ${when}.` };
   }
-  assistantLimiter.recordFailure(user.id);
   return { ok: true, user };
 }
 
@@ -145,8 +146,6 @@ export async function aiFoodSearch(text: string): Promise<{ ok: true; items: AiF
 /* Food photo → estimate → log                                          */
 /* ------------------------------------------------------------------ */
 
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-
 /**
  * Chat "food photo": Gemini identifies the foods and estimates the visible serving's nutrients.
  * Only the photo is sent to Google. Nothing is saved until the user confirms with logPhotoEstimate.
@@ -154,7 +153,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export async function analyzeFoodImage(form: FormData): Promise<{ ok: true; analysis: PhotoAnalysis } | { ok: false; error: string }> {
   const file = form.get("photo");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a photo first." };
-  if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: "That photo is too large. Please use one under 5 MB." };
+  if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: `That photo is too large. Please use one under ${MAX_PHOTO_MB} MB.` };
   const bytes = Buffer.from(await file.arrayBuffer());
   const mime = sniffImage(bytes);
   if (!mime || mime === "image/gif" || mime === "image/avif") return { ok: false, error: "That file isn't a supported photo. Use a JPEG, PNG, WebP or HEIC image." };
@@ -192,7 +191,7 @@ export async function logPhotoEstimate(input: z.input<typeof photoLogSchema>): P
   const date = todayIso();
   const r1 = (v: number) => Math.round(v * scale * 10) / 10;
   try {
-    const log = await prisma.mealLog.upsert({ where: { userId_date_mealType: { userId: user.id, date, mealType } }, update: {}, create: { userId: user.id, date, mealType } });
+    const log = await upsertMealLog(user.id, date, mealType);
     await prisma.$transaction(
       foods.map((f, i) =>
         prisma.mealLogItem.create({

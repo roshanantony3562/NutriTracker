@@ -31,9 +31,9 @@ describe("searchTokens / tokensWhere", () => {
   it("requires every word to match somewhere (AND of ORs)", () => {
     const w = tokensWhere(["kerala", "fish"]) as { AND: { OR: unknown[] }[] };
     expect(w.AND).toHaveLength(2);
-    expect(w.AND[0].OR).toContainEqual({ name: { contains: "kerala" } });
-    expect(w.AND[0].OR).toContainEqual({ region: { contains: "kerala" } });
-    expect(w.AND[1].OR).toContainEqual({ localNames: { contains: "fish" } });
+    expect(w.AND[0].OR).toContainEqual({ name: { contains: "kerala", mode: "insensitive" } });
+    expect(w.AND[0].OR).toContainEqual({ region: { contains: "kerala", mode: "insensitive" } });
+    expect(w.AND[1].OR).toContainEqual({ localNames: { contains: "fish", mode: "insensitive" } });
   });
 });
 

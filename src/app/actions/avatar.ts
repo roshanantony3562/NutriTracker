@@ -5,8 +5,8 @@ import sharp from "sharp";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { sniffImage } from "@/lib/image";
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/limits";
 
-const MAX_BYTES = 5 * 1024 * 1024;
 const SIZE = 256;
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
@@ -20,7 +20,7 @@ export async function uploadAvatar(formData: FormData): Promise<Result> {
   const user = await requireUser();
   const file = formData.get("photo");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a photo first" };
-  if (file.size > MAX_BYTES) return { ok: false, error: "That photo is too large. Choose one under 5 MB" };
+  if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: `That photo is too large. Choose one under ${MAX_PHOTO_MB} MB` };
   const input = Buffer.from(await file.arrayBuffer());
   // Checked by content: the browser's type can be faked, and SVG (which sharp would render) is a document, not a photo.
   if (!sniffImage(input)) return { ok: false, error: "Choose an image file (JPG, PNG or WebP)" };

@@ -5,7 +5,8 @@
  *   npm run build && npm run start          (terminal 1)
  *   npm run test:security                   (terminal 2)
  *
- * It uses up rate limits on purpose, so run it last and restart the server afterwards.
+ * It uses up rate limits on purpose: run it last. It clears the shared counters itself; restart the server to clear
+ * the in-memory ones. Refuses to run against a database that isn't on this computer.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -14,6 +15,7 @@ import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
 import { todayIso } from "../src/lib/dates";
 import { signSession } from "../src/lib/session";
+import { assertLocalDatabase } from "./local-db";
 
 const BASE = process.env.SMOKE_BASE_URL ?? "http://localhost:3000";
 const DIST = process.env.NEXT_DIST_DIR || ".next";
@@ -91,7 +93,9 @@ async function makeUser(tag: string) {
 }
 
 async function main() {
+  assertLocalDatabase("this test (it creates and deletes users)");
   const date = todayIso();
+  await prisma.rateLimit.deleteMany(); // counters live in the database: start clean (this is never a remote one)
   const A = await makeUser("a");
   const B = await makeUser("b");
   const signupEmail = `sec-signup-${stamp}@test.local`;
@@ -307,6 +311,7 @@ async function main() {
     check("the limit is per user: B is unaffected", (await fetch(`${BASE}/api/parse`, { method: "POST", headers: { ...cookieOf(B.token), "Content-Type": "application/json" }, body: '{"text":"idli"}' })).status === 200);
   } finally {
     await prisma.user.deleteMany({ where: { email: { startsWith: "sec-", endsWith: `-${stamp}@test.local` } } });
+    await prisma.rateLimit.deleteMany();
   }
   console.log(`\n${passes} passed, ${failures} failed`);
   process.exitCode = failures ? 1 : 0;

@@ -1,5 +1,5 @@
-// NutriTrack AI — data model (SRS §10). Local SQLite database via Prisma.
-// SQLite has no enums/arrays: enum-like fields are validated Strings and
+// NutriTrack AI — data model (SRS §10). PostgreSQL (Supabase) via Prisma.
+// The database started on SQLite, which has no enums/arrays: enum-like fields are validated Strings and
 // lists are stored as JSON strings (parsed in src/lib/json.ts).
 // Nutrient columns are nullable on purpose: NULL means "unknown", never zero.
 
@@ -8,8 +8,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // the app: Supabase transaction pooler (port 6543)
+  directUrl = env("DIRECT_URL") // migrations: Supabase session pooler (port 5432)
 }
 
 model User {
@@ -439,4 +440,14 @@ model WorkoutExercise {
 
   @@unique([sessionId, position])
   @@index([exerciseId])
+}
+
+// Attempt counters shared by all server instances (src/lib/sharedLimiter.ts). Holds only hashed keys;
+// rows are disposable.
+model RateLimit {
+  id        String   @id // SHA-256 of "<limiter>:<key>"
+  count     Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
 }

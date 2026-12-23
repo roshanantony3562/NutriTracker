@@ -25,8 +25,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     prisma.mealLogItem.count(),
     prisma.foodReport.findMany({ where: { status: "open" }, include: { food: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" }, take: 50 }),
     prisma.food.findMany({
-      where: { createdById: null, ...(q ? { OR: [{ name: { contains: q } }, { localNames: { contains: q } }] } : {}) },
-      orderBy: { name: "asc" },
+      where: { createdById: null, ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { localNames: { contains: q, mode: "insensitive" } }] } : {}) },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
       take: 100,
       select: { id: true, name: true, kind: true, category: true, verified: true, source: true },
     }),

@@ -7,6 +7,7 @@ import { visibleFoodsWhere } from "@/lib/data";
 import { isIsoDate, isLoggableDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { isId } from "@/lib/ids";
+import { upsertMealLog } from "@/lib/mealLog";
 import { pickNutrients, scaleNutrients, servingToGrams } from "@/lib/nutrition/calc";
 import { MEAL_TYPES } from "@/lib/nutrition/types";
 
@@ -58,21 +59,6 @@ function isUniqueViolation(e: unknown, field: string): boolean {
   if (err?.code !== "P2002") return false;
   const t = err.meta?.target;
   return Array.isArray(t) ? t.includes(field) : typeof t === "string" ? t.includes(field) : false;
-}
-
-/** Find-or-create the user's meal log for a slot. Retries once if a parallel request created it first. */
-async function upsertMealLog(userId: string, date: string, mealType: string) {
-  const args = {
-    where: { userId_date_mealType: { userId, date, mealType } },
-    update: {},
-    create: { userId, date, mealType },
-  };
-  try {
-    return await prisma.mealLog.upsert(args);
-  } catch (e) {
-    if ((e as { code?: string }).code !== "P2002") throw e;
-    return prisma.mealLog.upsert(args);
-  }
 }
 
 export async function addLogItem(input: z.input<typeof addSchema>): Promise<ActionResult> {
@@ -150,14 +136,10 @@ export async function repeatMeal(input: z.input<typeof repeatSchema>): Promise<A
   const { fromDate, toDate, mealType } = parsed.data;
   const source = await prisma.mealLog.findUnique({
     where: { userId_date_mealType: { userId: user.id, date: fromDate, mealType } },
-    include: { items: true },
+    include: { items: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
   });
   if (!source || source.items.length === 0) return { ok: false, error: "Nothing to repeat" };
-  const target = await prisma.mealLog.upsert({
-    where: { userId_date_mealType: { userId: user.id, date: toDate, mealType } },
-    update: {},
-    create: { userId: user.id, date: toDate, mealType },
-  });
+  const target = await upsertMealLog(user.id, toDate, mealType);
   // Without this, repeating a meal from day to day could multiply rows without end.
   if ((await prisma.mealLogItem.count({ where: { mealLogId: target.id } })) + source.items.length > MAX_ITEMS_PER_MEAL) return { ok: false, error: MEAL_FULL };
   await prisma.mealLogItem.createMany({

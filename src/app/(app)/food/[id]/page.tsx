@@ -18,7 +18,7 @@ export default async function FoodPage({ params }: { params: Promise<{ id: strin
     include: {
       nutrients: true,
       servings: { orderBy: [{ isDefault: "desc" }, { grams: "asc" }] },
-      recipe: { include: { ingredients: { include: { food: { include: { nutrients: true } } } } } },
+      recipe: { include: { ingredients: { orderBy: { id: "asc" }, include: { food: { include: { nutrients: true } } } } } },
       product: true,
     },
   });
