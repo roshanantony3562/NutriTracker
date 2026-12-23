@@ -441,6 +441,16 @@ Full report, with every finding, test result and remaining risk: [`SECURITY_AUDI
 - **Not changed:** UI, database schema, food data, nutrition calculations, existing tests, Git history.
 - **For the user:** change the seeded admin password, revoke the old GitHub token, turn on GitHub secret scanning.
 
+### Session 12: SQLite to PostgreSQL on Supabase, Vercel preparation (23 Dec 2026)
+
+- Database moved to Supabase PostgreSQL (Tokyo). `scripts/migrate-sqlite-to-postgres.ts` copied all 67,350 records in 23 tables in one transaction and compared every value before saving. The SQLite file and its backups were not changed.
+- One PostgreSQL baseline in `prisma/migrations`; the old SQLite migrations are kept in `prisma/migrations-sqlite`. Row level security is on and Supabase's web API roles have no access. Sign-in is still the app's own bcrypt + JWT.
+- Search ignores case explicitly and lists sort as before: 91 of 91 compared app results were identical on SQLite and Supabase.
+- Sign-in, sign-up, assistant, parse and export limits are stored in the new `RateLimit` table, because Vercel runs several instances.
+- Photos: 4 MB maximum (Vercel refuses larger requests).
+- Seed, `db:migrate` and the HTTP tests refuse to run against a database that isn't on this computer.
+- Tests on local PostgreSQL: unit 146/146, smoke 55/55, security 92/92, actions 59/60 ("history lists the day" also failed before the migration).
+
 ## 6. Verification
 
 **Session 11 (security):** unit 146/146, security 92/92, smoke 55/55, actions 59/60 ("history lists the day" fails the same way on the original commit, probably on rest days), tsc, ESLint and build pass, and headless Edge shows no CSP errors in production or dev.
@@ -569,7 +579,7 @@ git add -A; git commit -m "..."; git push   # publish to GitHub (main)
 
 Assistant: put `GEMINI_API_KEY=...` in `.env` (key from https://aistudio.google.com/apikey), then turn on AI consent in Settings → Privacy & data or on `/assistant`. Optional `GEMINI_MODEL=<name>` to change the model.
 
-Schema changes: back up `prisma/dev.db`, write the migration SQL by hand in `prisma/migrations/<timestamp>_<name>/`, stop `npm run dev`, then `npx prisma migrate deploy` and `npx prisma generate`. Never `prisma migrate dev` or `migrate reset` (they can wipe data).
+Schema changes: back up the database, write the migration SQL by hand in `prisma/migrations/<timestamp>_<name>/`, test it on a local PostgreSQL, then run `npm run db:deploy` with `DATABASE_URL` and `DIRECT_URL` set to the target. Never run `prisma migrate dev` or `migrate reset` on production (they can wipe data).
 
 Registered accounts (16 Dec 2026): the two seeded ones below plus two personal Gmail accounts (addresses omitted from the public repository).
 
