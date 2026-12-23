@@ -1,9 +1,9 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 23 December 2026 (session 11, security audit)
+**Last updated:** 23 December 2026 (session 12, live on Vercel with Supabase)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
-**Current state:** a working Next.js 15 + local SQLite prototype with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Latest checks (end of session 10):
+**Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Latest checks (end of session 10):
 - TypeScript and ESLint: clean
 - 121 tests (vitest, 9 files; `src/lib/workout/workout.test.ts` has 27; the 31 Smart Swap tests were removed with the engine): all pass
 - Production build: passes (`/workout` first load 150 kB; three.js is loaded on demand)
@@ -18,7 +18,8 @@
 | Area | Current state |
 |---|---|
 | Framework | Next.js 15.5 (App Router), React 19, TypeScript, Tailwind v4 |
-| Data | SQLite + Prisma 6 (local only, no Supabase or cloud services) |
+| Data | PostgreSQL on Supabase (Tokyo) + Prisma 6; started on local SQLite, moved in session 12 |
+| Hosting | Vercel, Tokyo region: https://vital-health-fitness.vercel.app |
 | Auth | Custom: bcrypt hashes, HS256 JWT in the HTTP-only `nt_session` cookie (`jose`) carrying a session version (a password change signs out other devices), middleware route guard, login rate limiting. Plain email + password (Gmail verification was tried and removed in session 7) |
 | Engine | Deterministic, unit-tested: nutrition gap analysis (dashboard and analytics), and since session 10 a **workout recommendation engine** (`src/lib/workout/engine.ts`). The meal-suggestion (Smart Swap) engine was removed in session 10 |
 | UI | "Spice market" design (`DESIGN.md`): Plus Jakarta Sans, #F8F7F4 ground, #D9472B accent, aubergine sidebar / bottom bar, food photos, a distinct card composition per purpose (meal cards, calorie ring, macro rings, filling water glass, …) |
@@ -26,7 +27,7 @@
 | Catalogue | 12,794 foods in the DB: 57 seeded + 84 curated Indian foods (estimates) + 12,651 imported USDA foods (SR Legacy = verified source, FNDDS = estimate); 22 browse groups |
 | AI assistant | Optional, `/assistant` (session 8): Google Gemini via `@google/genai` on the server, default model `gemini-3.5-flash-lite`. Off without `GEMINI_API_KEY`; per user, only after AI consent. The Gap → Swap engine stays local and deterministic. Session 9: food photo recognition in the chat, "Ask AI" in the Log search, floating assistant button on every app page |
 | Food photos | Session 9: a food shows a photo only when Gemini verified it is exactly that food (`public/food/items/`, ~76 so far); every other food shows its icon tile. Category photos are no longer used as food photos |
-| Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in SQLite. Exercise demos are 3D athletes (woman or man, three.js) with a 2D fallback |
+| Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in the database. Exercise demos are 3D athletes (woman or man, three.js) with a 2D fallback |
 | Branding | Session 10: **Vital · Health & Fitness**, ribbon logo (`public/brand/vital-mark.png`), PNG icons, favicon and manifest. Internal ids (package name, `nt_session` cookie, `@nutritrack.local` demo logins, repo name) unchanged |
 | Source control | Git repo on GitHub (session 8). Sessions 9–10 pushed on 22 Dec 2026 (commit `d200a2e`). Secrets, the database, backups and screenshots are git-ignored |
 
@@ -35,7 +36,7 @@
 | Decision | Choice |
 |---|---|
 | App framework | **Next.js** (mobile-first web app / PWA) instead of the SRS's Flutter/Kotlin |
-| Backend | **Local project, no Supabase**: SQLite + Prisma, custom auth |
+| Backend | At first a **local project, no Supabase**: SQLite + Prisma, custom auth. Since session 12: Supabase PostgreSQL (database only) and Vercel, same custom auth |
 | Node.js | Installed via `winget install OpenJS.NodeJS.LTS`: **v26.15.0**, npm 11.21.3 |
 | Visual direction | **Purple/lavender reference design** (session 4). It replaces the session 3 "meals-hotel board" look. |
 | Catalogue expansion | **USDA FoodData Central bulk import + curated Indian dishes** (session 6). No paid APIs or keys. |
@@ -441,7 +442,7 @@ Full report, with every finding, test result and remaining risk: [`SECURITY_AUDI
 - **Not changed:** UI, database schema, food data, nutrition calculations, existing tests, Git history.
 - **For the user:** change the seeded admin password, revoke the old GitHub token, turn on GitHub secret scanning.
 
-### Session 12: SQLite to PostgreSQL on Supabase, Vercel preparation (23 Dec 2026)
+### Session 12: SQLite to PostgreSQL on Supabase, live on Vercel (23 Dec 2026)
 
 - Database moved to Supabase PostgreSQL (Tokyo). `scripts/migrate-sqlite-to-postgres.ts` copied all 67,350 records in 23 tables in one transaction and compared every value before saving. The SQLite file and its backups were not changed.
 - One PostgreSQL baseline in `prisma/migrations`; the old SQLite migrations are kept in `prisma/migrations-sqlite`. Row level security is on and Supabase's web API roles have no access. Sign-in is still the app's own bcrypt + JWT.
@@ -450,8 +451,26 @@ Full report, with every finding, test result and remaining risk: [`SECURITY_AUDI
 - Photos: 4 MB maximum (Vercel refuses larger requests).
 - Seed, `db:migrate` and the HTTP tests refuse to run against a database that isn't on this computer.
 - Tests on local PostgreSQL: unit 146/146, smoke 55/55, security 92/92, actions 59/60 ("history lists the day" also failed before the migration).
+- **Pushed** to `main` after the user's review and approval (`1f4cc11`, `9b5fb6f`), checked for secrets first.
+- **Deployed** to Vercel (project `vital-health-fitness`). Settings are production-only variables, with a new sign-in secret. The project isn't connected to GitHub, so a push doesn't update the live site.
+- **Live test** with two temporary accounts, deleted afterwards: all checks passed (results in section 6).
+- The user's local folder stays on the SQLite version (`c5d44b5`), so local and live data are separate.
 
 ## 6. Verification
+
+**Session 12 (live site):**
+
+| Check | Result |
+|---|---|
+| Data copy | ✅ 67,350 records in 23 tables, every value identical; 29 foreign keys, 0 orphaned rows |
+| Sign-up, sign-in, sign-out, account deletion | ✅ old sessions stop working |
+| Food, water, profile photo, workout plan | ✅ saved and read back |
+| Two users against each other's data | ✅ food and water can't be changed in either direction; photo, export and workout stay private |
+| Limits | ✅ 5 of 8 parallel wrong passwords tried, then locked; a faked address doesn't help |
+| Gemini assistant | ✅ real reply |
+| Headless Edge | ✅ 20 pages without errors |
+| Data afterwards | ✅ unchanged, except `updatedAt` on the 41 exercises, which the app rewrites when a server starts |
+| Not done | ⚠️ signing in with the existing real accounts (passwords not known to the tester); live site on a real phone |
 
 **Session 11 (security):** unit 146/146, security 92/92, smoke 55/55, actions 59/60 ("history lists the day" fails the same way on the original commit, probably on rest days), tsc, ESLint and build pass, and headless Edge shows no CSP errors in production or dev.
 
@@ -542,10 +561,13 @@ Full report, with every finding, test result and remaining risk: [`SECURITY_AUDI
 - `prisma/seed.ts` still writes `budgetPerMealInr`/`costInr` values; they are unused.
 - Reminders only fire while the app tab is open. There is no offline data cache.
 - Photo-assisted logging (session 9) is AI estimation, not measurement: values can be well off (oil, ghee, coconut, portion size). Photo entries have no catalogue link, so their portion can't be edited, only deleted; iron and calcium are not estimated (unknown).
-- Assistant: needs internet, a `GEMINI_API_KEY` and the user's AI consent. The conversation is kept only in the browser tab (closing it clears the chat; there is no saved history). Its rate limit is in memory like the login limiter. Google retires models over time: when replies start failing with "model isn't available", set `GEMINI_MODEL` in `.env`. AI answers can be wrong; the app says so on the page.
+- Assistant: needs internet, a `GEMINI_API_KEY` and the user's AI consent. The conversation is kept only in the browser tab (closing it clears the chat; there is no saved history). Its rate limit is stored in the database. Google retires models over time: when replies start failing with "model isn't available", set `GEMINI_MODEL` in `.env`. AI answers can be wrong; the app says so on the page.
 - The GitHub token used for the first push was pasted into a chat. Revoke it at https://github.com/settings/tokens and use a new one; Git will ask for it once on the next push.
-- Login rate limiting is in memory: it resets on restart and covers one process only.
-- SQLite runs on one machine only. For deployment, switch the Prisma provider to PostgreSQL and move the limiter to the database or Redis.
+- The general per-user request limits in the middleware are in memory, so each server instance counts on its own. Sign-in, sign-up, assistant, parse and export limits are shared through the database.
+- Live site: anyone can sign up, and all users share one Gemini quota.
+- Backups of the live database are not set up yet; check what the Supabase plan includes.
+- The database connection is encrypted, but the server's certificate isn't verified yet.
+- A profile photo refused for being over 4 MB can't be picked again until another file is chosen.
 - Food photos (session 9): only foods with a Gemini-verified photo show one; the other ~12,650 foods show the icon placeholder. Gemini Flash-Lite alone accepted wrong photos, so the audit step and the human review file exist; still look at new acceptances before a demo. To add or redo foods: `npm run photos:audit` (add a wrong photo's title to `scripts/food-photos.review.json` to reject it). `public/food/CREDITS.md` does not yet list the per-food photos (they are credited in `public/food/items/provenance.json`). The audit run was still going at the end of session 9.
 - No "Robusta banana" food exists in the catalogue (only Nendran and USDA "Bananas, raw").
 - Using the app on a phone: the PC must stay on; Windows marks the current Wi-Fi as Public (may block the phone); in production mode (`npm start`) the `secure` session cookie breaks login over plain http on the LAN until a setting is added.
@@ -556,7 +578,7 @@ Full report, with every finding, test result and remaining risk: [`SECURITY_AUDI
   - Calories are estimates (MET × body weight × time; 70 kg assumed when no weight is known).
   - The demos are stylised 3D figures built from simple shapes (not a sculpted, rigged model or video); each exercise moves in one plane, taken from its 2D animation. Older or low-end phones without WebGL get the 2D figure.
   - Progress is saved per set and per exercise; a rest timer or countdown that is running when the page closes is not saved (the exercise resumes from its last saved set).
-  - The plan lock is in memory (one process), like the login limiter.
+  - The plan lock is in memory (one process); between server instances, one-workout-per-day uniqueness and a retry prevent duplicate plans.
   - There are no custom exercises or hand-editing of plans yet.
   - The old `MealSuggestion` / `UserFeedback` tables are kept unused; drop them in a later migration only if the user agrees.
 - Smart Swap and the `/radar` page were removed in session 10. SRS FR items about meal suggestions are now a documented deviation (the Assistant can still give food ideas when AI is on).
@@ -567,6 +589,10 @@ Full report, with every finding, test result and remaining risk: [`SECURITY_AUDI
 - Git on Windows shows "LF will be replaced by CRLF" warnings; they are harmless (files are stored with LF).
 
 ## 8. How to resume
+
+The current code needs PostgreSQL: set `DATABASE_URL` and `DIRECT_URL` in `.env` to a **local** database (see `.env.example`). The user's own folder still has the SQLite version; don't pull there before a local PostgreSQL is ready.
+
+To update the live site, deploy from a clean copy of `main` linked to the Vercel project: `npx vercel deploy --prod`.
 
 ```bash
 cd "D:\project folder sem6\nutritrack"
@@ -586,6 +612,8 @@ Registered accounts (16 Dec 2026): the two seeded ones below plus two personal G
 Logins:
 - Demo user: `demo@nutritrack.local` / `demo1234`
 - Admin: `admin@nutritrack.local` / `admin1234`
+
+These are the passwords a fresh local seed creates. They don't work on the live site: published logins are refused there, and the real admin password was changed.
 
 To verify a production build while `npm run dev` is running (PowerShell):
 
