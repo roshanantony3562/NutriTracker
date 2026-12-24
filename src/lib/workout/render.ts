@@ -2,10 +2,10 @@
   Turns a skeleton into SVG drawing primitives (pure). The React component and the
   preview script both draw from this, so what the tests and previews check is what users see.
 
-  The figure is a filled athlete in the style of the user's reference art ("female charecter.png" /
-  "male charecter.png"): a navy silhouette in an orange tank top and shorts, neon waistband,
-  wristband and shoe soles; a ponytail with a neon tie (female) or short hair (male).
-  Working muscles get a soft neon glow so they stay visible without clashing with the clothes.
+  The figure is a filled athlete dressed like the 3D one, after the user's reference videos: a coral
+  top, charcoal leggings and white and teal trainers with a brown ponytail (female), or a white
+  T-shirt, khaki shorts and pale canvas shoes with short dark hair (male).
+  Working muscles get a soft warm glow so they stay visible without clashing with the clothes.
 */
 import { type Animation, type Skeleton, type Vec, VIEW } from "./figure";
 
@@ -23,17 +23,9 @@ export type Prim =
   | { k: "ellipse"; at: Vec; rx: number; ry: number; fill: string };
 
 export const FIGURE_COLORS = {
-  skin: "#222a3d",
-  skinFar: "#141a28",
-  hair: "#0e131f",
-  ear: "#2a3348",
-  top: "#ff6a13",
-  topFar: "#d4540b",
-  neon: "#c6f31a",
-  neonFar: "#97ba12",
-  shoe: "#1b2233",
-  shoeFar: "#10151f",
-  glow: "#eefbbf",
+  /** Edge light on the working muscles (3D) and the halo behind them (2D). */
+  work: "#ff4a1c",
+  glow: "#ffcbb3",
   ground: "#d8d4cf",
   prop: "#f1efec",
   propLine: "#c9c3bd",
@@ -43,13 +35,70 @@ export const FIGURE_COLORS = {
   weightEnd: "#262d3d",
 } as const;
 
+export interface Look {
+  skin: string;
+  skinFar: string;
+  hair: string;
+  brow: string;
+  lip: string;
+  iris: string;
+  top: string;
+  topFar: string;
+  bottom: string;
+  bottomFar: string;
+  /** Side panels, waistband and cuffs. */
+  trim: string;
+  shoe: string;
+  shoeFar: string;
+  sole: string;
+  /** Heel and toe of the trainers. */
+  accent: string;
+}
+
+export const LOOKS: Record<Character, Look> = {
+  female: {
+    skin: "#cd9c82",
+    skinFar: "#b88468",
+    hair: "#2e1d15",
+    brow: "#33211a",
+    lip: "#b75f59",
+    iris: "#4a2f20",
+    top: "#f27a62",
+    topFar: "#cc5e49",
+    bottom: "#4a4e58",
+    bottomFar: "#383b44",
+    trim: "#2d3038",
+    shoe: "#e4e6e5",
+    shoeFar: "#d3d7d6",
+    sole: "#fafafa",
+    accent: "#12705f",
+  },
+  male: {
+    skin: "#b9866c",
+    skinFar: "#a87357",
+    hair: "#14100e",
+    brow: "#1f1916",
+    lip: "#a5675a",
+    iris: "#4b3a2a",
+    top: "#dcdad5",
+    topFar: "#d3d0ca",
+    bottom: "#9d865c",
+    bottomFar: "#816d49",
+    trim: "#8a7550",
+    shoe: "#cfcfc3",
+    shoeFar: "#b4b4a8",
+    sole: "#f1f0ea",
+    accent: "#bdbdb0",
+  },
+};
+
 /* Body proportions per character (world units; the skeleton itself is shared). */
 export const BUILD = {
   female: {
     leg: [6.6, 4.3, 2.6],
     arm: [3.6, 2.8, 2.0],
     neck: 2.8,
-    shortsLen: 0.36,
+    shortsLen: 1,
     // Side-view torso half-widths along the spine (t: 0 = hip, 1 = neck), front and back of the body.
     front: [[0, 7.2], [0.3, 5.8], [0.58, 6.4], [0.72, 8.2], [0.86, 6.6], [1, 3.8]] as [number, number][],
     back: [[0, 8.4], [0.3, 6.0], [0.7, 6.4], [0.9, 6.2], [1, 4.0]] as [number, number][],
@@ -60,7 +109,7 @@ export const BUILD = {
     leg: [6.8, 4.7, 2.9],
     arm: [4.5, 3.3, 2.3],
     neck: 3.5,
-    shortsLen: 0.52,
+    shortsLen: 0.76,
     front: [[0, 6.6], [0.35, 6.9], [0.72, 8.6], [0.9, 8.0], [1, 4.4]] as [number, number][],
     back: [[0, 6.8], [0.35, 6.4], [0.75, 8.6], [0.92, 8.6], [1, 4.6]] as [number, number][],
     frontWidths: { shoulder: 12.4, waist: 8.4, hip: 8.8 },
@@ -100,7 +149,8 @@ export function toView(p: Vec, cx: number): Vec {
 export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [number, number], character: Character = "female"): Prim[] {
   const v = (p: Vec) => toView(p, cx);
   const B = BUILD[character];
-  const C = FIGURE_COLORS;
+  const C = { ...FIGURE_COLORS, ...LOOKS[character] };
+  const fe = character === "female";
   const hl = new Set(anim.highlight ?? []);
   const front = anim.view === "front";
   const out: Prim[] = [];
@@ -151,11 +201,20 @@ export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [n
     const far = tone === "far";
     if (hl.has("legs")) limb(pts, B.leg, C.glow, 1.3);
     limb(pts, B.leg, far ? C.skinFar : C.skin);
-    // Shorts over the upper thigh.
+    if (fe) {
+      // Leggings down to the ankle.
+      const cuff = lerp(pts[1], pts[2], 0.84);
+      const c = far ? C.bottomFar : C.bottom;
+      capsule(pts[0], pts[1], B.leg[0] + 0.3, B.leg[1] + 0.2, c);
+      capsule(pts[1], cuff, B.leg[1] + 0.2, B.leg[2] + 0.3, c);
+      shoe(near ? sk.ankleN : sk.ankleF, near ? sk.toeN : sk.toeF, far);
+      return;
+    }
+    // Shorts to just above the knee.
     const end = lerp(pts[0], pts[1], B.shortsLen);
     const rEnd = B.leg[0] + (B.leg[1] - B.leg[0]) * B.shortsLen;
     const loose = front ? 0.4 : 1;
-    capsule(pts[0], end, B.leg[0] + loose, rEnd + loose * 0.8, far ? C.topFar : C.top);
+    capsule(pts[0], end, B.leg[0] + loose, rEnd + loose * 0.8, far ? C.bottomFar : C.bottom);
     shoe(near ? sk.ankleN : sk.ankleF, near ? sk.toeN : sk.toeF, far);
   };
 
@@ -167,11 +226,12 @@ export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [n
     const tip = add(toe, f, 0.6);
     capsule(heel, tip, 2.6, 2.0, far ? C.shoeFar : C.shoe);
     dot(ankle, 2.6, far ? C.shoeFar : C.shoe);
-    // Neon sole and laces.
-    seg(add(heel, down, 2.1), add(tip, down, 1.6), 1.7, far ? C.neonFar : C.neon);
+    // Heel patch, sole and laces.
+    dot(add(heel, down, -0.3), 1.9, C.accent);
+    seg(add(heel, down, 2.1), add(tip, down, 1.6), 1.7, C.sole);
     for (const t of [0.5, 0.72]) {
       const p = add(lerp(heel, tip, t), down, -1.9);
-      seg(add(p, f, -0.9), add(p, f, 0.5), 0.8, far ? C.neonFar : C.neon);
+      seg(add(p, f, -0.9), add(p, f, 0.5), 0.8, C.sole);
     }
   };
 
@@ -183,12 +243,8 @@ export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [n
     // Hand: a slightly wider rounded end past the wrist.
     const fore = norm(sub(pts[2], pts[1]));
     capsule(pts[2], add(pts[2], fore, 3), B.arm[2] + 0.5, B.arm[2] + 0.2, far ? C.skinFar : C.skin);
-    // Wristband on the near arm (as in the reference art).
-    if (!far) {
-      const a = lerp(pts[1], pts[2], 0.74);
-      const b = lerp(pts[1], pts[2], 0.84);
-      capsule(a, b, B.arm[2] + 0.45, B.arm[2] + 0.4, C.neon);
-    }
+    // T-shirt sleeve.
+    if (!fe) capsule(pts[0], lerp(pts[0], pts[1], 0.5), B.arm[0] + 0.6, B.arm[0] + 0.5, far ? C.topFar : C.top);
   };
 
   const dumbbell = (w: Vec) => {
@@ -208,12 +264,12 @@ export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [n
     const h = add(sk.neck, up, HEAD_R + 2.4);
     if (sideView) {
       if (character === "female") {
-        // Ponytail behind the head, with a neon tie.
+        // Ponytail behind the head, with its tie.
         const p0 = add(add(h, fwd, -HEAD_R * 0.86), up, HEAD_R * 0.45);
         const p1 = add(add(p0, fwd, -4.2), up, -3.4);
         const p2 = add(add(p1, fwd, -0.6), up, -6.2);
         limb([p0, p1, p2], [2.9, 2.3, 0.7], C.hair);
-        capsule(add(add(p0, fwd, -0.4), up, 1.6), add(add(p0, fwd, -1.0), up, -1.7), 1.15, 1.15, C.neon);
+        capsule(add(add(p0, fwd, -0.4), up, 1.6), add(add(p0, fwd, -1.0), up, -1.7), 1.15, 1.15, C.trim);
       }
       capsule(add(sk.neck, up, -2), add(add(h, up, -3), fwd, 0.6), B.neck + 0.4, B.neck, C.skin);
       dot(add(add(h, fwd, -0.7), up, 0.9), HEAD_R + 0.2, C.hair); // hair: shows as the top/back crescent
@@ -239,8 +295,8 @@ export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [n
       dot(add(h, up, 1.0), HEAD_R + 0.3, C.hair);
       dot(add(h, up, -0.7), HEAD_R - 0.5, C.skin);
       dot(add(h, up, -3.4), 3.8, C.skin);
-      dot(add(h, side, -(HEAD_R - 0.4)), 1.4, C.ear);
-      dot(add(h, side, HEAD_R - 0.4), 1.4, C.ear);
+      dot(add(h, side, -(HEAD_R - 0.4)), 1.4, C.skinFar);
+      dot(add(h, side, HEAD_R - 0.4), 1.4, C.skinFar);
       if (character === "male") capsule(add(add(h, side, -HEAD_R + 1), up, HEAD_R - 1.5), add(add(h, side, HEAD_R - 1), up, HEAD_R - 1.5), 1.6, 1.6, C.hair);
       else capsule(add(add(h, side, -HEAD_R + 1.2), up, HEAD_R - 1.6), add(add(h, side, HEAD_R - 2.6), up, HEAD_R - 2.8), 1.5, 0.8, C.hair);
     }
@@ -279,7 +335,7 @@ export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [n
     fill(band(-0.02, 1, 1), C.skin);
     fill(band(-0.02, 0.86, 0.93), C.top); // tank top (lower neckline at the front)
     // Waistband between top and shorts.
-    seg(add(bez(0.15), bezNormal(0.15), table(B.front, 0.15) + 0.3), add(bez(0.15), bezNormal(0.15), -(table(B.back, 0.15) + 0.3)), 1.9, C.neon);
+    seg(add(bez(0.15), bezNormal(0.15), table(B.front, 0.15) + 0.3), add(bez(0.15), bezNormal(0.15), -(table(B.back, 0.15) + 0.3)), 1.9, C.trim);
   };
 
   /* ---------- torso (front view: shoulders → waist → hips) ---------- */
@@ -314,8 +370,8 @@ export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [n
       C.top,
     );
     // Shorts (hip block) and waistband.
-    fill([add(at(0.13), side, -(W.hip - 0.2)), add(at(0.13), side, W.hip - 0.2), add(add(sk.hip, side, W.hip + 0.4), tUp, -3), add(add(sk.hip, side, -(W.hip + 0.4)), tUp, -3)], C.top);
-    seg(add(at(0.13), side, -(W.hip - 0.4)), add(at(0.13), side, W.hip - 0.4), 1.9, C.neon);
+    fill([add(at(0.13), side, -(W.hip - 0.2)), add(at(0.13), side, W.hip - 0.2), add(add(sk.hip, side, W.hip + 0.4), tUp, -3), add(add(sk.hip, side, -(W.hip + 0.4)), tUp, -3)], C.bottom);
+    seg(add(at(0.13), side, -(W.hip - 0.4)), add(at(0.13), side, W.hip - 0.4), 1.9, C.trim);
   };
 
   /* ---------- draw, far to near ---------- */

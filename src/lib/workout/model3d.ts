@@ -1,25 +1,53 @@
 /*
-  The 3D demo athlete (browser only; loaded on demand, never on the server).
+  The 3D demo athlete and its small studio (browser only; loaded on demand, never on the server).
 
-  A shaded, lit figure in the style of the user's character art (navy body, orange tank top and
-  shorts, neon waistband / wristband / soles; ponytail or short hair), driven every frame by the
-  same keyframed skeleton as the 2D figure (lifted into 3D by lift3d.ts). Includes the props,
-  a floor with a soft shadow, an orbit camera and a shared off-screen renderer for thumbnails.
+  body3d.ts models the athlete once as a single skinned mesh; rig.ts poses its bones from the
+  exercise's keyframes; this file adds light, soft shadows, props and an orbit camera, and an
+  off-screen renderer for thumbnails.
 */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { paintAthlete } from "./athleteShader";
+import { athleteGeometry, prepareAthlete as modelAthlete } from "./body3d";
 import { type Animation, buildSkeleton, cycleLength, extentX, type Pose, poseAt } from "./figure";
-import { chestForwardAt, type Joints3D, lift, SCALE, spineAt, spineDirAt, type V3 } from "./lift3d";
-import { BUILD, type Character, FIGURE_COLORS, HEAD_R } from "./render";
+import { ATHLETE_MODELS } from "./models";
+import type { Character } from "./render";
+import { BONES, restRig, type RigPose, SCALE, solveRig } from "./rig";
+
+/** Rigged models that loaded; any character without one uses the built-in athlete. */
+const models = new Map<Character, (c: Character) => Performer>();
+const loading = new Map<Character, Promise<void>>();
+
+/** Gets an athlete ready to be shown: the rigged model from models.ts if there is one, else the built-in body. */
+export function prepareAthlete(c: Character): Promise<void> {
+  let p = loading.get(c);
+  if (!p) {
+    const url = ATHLETE_MODELS[c];
+    const builtIn = () => modelAthlete(c).then(() => undefined);
+    p = url
+      ? import("./gltfAthlete")
+          .then((g) => g.loadGltf(url))
+          .then((m) => void models.set(c, m))
+          .catch((e) => {
+            console.warn(`Could not use ${url}; showing the built-in athlete instead.`, e);
+            return builtIn();
+          })
+      : builtIn();
+    loading.set(c, p);
+  }
+  return p;
+}
 
 const S = SCALE;
-const UP = new THREE.Vector3(0, 1, 0);
-const vec = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
+const TAU = Math.PI * 2;
 
 export function webglAvailable(): boolean {
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    const gl = c.getContext("webgl2");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
   } catch {
     return false;
   }
@@ -27,294 +55,146 @@ export function webglAvailable(): boolean {
 
 /* ---------- materials ---------- */
 function makeMaterials() {
-  const std = (color: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.04, ...extra });
+  const std = (color: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0, ...extra });
+  // One material for the whole athlete: colour, roughness and muscle zone come from the vertices.
+  const athlete = std("#ffffff", { vertexColors: true });
+  const { work, wear } = paintAthlete(athlete);
   return {
-    skin: std(FIGURE_COLORS.skin, { roughness: 0.55 }),
-    glow: new THREE.MeshBasicMaterial({ color: FIGURE_COLORS.neon, transparent: true, opacity: 0.38, side: THREE.BackSide, depthWrite: false }),
-    top: std(FIGURE_COLORS.top, { roughness: 0.7 }),
-    topHi: std(FIGURE_COLORS.top, { roughness: 0.7, emissive: new THREE.Color("#ffb347"), emissiveIntensity: 0.18 }),
-    neon: std(FIGURE_COLORS.neon, { roughness: 0.45, emissive: new THREE.Color(FIGURE_COLORS.neon), emissiveIntensity: 0.25 }),
-    hair: std(FIGURE_COLORS.hair, { roughness: 0.8 }),
-    shoe: std(FIGURE_COLORS.shoe, { roughness: 0.5 }),
-    weight: std("#4a5266", { roughness: 0.35, metalness: 0.5 }),
-    weightEnd: std("#2a3142", { roughness: 0.4, metalness: 0.45 }),
-    prop: std("#efe9e3", { roughness: 0.9 }),
-    mat: std("#d9ef9c", { roughness: 0.95 }),
-    floor: std("#f3efea", { roughness: 1 }),
+    work,
+    wear,
+    all: {
+      athlete,
+      weight: std("#8d97ab", { roughness: 0.28, metalness: 0.75 }),
+      weightEnd: std("#2a3142", { roughness: 0.5, metalness: 0.1 }),
+      prop: std("#e9e2da", { roughness: 0.85 }),
+      wall: std("#e3e0dc", { roughness: 0.9, transparent: true }),
+      mat: std("#7f9a94", { roughness: 0.95 }),
+      floor: std("#c3c7c9", { roughness: 1, vertexColors: true, transparent: true, envMapIntensity: 0.6 }),
+    },
   };
 }
 type Mats = ReturnType<typeof makeMaterials>;
 
-/* ---------- reusable shapes ---------- */
-
-/** A tapered limb segment from a to b (radii ra → rb), with a sphere at the far end. */
-class Seg {
-  readonly mesh: THREE.Mesh;
-  readonly cap: THREE.Mesh;
-  /** Optional neon outline (the working muscles): a slightly larger back-face shell. */
-  private halo: THREE.Mesh | null = null;
-  private haloCap: THREE.Mesh | null = null;
-  constructor(group: THREE.Group, ra: number, rb: number, mat: THREE.Material, capEnd = true, glow?: THREE.Material) {
-    this.mesh = new THREE.Mesh(new THREE.CylinderGeometry(rb, ra, 1, 20, 1, true), mat);
-    this.cap = new THREE.Mesh(new THREE.SphereGeometry(rb, 18, 12), mat);
-    this.cap.visible = capEnd;
-    for (const m of [this.mesh, this.cap]) {
-      m.castShadow = true;
-      group.add(m);
-    }
-    if (glow) {
-      const g = 1.5 * S;
-      this.halo = new THREE.Mesh(new THREE.CylinderGeometry(rb + g, ra + g, 1, 20, 1, true), glow);
-      this.haloCap = new THREE.Mesh(new THREE.SphereGeometry(rb + g, 18, 12), glow);
-      this.halo.renderOrder = this.haloCap.renderOrder = -1;
-      this.halo.visible = this.haloCap.visible = false;
-      group.add(this.halo, this.haloCap);
-    }
-  }
-  set glow(on: boolean) {
-    if (this.halo && this.haloCap) this.halo.visible = this.haloCap.visible = on && this.mesh.visible;
-  }
-  place(a: THREE.Vector3, b: THREE.Vector3) {
-    const d = b.clone().sub(a);
-    const len = d.length();
-    this.mesh.visible = len > 1e-4;
-    if (!this.mesh.visible) return;
-    this.mesh.position.copy(a).addScaledVector(d, 0.5);
-    this.mesh.quaternion.setFromUnitVectors(UP, d.divideScalar(len));
-    this.mesh.scale.set(1, len, 1);
-    this.cap.position.copy(b);
-    if (this.halo && this.haloCap) {
-      this.halo.position.copy(this.mesh.position);
-      this.halo.quaternion.copy(this.mesh.quaternion);
-      this.halo.scale.copy(this.mesh.scale);
-      this.haloCap.position.copy(b);
-    }
-  }
-  set material(m: THREE.Material) {
-    this.mesh.material = m;
-    this.cap.material = m;
-  }
-}
-
-/** Orient an object so local x = forward, y = up, z = across. */
-function orient(obj: THREE.Object3D, at: THREE.Vector3, up: THREE.Vector3, fwd: THREE.Vector3) {
-  const y = up.clone().normalize();
-  const x = fwd.clone().addScaledVector(y, -fwd.dot(y));
-  if (x.lengthSq() < 1e-6) x.set(1, 0, 0);
-  x.normalize();
-  const z = new THREE.Vector3().crossVectors(x, y).normalize();
-  obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-  obj.position.copy(at);
-}
-
-function ellipsoid(group: THREE.Group, mat: THREE.Material) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), mat);
-  m.castShadow = true;
-  group.add(m);
-  return m;
+/** A view of shared geometry data that this canvas can free without touching the others. */
+function borrow(src: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(src.attributes)) g.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized));
+  if (src.index) g.setIndex(new THREE.BufferAttribute(src.index.array, 1));
+  return g;
 }
 
 /* ---------- the athlete ---------- */
-class Athlete {
+/** Whoever performs the exercise: the built-in athlete or a rigged model. Both follow the same bones. */
+interface Performer {
+  readonly character: Character;
+  readonly group: THREE.Group;
+  /** Moves the body, and returns where its hands really are. `breath` runs from -1 (out) to 1 (in). */
+  pose(rig: RigPose, breath: number): RigPose;
+  grip(closed: boolean): void;
+  dispose(): void;
+}
+
+/** The dumbbells, held in whichever hands the performer has. */
+class Dumbbells {
   readonly group = new THREE.Group();
-  private readonly B: (typeof BUILD)[Character];
-  private readonly legs: { thigh: Seg; shin: Seg; shorts: Seg; hipBall: THREE.Mesh; shoe: Seg; sole: Seg; heel: THREE.Mesh }[] = [];
-  private readonly arms: { upper: Seg; fore: Seg; hand: Seg; band: Seg | null; delt: THREE.Mesh }[] = [];
-  private readonly pelvis: THREE.Mesh;
-  private readonly belly: THREE.Mesh;
-  private readonly chest: THREE.Mesh;
-  private readonly band: THREE.Mesh;
-  private readonly bust: THREE.Mesh[] = [];
-  private readonly yoke: Seg;
-  private readonly neck: Seg;
-  private readonly head = new THREE.Group();
   private readonly bells: THREE.Group[] = [];
 
-  constructor(
-    readonly character: Character,
-    private readonly m: Mats,
-  ) {
-    const B = (this.B = BUILD[character]);
-    const g = this.group;
-    for (let i = 0; i < 2; i++) {
-      const hipBall = new THREE.Mesh(new THREE.SphereGeometry((B.leg[0] + 0.6) * S, 20, 14), m.top);
-      hipBall.castShadow = true;
-      g.add(hipBall);
-      const heel = new THREE.Mesh(new THREE.SphereGeometry(2.7 * S, 16, 12), m.shoe);
-      heel.castShadow = true;
-      g.add(heel);
-      this.legs.push({
-        thigh: new Seg(g, B.leg[0] * S, B.leg[1] * S, m.skin, true, m.glow),
-        shin: new Seg(g, B.leg[1] * S, B.leg[2] * S, m.skin, true, m.glow),
-        shorts: new Seg(g, (B.leg[0] + 0.9) * S, (B.leg[0] + (B.leg[1] - B.leg[0]) * B.shortsLen + 0.7) * S, m.top),
-        hipBall,
-        sole: new Seg(g, 2.0 * S, 1.6 * S, m.neon),
-        shoe: new Seg(g, 2.7 * S, 2.1 * S, m.shoe),
-        heel,
-      });
-      const delt = new THREE.Mesh(new THREE.SphereGeometry((B.arm[0] + 0.5) * S, 18, 12), m.skin);
-      delt.castShadow = true;
-      g.add(delt);
-      this.arms.push({
-        upper: new Seg(g, B.arm[0] * S, B.arm[1] * S, m.skin, true, m.glow),
-        fore: new Seg(g, B.arm[1] * S, B.arm[2] * S, m.skin, true, m.glow),
-        hand: new Seg(g, (B.arm[2] + 0.4) * S, (B.arm[2] + 0.5) * S, m.skin),
-        band: i === 0 ? new Seg(g, (B.arm[2] + 0.55) * S, (B.arm[2] + 0.5) * S, m.neon, false) : null,
-        delt,
-      });
-    }
-    this.pelvis = ellipsoid(g, m.top);
-    this.belly = ellipsoid(g, m.top);
-    this.chest = ellipsoid(g, m.top);
-    this.band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 32, 1, true), m.neon);
-    g.add(this.band);
-    if (character === "female") for (let i = 0; i < 2; i++) this.bust.push(ellipsoid(g, m.top));
-    this.yoke = new Seg(g, 3.4 * S, 3.4 * S, m.skin);
-    this.neck = new Seg(g, (B.neck + 0.5) * S, B.neck * S, m.skin, false);
-    this.buildHead();
-    g.add(this.head);
+  constructor(m: Mats["all"]) {
     for (let i = 0; i < 2; i++) {
       const bell = new THREE.Group();
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.9 * S, 0.9 * S, 10 * S, 12), m.weight);
-      bar.rotation.x = Math.PI / 2;
-      bell.add(bar);
-      for (const z of [-4.6, 4.6]) {
-        const plate = new THREE.Mesh(new THREE.CylinderGeometry(3.6 * S, 3.6 * S, 2.6 * S, 18), m.weightEnd);
-        plate.rotation.x = Math.PI / 2;
-        plate.position.z = z * S;
-        plate.castShadow = true;
-        bell.add(plate);
+      const part = (r: number, len: number, x: number, mat: THREE.Material, sides: number) => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(r * S, r * S, len * S, sides), mat);
+        p.rotation.z = Math.PI / 2;
+        p.position.x = x * S;
+        p.castShadow = p.receiveShadow = true;
+        bell.add(p);
+      };
+      part(0.72, 7, 0, m.weight, 14);
+      for (const x of [-1, 1]) {
+        part(2.9, 2.6, x * 4.4, m.weightEnd, 6);
+        part(2.2, 0.5, x * 5.8, m.weight, 6);
       }
       bell.visible = false;
-      g.add(bell);
+      this.group.add(bell);
       this.bells.push(bell);
     }
   }
 
-  private buildHead() {
-    const m = this.m;
-    const R = HEAD_R * S;
-    const h = this.head;
-    const add = (mesh: THREE.Mesh, x: number, y: number, z = 0) => {
-      mesh.position.set(x * S, y * S, z * S);
-      mesh.castShadow = true;
-      h.add(mesh);
-      return mesh;
-    };
-    add(new THREE.Mesh(new THREE.SphereGeometry(R, 28, 20), m.skin), 0.5, -0.5);
-    add(new THREE.Mesh(new THREE.SphereGeometry(3.9 * S, 18, 12), m.skin), 2.2, -3.4);
-    const nose = add(new THREE.Mesh(new THREE.ConeGeometry(1.1 * S, 2.6 * S, 10), m.skin), HEAD_R + 0.9, -1.2);
-    nose.rotation.z = -Math.PI / 2;
-    for (const z of [-1, 1]) add(new THREE.Mesh(new THREE.SphereGeometry(1.5 * S, 10, 8), m.skin), -0.6, -0.9, z * (HEAD_R - 0.3));
-    if (this.character === "female") {
-      const hair = add(new THREE.Mesh(new THREE.SphereGeometry(R + 0.35 * S, 28, 20), m.hair), -0.9, 0.8);
-      hair.scale.set(1, 1, 1.02);
-      // Ponytail with a neon tie.
-      const tail = new THREE.Group();
-      h.add(tail);
-      const p0 = new THREE.Vector3(-HEAD_R * 0.9 * S, HEAD_R * 0.45 * S, 0);
-      const p1 = p0.clone().add(new THREE.Vector3(-4.4 * S, -3.4 * S, 0));
-      const p2 = p1.clone().add(new THREE.Vector3(-0.8 * S, -6.4 * S, 0));
-      new Seg(tail, 2.9 * S, 2.3 * S, m.hair).place(p0, p1);
-      new Seg(tail, 2.3 * S, 0.7 * S, m.hair).place(p1, p2);
-      const tie = new THREE.Mesh(new THREE.TorusGeometry(2.4 * S, 0.75 * S, 10, 20), m.neon);
-      tie.position.copy(p0).add(new THREE.Vector3(-0.8 * S, -0.5 * S, 0));
-      tie.rotation.y = Math.PI / 2;
-      tie.rotation.x = 0.7;
-      tail.add(tie);
-    } else {
-      const hair = add(new THREE.Mesh(new THREE.SphereGeometry(R + 0.3 * S, 28, 20), m.hair), -0.8, 1.4);
-      hair.scale.set(1.02, 0.86, 1.03);
-    }
-  }
-
-  /** Move every part to one skeleton pose. `hl` = the highlighted (working) parts. */
-  update(j: Joints3D, hl: Set<string>, dumbbells: boolean) {
-    const B = this.B;
-    const m = this.m;
-    const P = (a: V3) => vec(a);
-
-    // Legs (0 = near, 1 = far).
-    const legsJ = [
-      [j.hipN, j.kneeN, j.ankleN, j.toeN],
-      [j.hipF, j.kneeF, j.ankleF, j.toeF],
-    ];
-    this.legs.forEach((L, i) => {
-      const [hp, kn, an, to] = legsJ[i].map(P);
-      L.thigh.place(hp, kn);
-      L.shin.place(kn, an);
-      L.thigh.glow = L.shin.glow = hl.has("legs");
-      L.hipBall.position.copy(hp);
-      L.shorts.place(hp, hp.clone().lerp(kn, B.shortsLen));
-      // Shoe: heel slightly behind the ankle, neon sole underneath.
-      const f = to.clone().sub(an).normalize();
-      const down = new THREE.Vector3(0, -1, 0).addScaledVector(f, f.y).normalize();
-      const heel = an.clone().addScaledVector(f, -2.2 * S).addScaledVector(down, 1.0 * S);
-      const tip = to.clone().addScaledVector(f, 0.8 * S).addScaledVector(down, 0.6 * S);
-      L.shoe.place(heel, tip);
-      L.heel.position.copy(heel);
-      L.sole.place(heel.clone().addScaledVector(down, 1.4 * S), tip.clone().addScaledVector(down, 1.0 * S));
-    });
-
-    // Torso: pelvis (shorts), belly and chest (tank top), neon waistband, bust.
-    const part = (mesh: THREE.Mesh, t: number, depth: number, half: number, across: number) => {
-      orient(mesh, vec(spineAt(j, t)), vec(spineDirAt(j, t)), vec(chestForwardAt(j, t)));
-      mesh.scale.set(depth * S, half * S, across * S);
-    };
-    const fe = this.character === "female";
-    const glow = hl.has("torso");
-    part(this.pelvis, 0.06, fe ? 7.6 : 6.8, 8, fe ? 10.2 : 9.2);
-    part(this.belly, 0.4, fe ? 6.0 : 6.8, 10, fe ? 7.6 : 8.8);
-    part(this.chest, 0.74, fe ? 7.0 : 8.0, 9.5, fe ? 9.6 : 11.6);
-    this.belly.material = this.chest.material = glow ? m.topHi : m.top;
-    part(this.band, 0.16, fe ? 7.4 : 7.0, 0.75, fe ? 9.6 : 9.2);
-    this.band.scale.y = 1.6 * S;
-    if (fe) {
-      const fwd = vec(chestForwardAt(j, 0.7));
-      const up = vec(spineDirAt(j, 0.7));
-      const across = new THREE.Vector3().crossVectors(fwd, up).normalize();
-      this.bust.forEach((b, i) => {
-        const at = vec(spineAt(j, 0.7)).addScaledVector(fwd, 4.4 * S).addScaledVector(across, (i ? 1 : -1) * 3.2 * S);
-        orient(b, at, up, fwd);
-        b.scale.set(2.8 * S, 3 * S, 3.1 * S);
-      });
-    }
-    const sN = P(j.shoulderN);
-    const sF = P(j.shoulderF);
-    this.yoke.place(sN, sF);
-    this.yoke.mesh.visible = j.view === "front" || sN.distanceTo(sF) > 0.01;
-
-    // Arms (0 = near, 1 = far).
-    const armsJ = [
-      [j.shoulderN, j.elbowN, j.wristN],
-      [j.shoulderF, j.elbowF, j.wristF],
-    ];
-    this.arms.forEach((A, i) => {
-      const [sh, el, wr] = armsJ[i].map(P);
-      A.delt.position.copy(sh);
-      A.upper.place(sh, el);
-      A.fore.place(el, wr);
-      A.upper.glow = A.fore.glow = hl.has("arms");
-      const dir = wr.clone().sub(el).normalize();
-      A.hand.place(wr, wr.clone().addScaledVector(dir, 3 * S));
-      A.band?.place(el.clone().lerp(wr, 0.74), el.clone().lerp(wr, 0.86));
+  hold(rig: RigPose, anim: Animation, character: Character) {
+    const size = character === "female" ? 0.9 : 1.05;
+    (["R", "L"] as const).forEach((s, i) => {
       const bell = this.bells[i];
-      bell.visible = dumbbells;
-      if (dumbbells) bell.position.copy(wr).addScaledVector(dir, 1.5 * S);
+      bell.visible = !!anim.dumbbells && !(anim.goblet && i === 1);
+      const h = rig.bones[`hand${s}`];
+      bell.position.set(0, 4.0 * size, (s === "R" ? 1.5 : -1.5) * size).applyQuaternion(h.rot).add(h.pos).multiplyScalar(S);
+      bell.quaternion.copy(h.rot);
     });
-
-    // Neck and head.
-    const neck = P(j.neck);
-    const up = neck.clone().sub(vec(spineAt(j, 0.85))).normalize();
-    const headC = neck.clone().addScaledVector(up, (HEAD_R + 2.4) * S);
-    this.neck.place(neck.clone().addScaledVector(up, -2 * S), headC.clone().addScaledVector(up, -3 * S));
-    orient(this.head, headC, up, vec(chestForwardAt(j, 0.95)));
+    if (anim.goblet) {
+      // Upright between both hands.
+      const [r, l] = [rig.bones.handR, rig.bones.handL];
+      const grips = [r, l].map((h, i) => new THREE.Vector3(0, 3.4 * size, (i ? -1.5 : 1.5) * size).applyQuaternion(h.rot).add(h.pos));
+      this.bells[0].position.copy(grips[0]).lerp(grips[1], 0.5).multiplyScalar(S);
+      this.bells[0].quaternion.copy(rig.bones.chest.rot).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2));
+    }
   }
 
   dispose() {
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
     });
+  }
+}
+
+class Athlete implements Performer {
+  readonly group = new THREE.Group();
+  private readonly skeleton: THREE.Skeleton;
+  private readonly open: THREE.SkinnedMesh;
+  private readonly fists: THREE.SkinnedMesh;
+  private readonly one = new THREE.Vector3(1, 1, 1);
+  private readonly chest = new THREE.Vector3(1, 1, 1);
+  private readonly at = new THREE.Vector3();
+
+  constructor(
+    readonly character: Character,
+    m: Mats["all"],
+  ) {
+    const geo = athleteGeometry(character);
+    // The bones are placed directly each frame (rig.ts works in world space), so they have no hierarchy.
+    this.skeleton = new THREE.Skeleton(BONES.map((n) => Object.assign(new THREE.Bone(), { name: n, matrixAutoUpdate: false })));
+    this.pose(restRig(character), 0);
+    this.skeleton.calculateInverses();
+    const mesh = (g: THREE.BufferGeometry) => {
+      const k = new THREE.SkinnedMesh(borrow(g), m.athlete);
+      k.bind(this.skeleton, new THREE.Matrix4());
+      k.castShadow = k.receiveShadow = true;
+      k.frustumCulled = false;
+      this.group.add(k);
+      return k;
+    };
+    mesh(geo.body);
+    this.open = mesh(geo.openHands);
+    this.fists = mesh(geo.fists);
+  }
+
+  pose(rig: RigPose, breath: number): RigPose {
+    this.chest.set(1 + 0.018 * breath, 1 + 0.004 * breath, 1 + 0.01 * breath);
+    BONES.forEach((n, i) => {
+      const b = rig.bones[n];
+      this.skeleton.bones[i].matrixWorld.compose(this.at.copy(b.pos).multiplyScalar(S), b.rot, n === "chest" ? this.chest : this.one);
+    });
+    return rig;
+  }
+
+  grip(closed: boolean) {
+    this.fists.visible = closed;
+    this.open.visible = !closed;
+  }
+
+  dispose() {
+    this.group.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+    });
+    this.skeleton.dispose();
   }
 }
 
@@ -326,129 +206,232 @@ export interface SceneOptions {
   preserve?: boolean;
 }
 
+/** A round floor that fades out at the edge. */
+function makeFloor(color: THREE.Color) {
+  const g = new THREE.RingGeometry(0, 1, 56, 6);
+  const p = g.attributes.position;
+  const c = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) {
+    const r = Math.hypot(p.getX(i), p.getY(i));
+    const a = r < 0.6 ? 1 : Math.max(0, 1 - (r - 0.6) / 0.4);
+    c.set([color.r, color.g, color.b, a * a * (3 - 2 * a)], i * 4);
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(c, 4));
+  return g;
+}
+
+/** The athlete always faces +x. */
+export type CameraView = "front" | "side" | "back";
+const VIEWS: Record<CameraView, THREE.Vector3> = {
+  front: new THREE.Vector3(1, 0.16, 0.02),
+  side: new THREE.Vector3(0.02, 0.16, 1),
+  back: new THREE.Vector3(-1, 0.2, 0.02),
+};
+
 export class AthleteScene {
   readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(32, 160 / 138, 0.1, 100);
+  private readonly camera = new THREE.PerspectiveCamera(28, 160 / 138, 0.5, 60);
   private readonly mats = makeMaterials();
   private readonly props = new THREE.Group();
   private readonly floor: THREE.Mesh;
   private readonly sun: THREE.DirectionalLight;
+  private readonly env: THREE.WebGLRenderTarget;
   private controls: OrbitControls | null = null;
-  private athlete: Athlete | null = null;
+  private athlete: Performer | null = null;
+  private readonly bells: Dumbbells;
+  private readonly walls: THREE.Mesh[] = [];
   private anim: Animation | null = null;
   private cx = 0;
-  private hl = new Set<string>();
+  private reach: THREE.Vector3[] = [];
+  private readonly home = { position: new THREE.Vector3(), target: new THREE.Vector3() };
+  private glide: { from: THREE.Spherical; to: THREE.Spherical; start: number } | null = null;
+  private queued = 0;
+  private slow = 0;
+  private ratio: number;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
     opts: SceneOptions,
   ) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!opts.preserve });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!opts.preserve, powerPreference: "low-power" });
+    this.ratio = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this.ratio);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.setClearColor(0x000000, 0);
 
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd9cfc6, 1.45));
-    this.sun = new THREE.DirectionalLight(0xffffff, 1.9);
-    this.sun.position.set(4, 9, 6);
+    // Studio light: soft surroundings, a warm key with shadows, a cool rim that separates the dark figure from the background.
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const room = new RoomEnvironment();
+    this.env = pmrem.fromScene(room, 0.06);
+    room.dispose();
+    pmrem.dispose();
+    this.scene.environment = this.env.texture;
+    this.scene.environmentIntensity = 0.3;
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d4d0, 0.42));
+    this.sun = new THREE.DirectionalLight(0xfff1e2, 2.05);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(1024, 1024);
-    this.sun.shadow.radius = 4;
-    const sc = this.sun.shadow.camera;
-    sc.left = sc.bottom = -6;
-    sc.right = sc.top = 6;
-    sc.near = 1;
-    sc.far = 30;
+    this.sun.shadow.radius = 5;
+    this.sun.shadow.normalBias = 0.03;
+    this.sun.shadow.bias = -0.0006;
     this.scene.add(this.sun, this.sun.target);
-    const rim = new THREE.DirectionalLight(0xffe2c8, 0.6);
-    rim.position.set(-6, 4, -5);
-    this.scene.add(rim);
+    const rim = new THREE.DirectionalLight(0xe8eeff, 1.5);
+    rim.position.set(-6, 5, -6);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.32);
+    fill.position.set(6, 2, -2);
+    this.scene.add(rim, fill);
 
-    this.floor = new THREE.Mesh(new THREE.CircleGeometry(1, 48), this.mats.floor);
+    this.floor = new THREE.Mesh(makeFloor(new THREE.Color("#ffffff")), this.mats.all.floor);
     this.floor.rotation.x = -Math.PI / 2;
     this.floor.receiveShadow = true;
-    this.scene.add(this.floor, this.props);
+    this.bells = new Dumbbells(this.mats.all);
+    this.scene.add(this.floor, this.props, this.bells.group);
 
     if (opts.interactive) {
       this.controls = new OrbitControls(this.camera, canvas);
       this.controls.enableZoom = false;
       this.controls.enablePan = false;
       this.controls.enableDamping = true;
+      this.controls.dampingFactor = 0.09;
+      this.controls.rotateSpeed = 0.8;
       this.controls.minPolarAngle = 0.35;
       this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
+      // Sideways drags turn the athlete; up/down swipes still scroll the page.
+      canvas.style.touchAction = "pan-y";
     }
   }
 
+  /** The athlete must be prepared first (see `prepareAthlete`). */
   setCharacter(c: Character) {
     if (this.athlete?.character === c) return;
     if (this.athlete) {
       this.scene.remove(this.athlete.group);
       this.athlete.dispose();
     }
-    this.athlete = new Athlete(c, this.mats);
+    const model = models.get(c);
+    this.athlete = model ? model(c) : new Athlete(c, this.mats.all);
+    this.mats.wear(c);
     this.scene.add(this.athlete.group);
   }
 
   /** Set the exercise: props, floor and a camera framing that fits the whole movement. */
   setExercise(anim: Animation) {
     this.anim = anim;
-    this.hl = new Set(anim.highlight ?? []);
+    const hl = anim.highlight ?? [];
+    this.mats.work.value.set(+hl.includes("arms"), +hl.includes("legs"), +hl.includes("torso"));
     const [lo, hi] = extentX(anim);
     this.cx = (lo + hi) / 2;
     const side = anim.view === "side";
 
-    // Highest point reached during the movement (for framing).
-    let top = 0;
+    // Everything the body reaches during the movement: joints, crown of the head and fingertips.
+    const reachPts: THREE.Vector3[] = [];
     const total = cycleLength(anim);
-    for (let s = 0; s < 16; s++) {
-      const sk = buildSkeleton(poseAt(anim, (total * s) / 16).pose, anim.view);
-      top = Math.max(top, sk.head[1] + HEAD_R + 3, sk.wristN[1] + 4, sk.wristF[1] + 4);
+    for (let s = 0; s < 24; s++) {
+      const { bones, joints } = solveRig(poseAt(anim, (total * s) / 24).pose, { view: anim.view, character: "male", cx: this.cx, hands: anim.hands, props: anim.props });
+      const tip = (b: { pos: THREE.Vector3; rot: THREE.Quaternion }, x: number, y: number) => new THREE.Vector3(x, y, 0).applyQuaternion(b.rot).add(b.pos);
+      reachPts.push(...Object.values(joints), tip(bones.head, 0, 13.5), tip(bones.handR, 0, 9), tip(bones.handL, 0, 9), tip(bones.footR, 10, -3), tip(bones.footL, 10, -3), tip(bones.footR, -4, -3), tip(bones.footL, -4, -3), tip(bones.pelvis, -8, 0), tip(bones.tail, 0, -12.5));
     }
+    for (const p of reachPts) p.multiplyScalar(S);
+    const top = Math.max(...reachPts.map((p) => p.y)) + 1.5 * S;
     const width = (hi - lo + 24) * S;
-    const height = (top + 12) * S;
 
     // Props.
     for (const c of [...this.props.children]) {
       this.props.remove(c);
       if (c instanceof THREE.Mesh) c.geometry.dispose();
     }
+    this.walls.length = 0;
+    const { mat: matMat, prop, wall } = this.mats.all;
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w * S, h * S, d * S), mat);
       mesh.position.set(x * S, y * S, z * S);
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.castShadow = mat !== matMat;
+      mesh.receiveShadow = true;
       this.props.add(mesh);
+      return mesh;
     };
     for (const pr of anim.props ?? []) {
-      if (pr.kind === "mat") box(hi - lo + 16, 0.8, 30, 0, 0.4, 0, this.mats.mat);
-      else if (pr.kind === "box") box(pr.w, pr.h, 30, pr.x + pr.w / 2 - this.cx, pr.h / 2, 0, this.mats.prop);
-      else if (pr.kind === "wall") box(5, 112, 56, pr.x - this.cx, 56, 0, this.mats.prop);
+      if (pr.kind === "mat") box(hi - lo + 18, 0.5, 34, 0, 0.05, 0, matMat);
+      else if (pr.kind === "box") box(pr.w, pr.h, 34, pr.x + pr.w / 2 - this.cx, pr.h / 2, 0, prop);
+      else if (pr.kind === "wall") this.walls.push(box(3, 104, 52, pr.x + (pr.x > 0 ? 1.5 : -1.5) - this.cx, 52, 0, wall));
     }
-    const r = Math.max(width, 3.2) * 0.62;
+    const r = Math.max(width, 3.4) * 0.78;
     this.floor.scale.set(r, r, 1);
 
     // Camera: three-quarter view (side exercises from the near side, front ones from the front).
-    const dir = side ? new THREE.Vector3(0.5, 0.32, 1).normalize() : new THREE.Vector3(1, 0.3, 0.42).normalize();
-    const target = new THREE.Vector3(0, height * 0.46, 0);
-    const vfov = THREE.MathUtils.degToRad(this.camera.fov);
-    const fitH = height / 2 / Math.tan(vfov / 2);
-    const fitW = width / 2 / Math.tan(vfov / 2) / this.camera.aspect;
-    const dist = Math.max(fitH, fitW) * 1.02 + 0.6;
-    this.camera.position.copy(target).addScaledVector(dir, dist);
-    this.camera.lookAt(target);
+    // A wall in front of the athlete would hide the hands, so those are seen from slightly behind.
+    const facingWall = anim.props?.some((p) => p.kind === "wall" && p.x > 0);
+    const dir = side ? new THREE.Vector3(facingWall ? -0.5 : 0.62, 0.24, 1).normalize() : new THREE.Vector3(1, 0.2, 0.36).normalize();
+    this.home.target.set(0, top / 2, 0);
+    this.reach = reachPts;
+    this.fit(dir, this.home.position);
+    this.glide = null;
+    this.camera.position.copy(this.home.position);
+    this.camera.lookAt(this.home.target);
     if (this.controls) {
-      this.controls.target.copy(target);
+      this.controls.target.copy(this.home.target);
       this.controls.update();
     }
-    this.sun.target.position.copy(target);
+
+    // The shadow only covers the movement, which keeps it crisp enough at a small map size.
+    this.sun.position.copy(this.home.target).add(new THREE.Vector3(3.5, 9, 5.5));
+    this.sun.target.position.copy(this.home.target);
+    const reach = Math.max(width, top) * 0.62 + 0.5;
+    const sc = this.sun.shadow.camera;
+    sc.left = sc.bottom = -reach;
+    sc.right = sc.top = reach;
+    sc.near = 1;
+    sc.far = 24;
+    sc.updateProjectionMatrix();
   }
 
+  /** Camera position looking along -dir, backed off until every point of the movement fits with a little air around it. */
+  private fit(dir: THREE.Vector3, out: THREE.Vector3) {
+    const right = new THREE.Vector3(dir.z, 0, -dir.x).normalize();
+    const above = new THREE.Vector3().crossVectors(dir, right);
+    const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * 0.9;
+    let dist = 0;
+    for (const p of this.reach) {
+      const q = p.clone().sub(this.home.target);
+      dist = Math.max(dist, q.dot(dir) + (Math.abs(q.dot(above)) + 0.1) / tan, q.dot(dir) + (Math.abs(q.dot(right)) + 0.12) / (tan * (160 / 138)));
+    }
+    return out.copy(this.home.target).addScaledVector(dir, dist);
+  }
+
+  /** The athlete at `ms` into the exercise's loop. */
+  setTime(ms: number) {
+    const anim = this.anim;
+    if (!anim) return;
+    const total = cycleLength(anim);
+    const { pose } = poseAt(anim, ms);
+    const head = buildSkeleton(pose, anim.view).head;
+    const before = buildSkeleton(poseAt(anim, ms - 90).pose, anim.view).head;
+    const [dx, dy] = [(before[0] - head[0]) * 0.16, (before[1] - head[1]) * 0.16];
+    const drag = anim.view === "side" ? new THREE.Vector3(dx, dy, 0) : new THREE.Vector3(0, dy, -dx);
+    // Whole numbers of breaths and sways per loop, so the last frame meets the first.
+    const p = ((ms % total) / total) * TAU;
+    const breaths = anim.breaths ?? Math.max(1, Math.round(total / 3200));
+    if (!anim.props?.some((x) => x.kind === "mat")) {
+      pose.sw = (pose.sw ?? 0) + 0.22 * Math.sin(p + 0.7);
+      pose.t += 0.35 * Math.sin(p * 2 + 0.3);
+      pose.h = (pose.h ?? 0) + 0.9 * Math.sin(p + 2);
+    }
+    this.place(pose, Math.sin(p * breaths - 0.6), drag);
+  }
+
+  /** A single position (thumbnails and the step strip). */
   setPose(pose: Pose) {
+    this.place(pose, 0);
+  }
+
+  private place(pose: Pose, breath: number, drag?: THREE.Vector3) {
     if (!this.anim || !this.athlete) return;
-    const sk = buildSkeleton(pose, this.anim.view);
-    this.athlete.update(lift(sk, this.cx, this.athlete.character), this.hl, !!this.anim.dumbbells);
+    const rig = solveRig(pose, { view: this.anim.view, character: this.athlete.character, cx: this.cx, hands: this.anim.hands, props: this.anim.props, armCircles: this.anim.armCircles, drag });
+    this.athlete.grip(!!this.anim.dumbbells || !!this.anim.hands?.fist);
+    this.bells.hold(this.athlete.pose(rig, breath), this.anim, this.athlete.character);
   }
 
   resize(w: number, h: number) {
@@ -458,37 +441,84 @@ export class AthleteScene {
   }
 
   render() {
+    if (this.glide) {
+      const k = Math.min(1, (performance.now() - this.glide.start) / 450);
+      const e = 1 - (1 - k) ** 3;
+      const { from, to } = this.glide;
+      const at = new THREE.Spherical(from.radius + (to.radius - from.radius) * e, from.phi + (to.phi - from.phi) * e, from.theta + (to.theta - from.theta) * e);
+      this.camera.position.setFromSpherical(at).add(this.home.target);
+      if (k >= 1) this.glide = null;
+    }
     this.controls?.update();
+    // A wall between the camera and the athlete turns to glass.
+    for (const w of this.walls) {
+      const beyond = (this.camera.position.x - w.position.x) * Math.sign(w.position.x);
+      this.mats.all.wall.opacity = 1 - 0.86 * THREE.MathUtils.smoothstep(beyond, -0.6, 0.6);
+      this.mats.all.wall.depthWrite = beyond < 0;
+    }
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** Back to the default camera angle. */
+  /** Call with the time between frames while playing: slower devices get a lower resolution instead of a stutter. */
+  pace(ms: number) {
+    this.slow = this.slow * 0.96 + (ms > 26 ? 0.04 : 0);
+    if (this.slow < 0.55 || this.ratio <= 1) return;
+    this.slow = 0;
+    this.ratio = Math.max(1, this.ratio - 0.5);
+    this.renderer.setPixelRatio(this.ratio);
+  }
+
+  /** Glide back to the default camera angle (the movement carries on). */
   resetView() {
-    if (this.anim) this.setExercise(this.anim);
+    this.glideTo(this.home.position);
+  }
+
+  /** Glide to a standard angle (the movement carries on). */
+  viewFrom(view: CameraView) {
+    this.glideTo(this.fit(VIEWS[view].clone().normalize(), new THREE.Vector3()));
+  }
+
+  private glideTo(position: THREE.Vector3) {
+    const rel = (p: THREE.Vector3) => new THREE.Spherical().setFromVector3(p.clone().sub(this.home.target));
+    const from = rel(this.camera.position);
+    const to = rel(position);
+    // The short way round.
+    to.theta = from.theta + Math.atan2(Math.sin(to.theta - from.theta), Math.cos(to.theta - from.theta));
+    this.glide = { from, to, start: performance.now() };
+    this.requestRender();
+  }
+
+  /** Draw soon, once: used while the movement itself is paused. */
+  requestRender() {
+    if (this.queued) return;
+    this.queued = requestAnimationFrame(() => {
+      this.queued = 0;
+      this.render();
+      if (this.glide) this.requestRender();
+    });
   }
 
   /** `turned` fires when the person starts dragging; the scene redraws itself while they drag. */
   onUserTurn(turned: () => void) {
-    const c = this.controls;
-    if (!c) return;
-    let queued = false;
-    c.addEventListener("start", turned);
-    c.addEventListener("change", () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        this.render();
-      });
+    this.controls?.addEventListener("start", () => {
+      this.glide = null;
+      turned();
     });
+    this.controls?.addEventListener("change", () => this.requestRender());
   }
 
   dispose() {
+    cancelAnimationFrame(this.queued);
     this.controls?.dispose();
     this.athlete?.dispose();
+    this.bells.dispose();
     this.floor.geometry.dispose();
-    for (const mat of Object.values(this.mats)) mat.dispose();
+    for (const c of this.props.children) if (c instanceof THREE.Mesh) c.geometry.dispose();
+    for (const mat of Object.values(this.mats.all)) mat.dispose();
+    this.env.dispose();
+    this.sun.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
   }
 }
 
@@ -502,7 +532,8 @@ export function snapshot(key: string, anim: Animation, pose: Pose, character: Ch
   const k = `${key}|${character}|${w}x${h}`;
   const hit = cache.get(k);
   if (hit) return Promise.resolve(hit);
-  const job = queue.then(() => {
+  const job = queue.then(async () => {
+    await prepareAthlete(character);
     if (!thumbScene) {
       const canvas = document.createElement("canvas");
       thumbScene = new AthleteScene(canvas, { interactive: false, preserve: true });

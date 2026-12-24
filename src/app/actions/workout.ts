@@ -233,5 +233,6 @@ export async function setDemoCharacter(character: string): Promise<ActionResult>
   (await cookies()).set(DEMO_COOKIE, character, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
   revalidatePath("/workout", "layout");
   revalidatePath("/dashboard");
+  revalidatePath("/admin/workouts");
   return { ok: true };
 }

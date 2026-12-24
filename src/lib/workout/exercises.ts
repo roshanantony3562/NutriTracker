@@ -4,7 +4,7 @@
   recommendation engine filters on. This file is the source of truth; the Exercise
   table mirrors the fields the database needs (see syncExerciseCatalogue).
 */
-import type { Animation, Bend, Limb, Pose, Vec } from "./figure";
+import { type Animation, type Bend, dir, type Keyframe, type Limb, type Pose, type Vec } from "./figure";
 import type { Equipment, Joint, Phase } from "./types";
 
 export type Pattern = "squat" | "lunge" | "hinge" | "push" | "pull" | "arms" | "shoulders" | "core" | "cardio" | "calf" | "mobility" | "stretch";
@@ -36,22 +36,90 @@ export interface ExerciseDef {
   anim: Animation;
 }
 
-/* ---------- Pose helpers ---------- */
+/* ---------- Pose helpers ----------
+   Keyframes with a label are the steps people see; unlabelled ones only shape the path between them
+   (a foot clearing the floor, both feet down between steps, take-off and landing). */
 const ik = (x: number, y: number, bend: Bend = "f"): Limb => ({ at: [x, y] as Vec, bend });
 const rel = (x: number, y: number, bend: Bend = "d"): Limb => ({ rel: [x, y] as Vec, bend });
-const HIP = 49; // standing hip height
-const ARM_N: Limb = [6, 14];
-const ARM_F: Limb = [-4, 4];
-const stand = (x = 0, over: Partial<Pose> = {}): Pose => ({ hip: [x, HIP], t: 180, a: ARM_N, b: ARM_F, l: ik(x, 3), m: ik(x + 2, 3), ...over });
-/** Hands-and-knees base (bird dog, cat-cow). */
-const QUAD: Pose = { hip: [-14, 26], t: 114, a: [0, 0], b: [2, 2], l: [0, -90], m: [0, -90], ft: -90 };
-/** High plank: hands under shoulders at x≈28, feet at x≈-38. */
-const PLANK_UP: Pose = { hip: [3.6, 24.5], t: 115, a: ik(28, 1, "b"), b: ik(26, 1, "b"), l: ik(-38, 5, "d"), m: ik(-36, 5, "d") };
-/** Lying on the back, head to the left, feet to the right. */
-const SUPINE = { hip: [0, 5] as Vec, t: -94 };
+const HIP = 48.6; // standing hip height, knees unlocked
+const ARM_N: Limb = [2, 12];
+const ARM_F: Limb = [0, 10];
+const stand = (x = 0, over: Partial<Pose> = {}): Pose => ({ hip: [x, HIP], t: 180, a: ARM_N, b: ARM_F, l: ik(x, 3), m: ik(x, 3), ...over });
 
-const HANDS_ON_HIPS_N = rel(-2, -24, "b");
-const HANDS_ON_HIPS_F = rel(0, -24, "b");
+/** On the ball of the foot: the ankle for a foot whose flat position has its ankle at x, heel raised to `pitch` (90 = flat). */
+const onBall = (x: number, pitch: number, bend: Bend = "f"): Limb => {
+  const [f, u] = [dir(pitch), dir(pitch + 90)];
+  return ik(x + 6.4 - 6.4 * f[0] + 2 * u[0], 1 - 6.4 * f[1] + 2 * u[1], bend);
+};
+
+/** Toes tucked under in a plank: ankle height and foot angle. */
+const TUCK = { y: 7.6, foot: 8 };
+/** A straight body from the ankles at (x, y), rising at `deg` to the shoulders. */
+const line = (x: number, y: number, deg: number): Pick<Pose, "hip" | "t"> => {
+  const d = dir(90 + deg);
+  return { hip: [x + 45.9 * d[0], y + 45.9 * d[1]], t: 90 + deg };
+};
+/** Plank on straight or bent arms: hands at (hx, hy), toes tucked at x. */
+const plank = (x: number, deg: number, hx: number, hy = 1, over: Partial<Pose> = {}): Pose => ({
+  ...line(x, TUCK.y, deg),
+  a: ik(hx, hy, "b"),
+  b: ik(hx, hy, "b"),
+  l: ik(x, TUCK.y, "d"),
+  m: ik(x, TUCK.y, "d"),
+  ft: TUCK.foot,
+  gz: 0,
+  za: 1.5,
+  zb: 1.5,
+  ea: 40,
+  eb: 40,
+  ...over,
+});
+/** Push-up from the knees: the knees stay at x, thighs and trunk in one line. */
+const kneePlank = (x: number, deg: number, hx: number): Pose => {
+  const d = dir(90 + deg);
+  return { hip: [x + 23 * d[0], 3.4 + 23 * d[1]], t: 90 + deg, a: ik(hx, 1, "b"), b: ik(hx, 1, "b"), l: [deg - 90, -128], m: [deg - 90, -128], ft: -120, gz: 0, za: 1.5, zb: 1.5, ea: 40, eb: 40 };
+};
+
+/** Hands-and-knees base (bird dog, cat-cow). */
+const QUAD: Pose = { hip: [-14, 26], t: 112, h: -8, a: ik(12, 1, "b"), b: ik(12, 1, "b"), l: [0, -90], m: [0, -90], ft: -92, gz: 0, za: 0, zb: 0 };
+/** Lying on the back, head to the left, feet to the right. */
+const SUPINE: Pick<Pose, "hip" | "t" | "gz"> = { hip: [0, 8.2], t: -90, gz: 0 };
+const ARMS_DOWN: Pick<Pose, "a" | "b" | "za" | "zb"> = { a: [79, 80], b: [79, 80], za: 4, zb: 4 };
+const HANDS_ON_HIPS: Pick<Pose, "a" | "b" | "za" | "zb" | "ea" | "eb"> = { a: rel(1, -23, "b"), b: rel(1, -23, "b"), za: 0.4, zb: 0.4, ea: 62, eb: 62 };
+/** Fists by the chin. */
+const GUARD: Pick<Pose, "a" | "b" | "za" | "zb" | "ea" | "eb"> = { a: rel(12, 2), b: rel(12, 2), za: -4, zb: -4, ea: 8, eb: 8 };
+
+const swapGrip = (l: Limb): Limb => (!Array.isArray(l) && "to" in l && !("from" in l) && l.to !== "head" ? { to: l.to === "ankleN" ? "ankleF" : "ankleN", bend: l.bend } : l);
+/** The same position with left and right swapped (side view). */
+const other = (p: Pose): Pose => ({
+  ...p,
+  a: swapGrip(p.b),
+  b: swapGrip(p.a),
+  l: p.m,
+  m: p.l,
+  fl: p.fm,
+  fm: p.fl,
+  za: p.zb,
+  zb: p.za,
+  ea: p.eb,
+  eb: p.ea,
+  zl: p.zm,
+  zm: p.zl,
+  kl: p.km,
+  km: p.kl,
+  sw: p.sw === undefined ? undefined : -p.sw,
+  tw: p.tw === undefined ? undefined : -p.tw,
+  pw: p.pw === undefined ? undefined : -p.pw,
+  rl: p.rl === undefined ? undefined : -p.rl,
+});
+const flip = (f: Keyframe, label?: string): Keyframe => ({ ...f, label: label ?? f.label, pose: other(f.pose) });
+
+/** Stepping on the spot: one knee up over a planted foot, both feet down, then the other side. */
+function gait(up: Pose, down: Pose, lift: number, drop: number, hold: number, labels: [string, string]): Keyframe[] {
+  const top: Keyframe = { pose: up, label: labels[0], move: lift, hold };
+  const mid: Keyframe = { pose: down, move: drop, hold: 0 };
+  return [top, mid, flip(top, labels[1]), flip(mid)];
+}
 
 export const EXERCISES: ExerciseDef[] = [
   /* ======================= Cardio & warm-up ======================= */
@@ -80,10 +148,15 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["legs"],
-      frames: [
-        { pose: stand(0, { a: [-30, 10], b: [30, 70], l: [55, -5] }), label: "Lift one knee, opposite arm forward", move: 450, hold: 120 },
-        { pose: stand(0, { a: [30, 70], b: [-30, 10], m: [55, -5] }), label: "Switch sides in a steady rhythm", move: 450, hold: 120 },
-      ],
+      overlap: 0.7,
+      frames: gait(
+        { hip: [0.4, 49], t: 179, a: [-24, 4], b: [26, 62], l: [68, -6], m: ik(0, 3), sw: -2.6, rl: 3, tw: -7, pw: 4, za: 3, zb: 1.5, gz: 0.9 },
+        { hip: [0.2, 48.5], t: 178.5, a: [1, 28], b: [1, 28], l: ik(0, 3), m: ik(0, 3), za: 2.6, zb: 2.6, gz: 0.9 },
+        430,
+        400,
+        40,
+        ["Lift one knee, opposite arm forward", "Switch sides in a steady rhythm"],
+      ),
     },
   },
   {
@@ -111,11 +184,16 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "front",
       highlight: ["legs", "arms"],
+      overlap: 0.5,
       frames: [
-        { pose: { hip: [0, HIP], t: 180, a: [10, 6], b: [10, 6], l: ik(6, 3), m: ik(6, 3) }, label: "Feet together, arms down", move: 260, hold: 80 },
-        { pose: { hip: [0, 56], t: 180, a: [100, 110], b: [100, 110], l: ik(14, 10), m: ik(14, 10) }, label: "Jump out", move: 240, hold: 0 },
-        { pose: { hip: [0, 47], t: 180, a: [160, 172], b: [160, 172], l: ik(22, 3), m: ik(22, 3) }, label: "Feet wide, arms overhead", move: 240, hold: 80 },
-        { pose: { hip: [0, 56], t: 180, a: [100, 110], b: [100, 110], l: ik(14, 10), m: ik(14, 10) }, label: "Jump back in", move: 240, hold: 0 },
+        { pose: { hip: [0, 46.5], t: 180, a: [12, 14], b: [12, 14], l: ik(6, 3), m: ik(6, 3) }, label: "Feet together, arms down", move: 170, hold: 50 },
+        { pose: { hip: [0, 50.4], t: 180, a: [34, 37], b: [34, 37], l: ik(6, 5.6), m: ik(6, 5.6), ft: 64 }, move: 190, hold: 0 },
+        { pose: { hip: [0, 55.5], t: 180, a: [88, 94], b: [88, 94], l: [14, 13], m: [14, 13], ft: 48 }, label: "Jump out", move: 140, hold: 0, air: true },
+        { pose: { hip: [0, 49], t: 180, a: [142, 150], b: [142, 150], l: ik(18.5, 5.6), m: ik(18.5, 5.6), ft: 64 }, move: 155, hold: 0 },
+        { pose: { hip: [0, 45], t: 180, a: [164, 175], b: [164, 175], l: ik(18.5, 3), m: ik(18.5, 3) }, label: "Feet wide, arms overhead", move: 150, hold: 50 },
+        { pose: { hip: [0, 48.8], t: 180, a: [144, 152], b: [144, 152], l: ik(18.5, 5.6), m: ik(18.5, 5.6), ft: 64 }, move: 150, hold: 0 },
+        { pose: { hip: [0, 55], t: 180, a: [90, 96], b: [90, 96], l: [8, 7], m: [8, 7], ft: 48 }, label: "Jump back in", move: 150, hold: 0, air: true },
+        { pose: { hip: [0, 50.4], t: 180, a: [36, 39], b: [36, 39], l: ik(6, 5.6), m: ik(6, 5.6), ft: 64 }, move: 130, hold: 0 },
       ],
     },
   },
@@ -145,10 +223,14 @@ export const EXERCISES: ExerciseDef[] = [
       view: "front",
       highlight: ["legs", "arms"],
       frames: [
-        { pose: { hip: [0, HIP], t: 180, a: [10, 6], b: [10, 6], l: ik(6, 3), m: ik(6, 3) }, label: "Feet together", move: 450, hold: 120 },
-        { pose: { hip: [2, 48], t: 180, a: [150, 166], b: [150, 166], l: ik(26, 3), m: ik(4, 3) }, label: "Step out, arms up", move: 500, hold: 200 },
-        { pose: { hip: [0, HIP], t: 180, a: [10, 6], b: [10, 6], l: ik(6, 3), m: ik(6, 3) }, label: "Step back in", move: 450, hold: 120 },
-        { pose: { hip: [-2, 48], t: 180, a: [150, 166], b: [150, 166], l: ik(4, 3), m: ik(26, 3) }, label: "Other side", move: 500, hold: 200 },
+        { pose: { hip: [0, 48.6], t: 180, a: [12, 14], b: [12, 14], l: ik(6, 3), m: ik(6, 3) }, label: "Feet together", move: 330, hold: 120 },
+        { pose: { hip: [-1.2, 48.4], t: 180, a: [76, 82], b: [76, 82], l: ik(14, 6.5), m: ik(3.6, 3) }, move: 330, hold: 0 },
+        { pose: { hip: [6, 45.5], t: 180, a: [158, 170], b: [158, 170], l: ik(22, 3), m: ik(18, 3) }, label: "Step out, arms up", move: 330, hold: 180 },
+        { pose: { hip: [-0.6, 48.2], t: 180, a: [80, 86], b: [80, 86], l: ik(14, 6.5), m: ik(4.8, 3) }, move: 360, hold: 0 },
+        { pose: { hip: [0, 48.6], t: 180, a: [12, 14], b: [12, 14], l: ik(6, 3), m: ik(6, 3) }, label: "Step back in", move: 330, hold: 120 },
+        { pose: { hip: [1.2, 48.4], t: 180, a: [76, 82], b: [76, 82], l: ik(6, 3), m: ik(16.4, 6.5) }, move: 330, hold: 0 },
+        { pose: { hip: [-6, 45.5], t: 180, a: [158, 170], b: [158, 170], l: ik(6, 3), m: ik(10, 3) }, label: "Other side", move: 330, hold: 180 },
+        { pose: { hip: [0.6, 48.2], t: 180, a: [80, 86], b: [80, 86], l: ik(6, 3), m: ik(15.2, 6.5) }, move: 360, hold: 0 },
       ],
     },
   },
@@ -177,10 +259,15 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["legs"],
-      frames: [
-        { pose: stand(0, { hip: [0, 51], a: [-40, 30], b: [40, 125], l: [88, 4], m: ik(2, 5) }), label: "Drive the knee to hip height", move: 280, hold: 40 },
-        { pose: stand(0, { hip: [0, 51], a: [40, 125], b: [-40, 30], m: [88, 4], l: ik(0, 5) }), label: "Switch quickly", move: 280, hold: 40 },
-      ],
+      overlap: 0.4,
+      frames: gait(
+        { hip: [0.6, 51.2], t: 177, a: [-38, 48], b: [36, 128], l: [86, 0], m: onBall(0, 62), fm: 62, sw: -1.8, rl: 4, tw: -10, pw: 6, za: 3, zb: 0, gz: 0.9 },
+        { hip: [0.4, 48.6], t: 176, a: [-2, 88], b: [-2, 88], l: onBall(0, 72), m: onBall(0, 72), ft: 72, za: 2, zb: 2, gz: 0.9 },
+        190,
+        170,
+        20,
+        ["Drive the knee to hip height", "Switch quickly"],
+      ),
     },
   },
   {
@@ -208,10 +295,15 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["legs"],
-      frames: [
-        { pose: stand(0, { hip: [0, 50], a: [-35, 40], b: [35, 120], l: [-8, -160], m: ik(2, 4) }), label: "Heel up to the glutes", move: 300, hold: 40 },
-        { pose: stand(0, { hip: [0, 50], a: [35, 120], b: [-35, 40], m: [-8, -160], l: ik(0, 4) }), label: "Switch legs", move: 300, hold: 40 },
-      ],
+      overlap: 0.4,
+      frames: gait(
+        { hip: [0.2, 50.8], t: 176, a: [-30, 58], b: [28, 116], l: [-3, -138], m: onBall(0, 64), fm: 64, sw: -1.8, rl: 1, tw: -8, pw: -3, za: 3, zb: 0.5, gz: 0.9 },
+        { hip: [0.2, 48.6], t: 175, a: [-2, 86], b: [-2, 86], l: onBall(0, 74), m: onBall(0, 74), ft: 74, za: 2, zb: 2, gz: 0.9 },
+        250,
+        230,
+        20,
+        ["Heel up to the glutes", "Switch legs"],
+      ),
     },
   },
   {
@@ -239,11 +331,13 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["arms"],
+      hands: { fist: true },
+      overlap: 0.4,
       frames: [
-        { pose: { hip: [-2, 46], t: 172, a: rel(34, 6), b: rel(6, 6), l: ik(8, 3), m: ik(-12, 3) }, label: "Jab", move: 220, hold: 120 },
-        { pose: { hip: [-2, 46], t: 174, a: rel(8, 8), b: rel(6, 6), l: ik(8, 3), m: ik(-12, 3) }, label: "Guard up", move: 220, hold: 100 },
-        { pose: { hip: [0, 46], t: 166, a: rel(8, 8), b: rel(34, 6), l: ik(8, 3), m: ik(-12, 3) }, label: "Cross, turn the hips", move: 220, hold: 120 },
-        { pose: { hip: [-2, 46], t: 174, a: rel(8, 8), b: rel(6, 6), l: ik(8, 3), m: ik(-12, 3) }, label: "Guard up", move: 220, hold: 100 },
+        { pose: { hip: [0.6, 45.6], t: 175, ...GUARD, a: rel(34.5, 1), za: -5, l: ik(9, 3), m: onBall(-13, 74), fm: 74, zl: 1.5, zm: 2, tw: 20, pw: 6, gz: 1 }, label: "Jab", move: 170, hold: 70 },
+        { pose: { hip: [-1.6, 46.2], t: 176, ...GUARD, l: ik(9, 3), m: onBall(-13, 78), fm: 78, zl: 1.5, zm: 2, tw: 8, pw: 6, gz: 1 }, label: "Guard up", move: 240, hold: 160 },
+        { pose: { hip: [2.2, 45.2], t: 171, ...GUARD, b: rel(34.5, 1), zb: -6.5, l: ik(9, 3), m: onBall(-13, 52), fm: 52, zl: 1.5, zm: 2, tw: -30, pw: -20, gz: 1 }, label: "Cross, turn the hips", move: 210, hold: 80 },
+        { pose: { hip: [-1.6, 46.2], t: 176, ...GUARD, l: ik(9, 3), m: onBall(-13, 78), fm: 78, zl: 1.5, zm: 2, tw: 8, pw: 6, gz: 1 }, label: "Guard up", move: 270, hold: 220 },
       ],
     },
   },
@@ -272,10 +366,15 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["torso", "legs"],
-      frames: [
-        { pose: { ...PLANK_UP, l: ik(-2, 10, "d") }, label: "Drive the knee to the chest", move: 260, hold: 40 },
-        { pose: { ...PLANK_UP, m: ik(-2, 10, "d") }, label: "Switch, hips stay level", move: 260, hold: 40 },
-      ],
+      hands: { planted: "floor" },
+      frames: gait(
+        plank(-38.6, 22.4, 28, 1, { l: [62, -78], fl: -25, rl: 2, ea: 10, eb: 10 }),
+        plank(-38.6, 23, 28, 1, { l: [-14, -112], m: [-14, -112], fl: -25, fm: -25, ea: 10, eb: 10 }),
+        190,
+        190,
+        30,
+        ["Drive the knee to the chest", "Switch, hips stay level"],
+      ),
     },
   },
   {
@@ -303,10 +402,13 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["legs"],
+      overlap: 0.4,
       frames: [
-        { pose: { hip: [-14, 27], t: 142, a: [-40, -30], b: [-36, -26], l: ik(0, 3), m: ik(3, 3) }, label: "Squat, arms back", move: 380, hold: 100 },
-        { pose: { hip: [0, 62], t: 178, a: [170, 175], b: [166, 172], l: ik(0, 16), m: ik(2, 16) }, label: "Explode up", move: 300, hold: 60 },
-        { pose: { hip: [-6, 40], t: 160, a: [60, 70], b: [56, 66], l: ik(0, 3), m: ik(3, 3) }, label: "Land softly", move: 280, hold: 60 },
+        { pose: { hip: [-14, 27], t: 143, a: [-34, -22], b: [-34, -22], l: ik(0, 3), m: ik(0, 3), kl: 14, km: 14, gz: 0.7 }, label: "Squat, arms back", move: 360, hold: 90 },
+        { pose: { hip: [1, 50.4], t: 174, a: [92, 102], b: [92, 102], l: onBall(0, 56), m: onBall(0, 56), ft: 56, gz: 0.7 }, move: 380, hold: 0 },
+        { pose: { hip: [1, 60.4], t: 180, a: [168, 174], b: [168, 174], l: [3, -5], m: [3, -5], ft: 42, gz: 0.7 }, label: "Explode up", move: 200, hold: 0, air: true },
+        { pose: { hip: [0, 49.6], t: 175, a: [128, 134], b: [128, 134], l: onBall(0, 60), m: onBall(0, 60), ft: 60, gz: 0.7 }, move: 200, hold: 0 },
+        { pose: { hip: [-7, 39], t: 158, a: [48, 58], b: [48, 58], l: ik(0, 3), m: ik(0, 3), kl: 12, km: 12, gz: 0.7 }, label: "Land softly", move: 210, hold: 0 },
       ],
     },
   },
@@ -335,12 +437,18 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["legs", "arms"],
+      hands: { planted: "floor" },
       frames: [
-        { pose: stand(0), label: "Stand tall", move: 350, hold: 100 },
-        { pose: { hip: [-6, 22], t: 125, a: ik(20, 1, "b"), b: ik(18, 1, "b"), l: ik(0, 3), m: ik(2, 3) }, label: "Squat, hands down", move: 380, hold: 60 },
-        { pose: { hip: [-6.4, 24.5], t: 115, a: ik(20, 1, "b"), b: ik(18, 1, "b"), l: ik(-48, 5, "d"), m: ik(-46, 5, "d") }, label: "Feet back to plank", move: 320, hold: 120 },
-        { pose: { hip: [-6, 22], t: 125, a: ik(20, 1, "b"), b: ik(18, 1, "b"), l: ik(0, 3), m: ik(2, 3) }, label: "Feet back in", move: 320, hold: 60 },
-        { pose: { hip: [0, 60], t: 180, a: [172, 176], b: [168, 174], l: ik(0, 14), m: ik(2, 14) }, label: "Jump, arms overhead", move: 360, hold: 80 },
+        { pose: stand(0, { gz: 0.6 }), label: "Stand tall", move: 380, hold: 120 },
+        { pose: { hip: [-9, 21], t: 119, a: ik(20, 1, "b"), b: ik(20, 1, "b"), l: onBall(0, 58), m: onBall(0, 58), ft: 58, kl: 18, km: 18, ea: 10, eb: 10, gz: 0.2 }, label: "Squat, hands down", move: 520, hold: 60 },
+        { pose: { hip: [-5, 25.5], t: 112, a: ik(20, 1, "b"), b: ik(20, 1, "b"), l: ik(-23, 15), m: ik(-23, 15), ft: 42, ea: 10, eb: 10, gz: 0.1 }, move: 190, hold: 0 },
+        { pose: plank(-46.6, 23, 20, 1, { ea: 12, eb: 12 }), label: "Feet back to plank", move: 200, hold: 160 },
+        { pose: { hip: [-5, 25.5], t: 112, a: ik(20, 1, "b"), b: ik(20, 1, "b"), l: ik(-23, 16), m: ik(-23, 16), ft: 46, ea: 10, eb: 10, gz: 0.1 }, move: 220, hold: 0 },
+        { pose: { hip: [-10, 20.5], t: 121, a: ik(20, 1, "b"), b: ik(20, 1, "b"), l: ik(0, 3), m: ik(0, 3), kl: 18, km: 18, ea: 10, eb: 10, gz: 0.2 }, label: "Feet back in", move: 220, hold: 60 },
+        { pose: { hip: [1, 50.4], t: 175, a: [118, 128], b: [118, 128], l: onBall(0, 56), m: onBall(0, 56), ft: 56, gz: 0.6 }, move: 480, hold: 0 },
+        { pose: { hip: [1, 60], t: 180, a: [170, 175], b: [170, 175], l: [3, -5], m: [3, -5], ft: 44, gz: 0.6 }, label: "Jump, arms overhead", move: 180, hold: 0, air: true },
+        { pose: { hip: [0.5, 49.6], t: 176, a: [124, 130], b: [124, 130], l: onBall(0, 60), m: onBall(0, 60), ft: 60, gz: 0.6 }, move: 180, hold: 0 },
+        { pose: { hip: [-4, 43], t: 168, a: [40, 50], b: [40, 50], l: ik(0, 3), m: ik(0, 3), gz: 0.6 }, move: 220, hold: 0 },
       ],
     },
   },
@@ -372,8 +480,8 @@ export const EXERCISES: ExerciseDef[] = [
       view: "side",
       highlight: ["legs"],
       frames: [
-        { pose: stand(-2, { a: [10, 20], b: [4, 14], l: ik(0, 3), m: ik(3, 3) }), label: "Stand tall, feet shoulder-width", move: 750, hold: 300 },
-        { pose: { hip: [-14, 27], t: 142, a: [92, 96], b: [88, 92], l: ik(0, 3), m: ik(3, 3) }, label: "Hips back and down, chest up", move: 900, hold: 350 },
+        { pose: stand(0, { zl: 1.5, zm: 1.5, gz: 0.6 }), label: "Stand tall, feet shoulder-width", move: 750, hold: 300 },
+        { pose: { hip: [-14, 27], t: 145, a: [90, 96], b: [90, 96], l: ik(0, 3), m: ik(0, 3), zl: 1.5, zm: 1.5, kl: 16, km: 16, za: 0.5, zb: 0.5, gz: 0.6 }, label: "Hips back and down, chest up", move: 900, hold: 350 },
       ],
     },
   },
@@ -403,8 +511,8 @@ export const EXERCISES: ExerciseDef[] = [
       view: "front",
       highlight: ["legs"],
       frames: [
-        { pose: { hip: [0, HIP], t: 180, a: rel(-7, -12, "f"), b: rel(-7, -12, "f"), l: ik(17, 3), m: ik(17, 3) }, label: "Wide stance, toes out", move: 750, hold: 300 },
-        { pose: { hip: [0, 32], t: 180, a: rel(-7, -12, "f"), b: rel(-7, -12, "f"), l: ik(19, 3), m: ik(19, 3) }, label: "Sink straight down, knees out", move: 900, hold: 350 },
+        { pose: { hip: [0, 46], t: 180, a: rel(-4.5, -6, "d"), b: rel(-4.5, -6, "d"), za: 11, zb: 11, ea: -5, eb: -5, l: ik(18, 3), m: ik(18, 3), kl: 50, km: 50 }, label: "Wide stance, toes out", move: 800, hold: 300 },
+        { pose: { hip: [0, 30], t: 180, a: rel(-4.5, -6, "d"), b: rel(-4.5, -6, "d"), za: 11, zb: 11, ea: -5, eb: -5, l: ik(18, 3), m: ik(18, 3), kl: 50, km: 50 }, label: "Sink straight down, knees out", move: 1000, hold: 350 },
       ],
     },
   },
@@ -433,10 +541,11 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       dumbbells: true,
+      goblet: true,
       highlight: ["legs"],
       frames: [
-        { pose: stand(-2, { a: rel(9, -6), b: rel(8, -6), l: ik(0, 3), m: ik(3, 3) }), label: "Weight at the chest", move: 750, hold: 300 },
-        { pose: { hip: [-13, 27], t: 150, a: rel(9, -6), b: rel(8, -6), l: ik(0, 3), m: ik(3, 3) }, label: "Squat down, chest tall", move: 950, hold: 350 },
+        { pose: stand(0, { a: rel(13, -8), b: rel(13, -8), za: -5.8, zb: -5.8, ea: 12, eb: 12, zl: 1.5, zm: 1.5, gz: 0.6 }), label: "Weight at the chest", move: 800, hold: 300 },
+        { pose: { hip: [-11.5, 25.5], t: 154, a: rel(9, -13.5), b: rel(9, -13.5), za: -5.8, zb: -5.8, ea: 4, eb: 4, l: ik(0, 3), m: ik(0, 3), zl: 1.5, zm: 1.5, kl: 24, km: 24, gz: 0.6 }, label: "Squat down, chest tall", move: 1050, hold: 350 },
       ],
     },
   },
@@ -465,11 +574,12 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["legs"],
-      props: [{ kind: "wall", x: -19 }],
+      props: [{ kind: "wall", x: -20.5 }],
+      breaths: 2,
       frames: [
-        { pose: stand(-12, { l: ik(-2, 3), m: ik(0, 3) }), label: "Back flat against the wall", move: 700, hold: 400 },
-        { pose: { hip: [-12, 26], t: 180, a: [90, 90], b: [86, 86], l: ik(11, 3), m: ik(13, 3) }, label: "Slide down, knees over ankles", move: 1100, hold: 1100 },
-        { pose: { hip: [-12, 26.6], t: 180, a: [90, 90], b: [86, 86], l: ik(11, 3), m: ik(13, 3) }, label: "Hold and breathe", move: 600, hold: 900 },
+        { pose: { hip: [-12, 42.4], t: 180, a: [0, 8], b: [0, 8], l: ik(11, 3), m: ik(11, 3), gz: 0 }, label: "Back flat against the wall", move: 1000, hold: 500 },
+        { pose: { hip: [-12, 26], t: 180, a: rel(20, -18.5), b: rel(20, -18.5), l: ik(11, 3), m: ik(11, 3), za: -2.5, zb: -2.5, ea: 20, eb: 20, gz: 0 }, label: "Slide down, knees over ankles", move: 1200, hold: 900 },
+        { pose: { hip: [-12, 25.8], t: 180, a: rel(20, -18.5), b: rel(20, -18.5), l: ik(11, 3), m: ik(11, 3), za: -2.5, zb: -2.5, ea: 20, eb: 20, gz: 0 }, label: "Hold and breathe", move: 700, hold: 1500 },
       ],
     },
   },
@@ -499,10 +609,13 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["legs"],
-      frames: [
-        { pose: stand(8, { a: HANDS_ON_HIPS_N, b: HANDS_ON_HIPS_F, l: ik(10, 3), m: ik(6, 3) }), label: "Stand tall, hands on hips", move: 700, hold: 300 },
-        { pose: { hip: [-4, 27], t: 180, a: HANDS_ON_HIPS_N, b: HANDS_ON_HIPS_F, l: ik(10, 3), m: ik(-30, 4, "d") }, label: "Step back, lower both knees", move: 950, hold: 350 },
-      ],
+      frames: (() => {
+        const top: Keyframe = { pose: { ...stand(0, { gz: 0.8 }), ...HANDS_ON_HIPS }, label: "Stand tall, hands on hips", move: 420, hold: 220 };
+        const clear: Keyframe = { pose: { hip: [0.5, 47], t: 179, ...HANDS_ON_HIPS, l: ik(0, 3), m: ik(-15, 9.5), fm: 58, sw: 2, gz: 0.8 }, move: 420, hold: 0 };
+        const low: Keyframe = { pose: { hip: [-15, 27.5], t: 178, ...HANDS_ON_HIPS, l: ik(0, 3), m: onBall(-41, 36), fm: 36, sw: 0.5, gz: 0.8 }, label: "Step back, lower both knees", move: 780, hold: 260 };
+        const back: Keyframe = { pose: { ...clear.pose, m: ik(-14, 8.5) }, move: 760, hold: 0 };
+        return [top, clear, low, back, { ...flip(top), label: "Push through the front heel" }, flip(clear), flip(low, "Other leg"), flip(back)];
+      })(),
     },
   },
   {
@@ -533,10 +646,14 @@ export const EXERCISES: ExerciseDef[] = [
       highlight: ["legs"],
       props: [{ kind: "box", x: 6, w: 28, h: 18, label: "step" }],
       frames: [
-        { pose: stand(-8, { l: ik(-6, 3), m: ik(-10, 3) }), label: "Stand facing the step", move: 600, hold: 200 },
-        { pose: { hip: [-6, 47], t: 178, a: ARM_N, b: ARM_F, l: ik(14, 21), m: ik(-10, 3) }, label: "Whole foot on the step", move: 650, hold: 150 },
-        { pose: { hip: [12, 66], t: 176, a: [20, 40], b: [-10, 0], l: ik(14, 21), m: ik(10, 21) }, label: "Drive up through the heel", move: 800, hold: 300 },
-        { pose: { hip: [-6, 47], t: 178, a: ARM_N, b: ARM_F, l: ik(14, 21), m: ik(-10, 3) }, label: "Step down with control", move: 750, hold: 150 },
+        { pose: stand(-11, { l: ik(-12, 3), m: ik(-12, 3), gz: 0.7 }), label: "Stand facing the step", move: 420, hold: 220 },
+        { pose: { hip: [-11, 48.6], t: 177, a: [-10, 4], b: [16, 36], l: ik(-5, 26), m: ik(-12, 3), fl: 82, sw: -2.4, gz: 0.7 }, move: 420, hold: 0 },
+        { pose: { hip: [-6, 47.6], t: 171, a: [-14, 0], b: [20, 42], l: ik(15, 21), m: ik(-12, 3), fl: 90, sw: -1, gz: 0.7 }, label: "Whole foot on the step", move: 360, hold: 160 },
+        { pose: { hip: [9, 60], t: 168, a: [6, 24], b: [4, 22], l: ik(15, 21), m: ik(-6, 24), fl: 90, fm: 58, sw: 2.2, gz: 0.7 }, move: 560, hold: 0 },
+        { pose: { hip: [15, 66.8], t: 179, a: ARM_N, b: ARM_F, l: ik(15, 21), m: ik(15, 21), ft: 90, gz: 0.7 }, label: "Drive up through the heel", move: 460, hold: 300 },
+        { pose: { hip: [8, 60], t: 172, a: [2, 18], b: [10, 28], l: ik(15, 21), m: ik(-5, 25), fl: 90, fm: 70, sw: 2.2, gz: 0.7 }, move: 520, hold: 0 },
+        { pose: { hip: [-6, 47.4], t: 172, a: [-8, 6], b: [14, 34], l: ik(15, 21), m: ik(-12, 3), fl: 90, sw: -1, gz: 0.7 }, label: "Step down with control", move: 560, hold: 60 },
+        { pose: { hip: [-10.5, 48.4], t: 177, a: [-6, 8], b: [12, 30], l: ik(-5, 26), m: ik(-12, 3), fl: 82, sw: -2.4, gz: 0.7 }, move: 360, hold: 0 },
       ],
     },
   },
@@ -567,8 +684,8 @@ export const EXERCISES: ExerciseDef[] = [
       highlight: ["legs"],
       props: [{ kind: "mat" }],
       frames: [
-        { pose: { ...SUPINE, a: [88, 88], b: [86, 86], l: ik(24, 3, "u"), m: ik(26, 3, "u") }, label: "Lie back, knees bent, feet flat", move: 800, hold: 300 },
-        { pose: { hip: [2, 26], t: -55, h: -35, a: [88, 88], b: [86, 86], l: ik(24, 3, "u"), m: ik(26, 3, "u") }, label: "Squeeze the glutes, lift the hips", move: 850, hold: 700 },
+        { pose: { ...SUPINE, ...ARMS_DOWN, l: ik(20, 3, "u"), m: ik(20, 3, "u") }, label: "Lie back, knees bent, feet flat", move: 1000, hold: 300 },
+        { pose: { hip: [-5.4, 25], t: -51, h: -39, gz: 0, ...ARMS_DOWN, l: ik(20, 3, "u"), m: ik(20, 3, "u") }, label: "Squeeze the glutes, lift the hips", move: 850, hold: 800 },
       ],
     },
   },
@@ -597,10 +714,11 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       dumbbells: true,
+      hands: { palm: "in" },
       highlight: ["legs", "torso"],
       frames: [
-        { pose: stand(0, { a: [0, 0], b: [2, 2], l: ik(2, 3), m: ik(4, 3) }), label: "Stand tall, weights at the thighs", move: 750, hold: 300 },
-        { pose: { hip: [-12, 47], t: 104, h: 8, a: [0, 0], b: [2, 2], l: ik(2, 3), m: ik(4, 3) }, label: "Hips back, flat back", move: 1000, hold: 350 },
+        { pose: stand(0, { hip: [-0.6, 48.4], a: [10, 14], b: [10, 14], za: -1.5, zb: -1.5, gz: 0.5 }), label: "Stand tall, weights at the thighs", move: 850, hold: 300 },
+        { pose: { hip: [-13, 45], t: 107, h: 4, a: [-10, -8], b: [-10, -8], za: -1.5, zb: -1.5, l: ik(0, 3), m: ik(0, 3), gz: 0.05 }, label: "Hips back, flat back", move: 1200, hold: 350 },
       ],
     },
   },
@@ -629,10 +747,11 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["legs"],
+      hands: { planted: "wall" },
       props: [{ kind: "wall", x: 30 }],
       frames: [
-        { pose: stand(0, { a: ik(29, 62, "d"), b: ik(29, 60, "d") }), label: "Hands lightly on the wall", move: 600, hold: 250 },
-        { pose: stand(0, { hip: [0, 54], a: ik(29, 62, "d"), b: ik(29, 60, "d"), l: ik(0, 8), m: ik(2, 8), ft: 50 }), label: "Rise onto the balls of the feet", move: 650, hold: 450 },
+        { pose: stand(0, { a: ik(30, 62, "d"), b: ik(30, 62, "d"), za: 0, zb: 0, gz: 0.8 }), label: "Hands lightly on the wall", move: 950, hold: 250 },
+        { pose: stand(0, { hip: [3.4, 53], a: ik(30, 62, "d"), b: ik(30, 62, "d"), za: 0, zb: 0, l: onBall(0, 47), m: onBall(0, 47), ft: 47, gz: 0.8 }), label: "Rise onto the balls of the feet", move: 650, hold: 550 },
       ],
     },
   },
@@ -663,10 +782,11 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["arms"],
+      hands: { planted: "wall" },
       props: [{ kind: "wall", x: 43 }],
       frames: [
-        { pose: { hip: [0, 48], t: 162, a: ik(41, 68, "d"), b: ik(41, 66, "d"), l: ik(-8, 3), m: ik(-6, 3) }, label: "Hands on the wall, body straight", move: 750, hold: 250 },
-        { pose: { hip: [6, 46], t: 145, a: ik(41, 68, "d"), b: ik(41, 66, "d"), l: ik(-8, 3), m: ik(-6, 3) }, label: "Bend the elbows, chest to the wall", move: 850, hold: 300 },
+        { pose: { hip: [1.5, 47.9], t: 168, a: ik(43, 69, "d"), b: ik(43, 69, "d"), za: 1.5, zb: 1.5, ea: 30, eb: 30, l: ik(-8, 3), m: ik(-8, 3), gz: 0.1 }, label: "Hands on the wall, body straight", move: 800, hold: 250 },
+        { pose: { hip: [12.8, 43.9], t: 153, a: ik(43, 69, "d"), b: ik(43, 69, "d"), za: 1.5, zb: 1.5, ea: 40, eb: 40, l: onBall(-8, 82), m: onBall(-8, 82), ft: 82, gz: 0.1 }, label: "Bend the elbows, chest to the wall", move: 1000, hold: 300 },
       ],
     },
   },
@@ -695,10 +815,11 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["arms"],
-      props: [{ kind: "box", x: 14, w: 22, h: 22, label: "bench" }],
+      hands: { planted: "floor" },
+      props: [{ kind: "box", x: 20, w: 24, h: 22, label: "bench" }],
       frames: [
-        { pose: { hip: [-11.6, 32.1], t: 128, a: ik(22, 23, "b"), b: ik(20, 23, "b"), l: ik(-48, 4, "d"), m: ik(-46, 4, "d") }, label: "Hands on the edge, body straight", move: 750, hold: 250 },
-        { pose: { hip: [-6.4, 23.5], t: 115, a: ik(22, 23, "b"), b: ik(20, 23, "b"), l: ik(-48, 4, "d"), m: ik(-46, 4, "d") }, label: "Lower the chest to the edge", move: 850, hold: 300 },
+        { pose: plank(-26.5, 42, 25, 22), label: "Hands on the edge, body straight", move: 800, hold: 250 },
+        { pose: plank(-26.5, 25, 25, 22), label: "Lower the chest to the edge", move: 1000, hold: 300 },
       ],
     },
   },
@@ -727,10 +848,13 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["arms"],
+      hands: { planted: "floor" },
       props: [{ kind: "mat" }],
       frames: [
-        { pose: { hip: [-1.1, 17.1], t: 125, a: ik(26, 1, "b"), b: ik(24, 1, "b"), l: [-55, -130], m: [-55, -128] }, label: "Knees down, straight line to the head", move: 750, hold: 250 },
-        { pose: { hip: [2.3, 9.8], t: 105, a: ik(26, 1, "b"), b: ik(24, 1, "b"), l: [-75, -130], m: [-75, -128] }, label: "Lower the chest, elbows at 45°", move: 850, hold: 300 },
+        { pose: kneePlank(-10.4, 41, 26), label: "Knees down, straight line to the head", move: 420, hold: 250 },
+        { pose: kneePlank(-10.4, 27, 26), move: 500, hold: 0 },
+        { pose: kneePlank(-10.4, 12, 26), label: "Lower the chest, elbows at 45°", move: 500, hold: 300 },
+        { pose: kneePlank(-10.4, 27, 26), move: 400, hold: 0 },
       ],
     },
   },
@@ -759,10 +883,11 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["arms", "torso"],
+      hands: { planted: "floor" },
       props: [{ kind: "mat" }],
       frames: [
-        { pose: PLANK_UP, label: "High plank, body in a straight line", move: 750, hold: 250 },
-        { pose: { ...PLANK_UP, hip: [7.1, 14], t: 101 }, label: "Lower the chest towards the floor", move: 850, hold: 250 },
+        { pose: plank(-38.6, 23, 28), label: "High plank, body in a straight line", move: 800, hold: 250 },
+        { pose: plank(-38.6, 5, 28), label: "Lower the chest towards the floor", move: 1000, hold: 250 },
       ],
     },
   },
@@ -791,10 +916,11 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["arms"],
+      hands: { planted: "floor" },
       props: [{ kind: "mat" }],
       frames: [
-        { pose: { hip: [-4, 46], t: 52, a: ik(22, 1, "b"), b: ik(20, 1, "b"), l: ik(-22, 4), m: ik(-20, 4) }, label: "Hips high, arms straight", move: 750, hold: 250 },
-        { pose: { hip: [2, 40], t: 37, a: ik(22, 1, "b"), b: ik(20, 1, "b"), l: ik(-22, 4), m: ik(-20, 4) }, label: "Lower the head between the hands", move: 900, hold: 250 },
+        { pose: { hip: [-4, 50], t: 47, a: ik(29, 1, "b"), b: ik(29, 1, "b"), za: 2, zb: 2, ea: 35, eb: 35, l: onBall(-20, 66), m: onBall(-20, 66), ft: 66, gz: 0 }, label: "Hips high, arms straight", move: 800, hold: 250 },
+        { pose: { hip: [-1, 47], t: 33, h: 6, a: ik(29, 1, "b"), b: ik(29, 1, "b"), za: 2, zb: 2, ea: 35, eb: 35, l: onBall(-20, 60), m: onBall(-20, 60), ft: 60, gz: 0 }, label: "Lower the head between the hands", move: 1050, hold: 250 },
       ],
     },
   },
@@ -823,10 +949,11 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["arms"],
-      props: [{ kind: "box", x: -36, w: 20, h: 22, label: "chair" }],
+      hands: { planted: "floor" },
+      props: [{ kind: "box", x: -37, w: 20, h: 22, label: "chair" }],
       frames: [
-        { pose: { hip: [-17, 29], t: 178, a: ik(-21, 23, "b"), b: ik(-19, 23, "b"), l: ik(8, 3, "u"), m: ik(10, 3, "u") }, label: "Hands on the edge, arms straight", move: 750, hold: 250 },
-        { pose: { hip: [-16, 15], t: 178, a: ik(-21, 23, "b"), b: ik(-19, 23, "b"), l: ik(8, 3, "u"), m: ik(10, 3, "u") }, label: "Bend the elbows straight back", move: 850, hold: 300 },
+        { pose: { hip: [-8.5, 29], t: 180, a: ik(-19, 22, "b"), b: ik(-19, 22, "b"), za: 0, zb: 0, ea: 4, eb: 4, l: ik(15, 3, "u"), m: ik(15, 3, "u"), gz: 0.8 }, label: "Hands on the edge, arms straight", move: 800, hold: 250 },
+        { pose: { hip: [-7, 16.5], t: 177, a: ik(-19, 22, "b"), b: ik(-19, 22, "b"), za: 0, zb: 0, ea: 4, eb: 4, l: ik(15, 3, "u"), m: ik(15, 3, "u"), gz: 0.8 }, label: "Bend the elbows straight back", move: 1000, hold: 300 },
       ],
     },
   },
@@ -855,10 +982,11 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["torso"],
+      hands: { palm: "in" },
       props: [{ kind: "mat" }],
       frames: [
-        { pose: { hip: [0, 5], t: 94, a: [92, 92], b: [91, 91], l: [-91, -91], m: [-90, -90] }, label: "Lie face down, arms long", move: 750, hold: 300 },
-        { pose: { hip: [0, 5], t: 100, c: -4, a: [100, 100], b: [98, 98], l: [-100, -100], m: [-98, -98] }, label: "Lift arms, chest and legs a little", move: 850, hold: 800 },
+        { pose: { hip: [0, 7.4], t: 90, a: [83, 84], b: [83, 84], za: 2, zb: 2, l: [-88, -87], m: [-88, -87], ft: -92, gz: 0 }, label: "Lie face down, arms long", move: 1000, hold: 350 },
+        { pose: { hip: [0, 7.6], t: 101, c: -3.5, h: -4, a: [101, 102], b: [101, 102], za: 2, zb: 2, l: [-99, -98], m: [-99, -98], ft: -100, gz: 0 }, label: "Lift arms, chest and legs a little", move: 850, hold: 1500 },
       ],
     },
   },
@@ -889,8 +1017,8 @@ export const EXERCISES: ExerciseDef[] = [
       dumbbells: true,
       highlight: ["arms", "torso"],
       frames: [
-        { pose: { hip: [-10, 46], t: 110, h: 6, a: [0, 0], b: [2, 2], l: ik(2, 3), m: ik(4, 3) }, label: "Hinge, let the weights hang", move: 700, hold: 250 },
-        { pose: { hip: [-10, 46], t: 110, h: 6, a: rel(-7, -13, "u"), b: rel(-6, -13, "u"), l: ik(2, 3), m: ik(4, 3) }, label: "Pull the elbows back to the hips", move: 750, hold: 350 },
+        { pose: { hip: [-11.5, 45.4], t: 114, h: 2, a: [0, 2], b: [0, 2], za: 0.5, zb: 0.5, l: ik(0, 3), m: ik(0, 3), gz: 0.05 }, label: "Hinge, let the weights hang", move: 850, hold: 250 },
+        { pose: { hip: [-11.5, 45.4], t: 115, h: 2, a: rel(-11, -13.5, "u"), b: rel(-11, -13.5, "u"), za: 0.5, zb: 0.5, ea: 12, eb: 12, l: ik(0, 3), m: ik(0, 3), gz: 0.05 }, label: "Pull the elbows back to the hips", move: 700, hold: 350 },
       ],
     },
   },
@@ -919,10 +1047,11 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "front",
       dumbbells: true,
+      hands: { palm: "in" },
       highlight: ["arms"],
       frames: [
-        { pose: { hip: [0, HIP], t: 180, a: [90, 178], b: [90, 178], l: ik(8, 3), m: ik(8, 3) }, label: "Weights at shoulder height", move: 700, hold: 250 },
-        { pose: { hip: [0, HIP], t: 180, a: [166, 176], b: [166, 176], l: ik(8, 3), m: ik(8, 3) }, label: "Press straight overhead", move: 800, hold: 300 },
+        { pose: { hip: [0, 48.8], t: 180, a: [58, 172], b: [58, 172], za: 5, zb: 5, ea: 4, eb: 4, l: ik(8, 3), m: ik(8, 3) }, label: "Weights at shoulder height", move: 950, hold: 250 },
+        { pose: { hip: [0, 48.8], t: 180, a: [164, 184], b: [164, 184], za: 2, zb: 2, ea: 4, eb: 4, l: ik(8, 3), m: ik(8, 3) }, label: "Press straight overhead", move: 800, hold: 300 },
       ],
     },
   },
@@ -951,10 +1080,12 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       dumbbells: true,
+      hands: { palm: "out" },
       highlight: ["arms"],
+      overlap: 0.2,
       frames: [
-        { pose: stand(0, { a: [-4, 2], b: [-2, 4] }), label: "Arms long, elbows at your sides", move: 650, hold: 250 },
-        { pose: stand(0, { a: [-4, 150], b: [-2, 146] }), label: "Curl up, elbows stay still", move: 750, hold: 300 },
+        { pose: stand(0, { hip: [0, 48.8], a: [-2, 4], b: [-2, 4], za: 3.4, zb: 3.4, ea: 4, eb: 4, gz: 0.8 }), label: "Arms long, elbows at your sides", move: 950, hold: 250 },
+        { pose: stand(0, { hip: [0, 48.8], a: [3, 140], b: [3, 140], za: 2.4, zb: 2.4, ea: 4, eb: 4, gz: 0.8 }), label: "Curl up, elbows stay still", move: 750, hold: 300 },
       ],
     },
   },
@@ -985,10 +1116,12 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["torso"],
+      hands: { fist: true },
       props: [{ kind: "mat" }],
+      breaths: 2,
       frames: [
-        { pose: { hip: [-2.1, 15.1], t: 102.7, a: [0, 90], b: [0, 92], l: ik(-47, 5, "d"), m: ik(-45, 5, "d") }, label: "Straight line from head to heels", move: 900, hold: 900 },
-        { pose: { hip: [-2.1, 15.9], t: 102.7, a: [0, 90], b: [0, 92], l: ik(-47, 5, "d"), m: ik(-45, 5, "d") }, label: "Brace the core and breathe", move: 900, hold: 900 },
+        { pose: plank(-46.5, 11.2, 0, 0, { a: [0, 88], b: [0, 88], ea: 2, eb: 2 }), label: "Straight line from head to heels", move: 1200, hold: 900 },
+        { pose: plank(-46.5, 11.5, 0, 0, { a: [0, 88], b: [0, 88], ea: 2, eb: 2 }), label: "Brace the core and breathe", move: 1200, hold: 900 },
       ],
     },
   },
@@ -1018,13 +1151,13 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["torso"],
+      hands: { planted: "floor" },
       props: [{ kind: "mat" }],
-      frames: [
-        { pose: QUAD, label: "Hands and knees, back flat", move: 700, hold: 250 },
-        { pose: { ...QUAD, a: [95, 95], m: [-95, -95] }, label: "Reach opposite arm and leg", move: 800, hold: 800 },
-        { pose: QUAD, label: "Back to the start", move: 700, hold: 250 },
-        { pose: { ...QUAD, b: [95, 95], l: [-95, -95] }, label: "Switch sides", move: 800, hold: 800 },
-      ],
+      frames: (() => {
+        const start: Keyframe = { pose: QUAD, label: "Hands and knees, back flat", move: 850, hold: 250 };
+        const reach: Keyframe = { pose: { ...QUAD, a: [104, 106], m: [-98, -97], fm: -20, sw: 1.4 }, label: "Reach opposite arm and leg", move: 950, hold: 1300 };
+        return [start, reach, { ...start, label: "Back to the start" }, flip(reach, "Switch sides")];
+      })(),
     },
   },
   {
@@ -1054,12 +1187,11 @@ export const EXERCISES: ExerciseDef[] = [
       view: "side",
       highlight: ["torso"],
       props: [{ kind: "mat" }],
-      frames: [
-        { pose: { ...SUPINE, a: [178, 178], b: [176, 176], l: [178, 90], m: [176, 90] }, label: "Arms up, knees over hips", move: 700, hold: 250 },
-        { pose: { ...SUPINE, a: [-100, -100], b: [176, 176], l: [178, 90], m: [100, 100] }, label: "Lower opposite arm and leg", move: 900, hold: 400 },
-        { pose: { ...SUPINE, a: [178, 178], b: [176, 176], l: [178, 90], m: [176, 90] }, label: "Back to the start", move: 800, hold: 200 },
-        { pose: { ...SUPINE, a: [178, 178], b: [-100, -100], l: [100, 100], m: [176, 90] }, label: "Switch sides", move: 900, hold: 400 },
-      ],
+      frames: (() => {
+        const start: Keyframe = { pose: { ...SUPINE, a: [180, 180], b: [180, 180], za: 0, zb: 0, l: [178, 90], m: [178, 90], ft: 160 }, label: "Arms up, knees over hips", move: 850, hold: 220 };
+        const lower: Keyframe = { pose: { ...SUPINE, a: [-96, -94], b: [180, 180], za: 1, zb: 0, l: [178, 90], m: [99, 97], ft: 160 }, label: "Lower opposite arm and leg", move: 1150, hold: 350 };
+        return [start, lower, { ...start, label: "Back to the start" }, flip(lower, "Switch sides")];
+      })(),
     },
   },
   {
@@ -1089,8 +1221,8 @@ export const EXERCISES: ExerciseDef[] = [
       highlight: ["torso"],
       props: [{ kind: "mat" }],
       frames: [
-        { pose: { ...SUPINE, a: [88, 88], b: [86, 86], l: ik(24, 3, "u"), m: ik(26, 3, "u") }, label: "Lie back, knees bent", move: 700, hold: 250 },
-        { pose: { hip: [0, 5], t: -122, c: 5, a: [95, 95], b: [93, 93], l: ik(24, 3, "u"), m: ik(26, 3, "u") }, label: "Curl the shoulders up", move: 700, hold: 400 },
+        { pose: { ...SUPINE, a: [84, 88], b: [84, 88], za: 1.5, zb: 1.5, l: ik(22, 3, "u"), m: ik(22, 3, "u") }, label: "Lie back, knees bent", move: 950, hold: 250 },
+        { pose: { hip: [0, 8.2], t: -107, c: 4.5, h: -12, gz: 0, a: [97, 99], b: [97, 99], za: 0.5, zb: 0.5, l: ik(22, 3, "u"), m: ik(22, 3, "u") }, label: "Curl the shoulders up", move: 750, hold: 400 },
       ],
     },
   },
@@ -1121,10 +1253,15 @@ export const EXERCISES: ExerciseDef[] = [
       view: "side",
       highlight: ["torso", "legs"],
       props: [{ kind: "mat" }],
-      frames: [
-        { pose: { hip: [0, 5], t: -120, c: 4, a: rel(-12, 7, "u"), b: rel(-10, 8, "u"), l: [-150, 95], m: [100, 100] }, label: "Knee in, elbow to the opposite knee", move: 600, hold: 250 },
-        { pose: { hip: [0, 5], t: -124, c: 4, a: rel(-12, 7, "u"), b: rel(-10, 8, "u"), l: [100, 100], m: [-150, 95] }, label: "Switch sides, slow and controlled", move: 600, hold: 250 },
-      ],
+      frames: (() => {
+        const twist: Keyframe = {
+          pose: { hip: [0, 8.4], t: -115, c: 4, h: -10, gz: 0, a: rel(-9, 9, "u"), b: rel(-8, 10, "u"), za: -3, zb: -3, ea: 78, eb: 60, l: [-146, 92], m: [103, 101], fl: 140, fm: 130, tw: -26, pw: -4 },
+          label: "Knee in, elbow to the opposite knee",
+          move: 850,
+          hold: 220,
+        };
+        return [twist, flip(twist, "Switch sides, slow and controlled")];
+      })(),
     },
   },
   {
@@ -1154,8 +1291,8 @@ export const EXERCISES: ExerciseDef[] = [
       highlight: ["torso", "legs"],
       props: [{ kind: "mat" }],
       frames: [
-        { pose: { ...SUPINE, a: [88, 88], b: [86, 86], l: [96, 96], m: [95, 95] }, label: "Legs long, just off the floor", move: 1300, hold: 250 },
-        { pose: { ...SUPINE, a: [88, 88], b: [86, 86], l: [178, 178], m: [176, 176] }, label: "Raise the legs to vertical", move: 900, hold: 300 },
+        { pose: { ...SUPINE, ...ARMS_DOWN, l: [96, 95], m: [96, 95], ft: 165 }, label: "Legs long, just off the floor", move: 1500, hold: 200 },
+        { pose: { ...SUPINE, ...ARMS_DOWN, l: [174, 171], m: [174, 171], ft: 235 }, label: "Raise the legs to vertical", move: 1100, hold: 300 },
       ],
     },
   },
@@ -1185,10 +1322,17 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["torso"],
-      frames: [
-        { pose: stand(0, { a: rel(-5, 13, "f"), b: rel(-4, 13, "f") }), label: "Stand tall, hands behind the head", move: 500, hold: 150 },
-        { pose: { hip: [0, HIP], t: 164, c: 4, a: rel(2, 12, "f"), b: rel(3, 12, "f"), l: [100, 8], m: ik(2, 3) }, label: "Knee up, crunch down to it", move: 550, hold: 250 },
-      ],
+      frames: (() => {
+        const arms = { za: -3.2, zb: -3.2, ea: 72, eb: 72 };
+        const tall: Keyframe = { pose: stand(0, { a: rel(-3, 11, "f"), b: rel(-3, 11, "f"), ...arms, gz: 0.8 }), label: "Stand tall, hands behind the head", move: 560, hold: 160 };
+        const crunch: Keyframe = {
+          pose: { hip: [-1.5, 48.4], t: 164, c: 4, h: -8, a: rel(1, 11.5, "f"), b: rel(1, 11.5, "f"), ...arms, ea: 50, eb: 50, l: [104, 10], m: ik(0, 3), sw: -2.4, rl: 4, tw: -8, gz: 0.1 },
+          label: "Knee up, crunch down to it",
+          move: 620,
+          hold: 240,
+        };
+        return [tall, crunch, tall, flip(crunch, "Alternate sides")];
+      })(),
     },
   },
 
@@ -1218,13 +1362,13 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["arms"],
-      wrap: true,
+      overlap: 0,
+      armCircles: true,
       frames: [
-        { pose: stand(0, { a: [0, 0], b: [6, 6] }), label: "Big, slow circles", move: 0, hold: 0 },
-        { pose: stand(0, { a: [90, 90], b: [96, 96] }), label: "Forward", move: 500, hold: 0 },
-        { pose: stand(0, { a: [180, 180], b: [186, 186] }), label: "Up", move: 500, hold: 0 },
-        { pose: stand(0, { a: [270, 270], b: [276, 276] }), label: "Back", move: 500, hold: 0 },
-        { pose: stand(0, { a: [360, 360], b: [366, 366] }), label: "Down", move: 500, hold: 0 },
+        { pose: stand(0, { a: [0, 2], b: [0, 2], za: 3, zb: 3, gz: 0.8 }), label: "Big, slow circles", move: 620, hold: 0 },
+        { pose: stand(0, { a: [90, 92], b: [90, 92], za: 3, zb: 3, gz: 0.8 }), label: "Forward", move: 620, hold: 0 },
+        { pose: stand(0, { a: [178, 180], b: [178, 180], za: 5, zb: 5, gz: 0.8 }), label: "Up", move: 620, hold: 0 },
+        { pose: stand(0, { a: [270, 272], b: [270, 272], za: 31, zb: 31, gz: 0.8 }), label: "Back", move: 620, hold: 0 },
       ],
     },
   },
@@ -1254,10 +1398,10 @@ export const EXERCISES: ExerciseDef[] = [
       view: "front",
       highlight: ["torso"],
       frames: [
-        { pose: { hip: [0, HIP], t: 180, a: [8, 4], b: [8, 4], l: ik(8, 3), m: ik(8, 3) }, label: "Stand tall", move: 700, hold: 250 },
-        { pose: { hip: [-2, HIP], t: 163, a: [4, 2], b: [195, 215], l: ik(8, 3), m: ik(8, 3) }, label: "Reach over and bend to the side", move: 1000, hold: 900 },
-        { pose: { hip: [0, HIP], t: 180, a: [8, 4], b: [8, 4], l: ik(8, 3), m: ik(8, 3) }, label: "Back to the middle", move: 800, hold: 250 },
-        { pose: { hip: [2, HIP], t: 197, a: [195, 215], b: [4, 2], l: ik(8, 3), m: ik(8, 3) }, label: "Switch sides", move: 1000, hold: 900 },
+        { pose: { hip: [0, 48.8], t: 180, a: [10, 8], b: [10, 8], l: ik(8, 3), m: ik(8, 3) }, label: "Stand tall", move: 1000, hold: 250 },
+        { pose: { hip: [2, 48.6], t: 161, c: 2.5, a: [-14, -8], b: [176, 202], za: 2, zb: 1, l: ik(8, 3), m: ik(12, 3) }, label: "Reach over and bend to the side", move: 1200, hold: 1200 },
+        { pose: { hip: [0, 48.8], t: 180, a: [10, 8], b: [10, 8], l: ik(8, 3), m: ik(8, 3) }, label: "Back to the middle", move: 1000, hold: 250 },
+        { pose: { hip: [-2, 48.6], t: 199, c: -2.5, a: [176, 202], b: [-14, -8], za: 1, zb: 2, l: ik(8, 3), m: ik(4, 3) }, label: "Switch sides", move: 1200, hold: 1200 },
       ],
     },
   },
@@ -1286,10 +1430,12 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["torso"],
+      hands: { planted: "floor" },
       props: [{ kind: "mat" }],
+      breaths: 1,
       frames: [
-        { pose: { ...QUAD, t: 110, c: -7, h: 24 }, label: "Cow: belly down, chest up (breathe in)", move: 1200, hold: 500 },
-        { pose: { ...QUAD, t: 117, c: 9, h: -40 }, label: "Cat: round the back (breathe out)", move: 1200, hold: 500 },
+        { pose: { ...QUAD, t: 112, c: -6, h: 38 }, label: "Cow: belly down, chest up (breathe in)", move: 1700, hold: 450 },
+        { pose: { ...QUAD, hip: [-14, 25.6], t: 112, c: 8, h: -48 }, label: "Cat: round the back (breathe out)", move: 1700, hold: 450 },
       ],
     },
   },
@@ -1318,12 +1464,21 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["torso"],
+      hands: { planted: "floor" },
       props: [{ kind: "mat" }],
-      frames: [
-        { pose: QUAD, label: "Start on hands and knees", move: 800, hold: 300 },
-        { pose: { hip: [-18, 10], t: 88, c: 6, h: -10, a: [76, 88], b: [74, 88], l: ik(-19, 3), m: ik(-17, 3), ft: -90 }, label: "Sit back, reach forward, relax", move: 1300, hold: 1200 },
-        { pose: { hip: [-18, 10.6], t: 88, c: 7, h: -10, a: [76, 88], b: [74, 88], l: ik(-19, 3), m: ik(-17, 3), ft: -90 }, label: "Breathe slowly", move: 900, hold: 900 },
-      ],
+      breaths: 3,
+      frames: (() => {
+        const knees = { kl: 22, km: 22 };
+        const half: Pose = { ...QUAD, ...knees, hip: [-26.5, 22.3], t: 100, h: -8, a: ik(20, 1, "b"), b: ik(20, 1, "b"), l: [33, -90], m: [33, -90] };
+        const rest: Pose = { ...QUAD, ...knees, hip: [-35, 12.6], t: 88, c: 4.5, h: -6, a: ik(26, 1, "b"), b: ik(26, 1, "b"), ea: 55, eb: 55, l: [66, -90], m: [66, -90] };
+        return [
+          { pose: { ...QUAD, ...knees }, label: "Start on hands and knees", move: 900, hold: 350 },
+          { pose: half, move: 900, hold: 0 },
+          { pose: rest, label: "Sit back, reach forward, relax", move: 900, hold: 1500 },
+          { pose: { ...rest, c: 5 }, label: "Breathe slowly", move: 900, hold: 1500 },
+          { pose: half, move: 900, hold: 0 },
+        ];
+      })(),
     },
   },
   {
@@ -1351,9 +1506,10 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["legs"],
+      breaths: 2,
       frames: [
-        { pose: stand(0), label: "Stand tall, soft knees", move: 900, hold: 300 },
-        { pose: { hip: [-8, 48], t: 112, h: 10, a: [0, 4], b: [2, 6], l: ik(0, 3), m: ik(2, 3) }, label: "Hinge forward, hands to the shins", move: 1300, hold: 1600 },
+        { pose: stand(0, { hip: [0, 48.8], gz: 0.6 }), label: "Stand tall, soft knees", move: 1500, hold: 300 },
+        { pose: { hip: [-10, 46.8], t: 96, c: 2, h: 2, a: [-16, -10], b: [-16, -10], za: 0, zb: 0, l: ik(0, 3), m: ik(0, 3), gz: 0 }, label: "Hinge forward, hands to the shins", move: 1600, hold: 2200 },
       ],
     },
   },
@@ -1383,10 +1539,12 @@ export const EXERCISES: ExerciseDef[] = [
     anim: {
       view: "side",
       highlight: ["legs"],
-      frames: [
-        { pose: stand(0), label: "Stand tall", move: 800, hold: 300 },
-        { pose: stand(0, { a: { to: "ankleN", bend: "b" }, b: [80, 86], l: [4, -165] }), label: "Hold the ankle, knees together", move: 1100, hold: 1700 },
-      ],
+      breaths: 2,
+      frames: (() => {
+        const tall: Keyframe = { pose: stand(0, { gz: 0.9 }), label: "Stand tall", move: 1100, hold: 300 };
+        const hold: Keyframe = { pose: stand(0, { hip: [1, 48.9], t: 178, a: { to: "ankleN", bend: "b" }, b: [58, 74], zb: 8, l: [-3, -148], sw: -2.8, ea: 20, gz: 0.9 }), label: "Hold the ankle, knees together", move: 1300, hold: 2200 };
+        return [tall, hold, tall, flip({ ...hold, pose: { ...hold.pose } }, "Switch legs")];
+      })(),
     },
   },
 ];

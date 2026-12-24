@@ -1,10 +1,11 @@
-import { CircleAlert, Database, Flag, ListChecks, type LucideIcon, Salad, Search, Users } from "lucide-react";
+import { ChevronRight, CircleAlert, Database, Dumbbell, Flag, ListChecks, type LucideIcon, Salad, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { adminResolveReport } from "@/app/actions/admin";
 import { ActionButton } from "@/components/ActionButton";
 import { FoodThumb, PageTitle, SectionHead, SourceBadge } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { EXERCISES } from "@/lib/workout/exercises";
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireAdmin();
@@ -62,6 +63,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           );
         })}
       </section>
+
+      <Link href="/admin/workouts" className="card flex items-center gap-3.5 p-4 transition hover:-translate-y-0.5">
+        <span className="well h-11 w-11 bg-accent-soft text-accent" aria-hidden>
+          <Dumbbell size={21} strokeWidth={2.1} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">All workouts</span>
+          <span className="block text-caption text-muted">See all {EXERCISES.length} exercises with their animations and instructions</span>
+        </span>
+        <ChevronRight size={18} strokeWidth={2.2} className="text-muted" aria-hidden />
+      </Link>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
         <section className="card h-fit p-5">
