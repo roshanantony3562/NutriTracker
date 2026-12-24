@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronRight, Clock, Dumbbell, Flame, ListChecks, Play, RotateCcw, Timer } from "lucide-react";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { completeExercise, undoExercise } from "@/app/actions/workout";
 import { ProgressRing } from "@/components/ui";
 import type { ExerciseItemDTO, SessionDTO } from "@/lib/workout/data";
@@ -14,6 +14,7 @@ import { CharacterSwitch } from "./CharacterSwitch";
 import { FigureStill } from "./Figure3D";
 import type { Character } from "@/lib/workout/render";
 import { WorkoutPlayer } from "./WorkoutPlayer";
+import { useSaving } from "@/components/saving";
 
 const INTENSITY: Record<string, string> = { low: "Gentle", moderate: "Moderate", high: "Challenging" };
 
@@ -148,7 +149,7 @@ function Tile({ icon: I, label, value, hint }: { icon: typeof Clock; label: stri
 function ExerciseRow({ it, onOpen, onStartHere }: { it: ExerciseItemDTO; onOpen: () => void; onStartHere: () => void }) {
   const character = useCharacter();
   const ex = getExercise(it.slug);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
   const [err, setErr] = useState<string | null>(null);
   const isDone = it.status === "done";
   const skipped = it.status === "skipped";

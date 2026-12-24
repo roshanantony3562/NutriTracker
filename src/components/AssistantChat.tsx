@@ -27,12 +27,13 @@ import {
   Wheat,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { analyzeFoodImage, askAssistant, getAssistantSuggestions } from "@/app/actions/assistant";
 import { AquaShell, DropBot } from "@/components/assistant/AquaShell";
 import { PhotoCard, photoForUpload, photoSummary, photoThumb } from "@/components/assistant/PhotoEstimate";
 import type { AiSuggestion, PhotoAnalysis } from "@/lib/ai/gemini";
 import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/limits";
+import { useSaving } from "@/components/saving";
 
 type Message = {
   id: string;
@@ -357,9 +358,9 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [sending, startSend] = useTransition();
-  const [loadingIdeas, startIdeas] = useTransition();
-  const [readingPhoto, startPhoto] = useTransition();
+  const [sending, startSend] = useSaving();
+  const [loadingIdeas, startIdeas] = useSaving();
+  const [readingPhoto, startPhoto] = useSaving();
   const [restored, setRestored] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useSaving } from "@/components/saving";
 
 type Result = { ok: boolean; error?: string; message?: string } | void;
 
@@ -20,7 +21,7 @@ export function ActionButton({
   pendingLabel?: string;
   ariaLabel?: string;
 }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
   const [msg, setMsg] = useState<{ error: boolean; text: string } | null>(null);
   return (
     <span className={`${className.includes("w-full") ? "flex w-full" : "inline-flex"} flex-col`}>

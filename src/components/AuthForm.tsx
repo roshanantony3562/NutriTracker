@@ -4,6 +4,7 @@ import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { type FormState, login, signup } from "@/app/actions/auth";
+import { useNudge } from "@/components/saving";
 
 function Field({
   id,
@@ -31,6 +32,7 @@ function Field({
 
 export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(mode === "login" ? login : signup, undefined);
+  useNudge(pending);
   const [show, setShow] = useState(false);
   return (
     <form action={action} className="space-y-4" noValidate>

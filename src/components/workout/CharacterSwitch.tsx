@@ -1,13 +1,14 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic } from "react";
 import { setDemoCharacter } from "@/app/actions/demoCharacter";
 import type { Character } from "@/lib/workout/render";
+import { useSaving } from "@/components/saving";
 
 /** "Demo: Woman | Man" segmented switch for the exercise figures. */
 export function CharacterSwitch({ value }: { value: Character }) {
   const [shown, setShown] = useOptimistic(value);
-  const [, start] = useTransition();
+  const [, start] = useSaving();
   const pick = (c: Character) => {
     if (c === shown) return;
     start(async () => {

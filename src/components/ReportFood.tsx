@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { reportFood } from "@/app/actions/foods";
+import { useSaving } from "@/components/saving";
 
 export function ReportFood({ foodId }: { foodId: string }) {
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState("");
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
   if (!open)
     return (
       <button type="button" className="btn-ghost text-xs" onClick={() => setOpen(true)}>

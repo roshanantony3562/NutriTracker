@@ -18,6 +18,7 @@ import {
   LIMITATIONS,
   SESSION_MINUTES,
 } from "@/lib/workout/types";
+import { useNudge } from "@/components/saving";
 
 const PICK =
   "cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-ink has-[:checked]:ring-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
@@ -26,6 +27,7 @@ const CARD =
 
 export function FitnessProfileForm({ values, setup = false }: { values: FitnessFormValues; setup?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveFitnessProfile, undefined);
+  useNudge(pending);
   return (
     <form action={action} className="space-y-7">
       {setup && <input type="hidden" name="setup" value="1" />}

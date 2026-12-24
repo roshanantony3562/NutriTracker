@@ -2,10 +2,11 @@
 
 import { Check } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { saveManualProduct } from "@/app/actions/foods";
 import { DIET_LABEL, DIETS, MEAL_LABEL, type MealType, NUTRIENT_KEYS, NUTRIENT_META } from "@/lib/nutrition/types";
 import { ServingPicker } from "./ServingPicker";
+import { useSaving } from "@/components/saving";
 
 const TYPES = [
   ["packaged", "Packaged product"],
@@ -20,7 +21,7 @@ const TYPES = [
  */
 export function ManualFoodForm({ date, meal }: { date: string; meal: MealType }) {
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
   const [foodId, setFoodId] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 

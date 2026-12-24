@@ -2,12 +2,13 @@
 
 import { Check, LoaderCircle, NotebookPen, ScanSearch } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { logPhotoEstimate } from "@/app/actions/assistant";
 import type { PhotoAnalysis } from "@/lib/ai/gemini";
 import { newClientKey } from "@/lib/clientKey";
 import { nextMealType } from "@/lib/engine/mealType";
 import { MEAL_LABEL, MEAL_TYPES, type MealType } from "@/lib/nutrition/types";
+import { useSaving } from "@/components/saving";
 
 /* ------------------------------------------------------------------ */
 /* Image helpers (browser)                                              */
@@ -114,7 +115,7 @@ export function PhotoCard({ analysis, thumb, logged, onLogged }: { analysis: Pho
   const [meal, setMeal] = useState<MealType>(() => nextMealType([], new Date().getHours()));
   const [error, setError] = useState<string | null>(null);
   const [key] = useState(newClientKey);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
   const t = totals(picked, foods, scale);
   const count = picked.filter(Boolean).length;
   const conf = CONFIDENCE[analysis.confidence];

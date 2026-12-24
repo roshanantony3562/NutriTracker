@@ -1,11 +1,12 @@
 "use client";
 
 import { GlassWater, Milk, Plus } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { addWater } from "@/app/actions/water";
+import { useSaving } from "@/components/saving";
 
 export function WaterQuickAdd({ date, custom = false }: { date: string; custom?: boolean }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
   const [error, setError] = useState<string | null>(null);
   const [ml, setMl] = useState("");
   const add = (amount: number) =>

@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { createRecipe } from "@/app/actions/foods";
 import { FoodThumb } from "@/components/ui";
 import { MEAL_LABEL, MEAL_TYPES, type MealType } from "@/lib/nutrition/types";
+import { useSaving } from "@/components/saving";
 
 interface Ing {
   foodId: string;
@@ -86,7 +87,7 @@ export function RecipeBuilder() {
   const [meals, setMeals] = useState<MealType[]>(["lunch", "dinner"]);
   const [ings, setIngs] = useState<Ing[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
 
   return (
     <form
