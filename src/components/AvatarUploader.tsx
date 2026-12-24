@@ -2,8 +2,9 @@
 
 import { Camera, LoaderCircle, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { removeAvatar, uploadAvatar } from "@/app/actions/avatar";
+import { useSaving } from "@/components/saving";
 
 /**
  * Shrink a picked photo in the browser before upload (big phone photos are several MB).
@@ -36,7 +37,7 @@ export function AvatarUploader({ src, initials, name }: { src: string | null; in
   const router = useRouter();
   const [preview, setPreview] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
   const shown = preview ?? src;
 
   const pick = (file: File | undefined) => {

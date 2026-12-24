@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { addLogItem } from "@/app/actions/meals";
 import { newClientKey } from "@/lib/clientKey";
 import { scaleNutrients } from "@/lib/nutrition/calc";
 import { FoodThumb, NUTRIENT_STYLE, SourceBadge } from "@/components/ui";
 import { MEAL_LABEL, type MealType, type NutrientKey, type NutrientValues } from "@/lib/nutrition/types";
+import { useSaving } from "@/components/saving";
 
 interface FoodDetail {
   id: string;
@@ -45,7 +46,7 @@ export function ServingPicker({
   const [servingId, setServingId] = useState("");
   const [qty, setQty] = useState(String(initialQty));
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
   // One key per picker: a double tap or a retry after a dropped response can't add the item twice.
   const clientKey = useRef<string | null>(null);
   if (clientKey.current === null) clientKey.current = newClientKey();

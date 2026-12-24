@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { adminUpdateFood } from "@/app/actions/admin";
 import type { FormState } from "@/app/actions/auth";
 import { NUTRIENT_KEYS, NUTRIENT_META, type NutrientValues } from "@/lib/nutrition/types";
+import { useNudge } from "@/components/saving";
 
 export function AdminFoodForm({
   food,
@@ -11,6 +12,7 @@ export function AdminFoodForm({
   food: { id: string; name: string; source: string; verified: boolean; costInr: number | null; referenceQty: number; unit: string; per: NutrientValues };
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(adminUpdateFood, undefined);
+  useNudge(pending);
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="id" value={food.id} />

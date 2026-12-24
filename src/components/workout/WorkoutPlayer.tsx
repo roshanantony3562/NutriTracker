@@ -1,13 +1,14 @@
 "use client";
 
 import { BookOpen, Check, ChevronLeft, ChevronRight, Minus, Pause, Play, Plus, SkipForward, Trophy, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { completeExercise, finishWorkout, logSet, pauseWorkout, skipExercise, startWorkout } from "@/app/actions/workout";
 import type { ExerciseItemDTO, SessionDTO } from "@/lib/workout/data";
 import { clock, prescriptionText } from "@/lib/workout/format";
 import { PHASE_LABEL, type Phase } from "@/lib/workout/types";
 import { ExerciseAnimation } from "./ExerciseAnimation";
 import { ExerciseSheet } from "./ExerciseSheet";
+import { useSaving } from "@/components/saving";
 
 function buzz() {
   try {
@@ -37,7 +38,7 @@ export function WorkoutPlayer({ session, startAt, onClose }: { session: SessionD
   const [paused, setPaused] = useState(!session.running && session.status !== "planned");
   const [error, setError] = useState<string | null>(null);
   const [tutorial, setTutorial] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
   const [, setNow] = useState(0);
   const workSec = useRef(0); // seconds spent on the current exercise (for "duration" tracking)
   const finished = session.status === "completed" && items.every((x) => x.status !== "pending");
@@ -55,7 +56,7 @@ export function WorkoutPlayer({ session, startAt, onClose }: { session: SessionD
         }
       });
     },
-    [],
+    [start],
   );
 
   // Opening the player starts (or resumes) the session timer.

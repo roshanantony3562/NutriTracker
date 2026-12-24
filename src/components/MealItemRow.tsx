@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { deleteLogItem, updateLogItem } from "@/app/actions/meals";
 import { FoodThumb } from "@/components/ui";
+import { useSaving } from "@/components/saving";
 
 interface Item {
   id: string;
@@ -34,7 +35,7 @@ export function MealItemRow({ item }: { item: Item }) {
   const [servingId, setServingId] = useState("");
   const [qty, setQty] = useState(String(item.servingQty));
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSaving();
 
   async function openEditor() {
     setEditing(true);

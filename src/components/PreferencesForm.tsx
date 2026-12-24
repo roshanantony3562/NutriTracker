@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import type { FormState } from "@/app/actions/auth";
 import { savePreferences } from "@/app/actions/profile";
 import { DIET_LABEL, DIETS } from "@/lib/nutrition/types";
+import { useNudge } from "@/components/saving";
 
 export interface PrefValues {
   name: string;
@@ -17,6 +18,7 @@ export interface PrefValues {
 
 export function PreferencesForm({ values, onboarding = false }: { values: PrefValues; onboarding?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(savePreferences, undefined);
+  useNudge(pending);
 
   return (
     <form action={action} className="space-y-4">

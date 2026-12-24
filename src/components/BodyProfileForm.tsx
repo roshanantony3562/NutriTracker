@@ -17,6 +17,7 @@ import {
   type WeightGoal,
   computePlan,
 } from "@/lib/nutrition/personal";
+import { useNudge } from "@/components/saving";
 
 export interface BodyValues {
   weightKg: number | null;
@@ -35,6 +36,7 @@ const inRange = (v: number, r: { min: number; max: number }) => Number.isFinite(
 
 export function BodyProfileForm({ values, setup = false }: { values: BodyValues; setup?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveBodyProfile, undefined);
+  useNudge(pending);
   const [v, setV] = useState({
     weightKg: values.weightKg?.toString() ?? "",
     heightCm: values.heightCm?.toString() ?? "",

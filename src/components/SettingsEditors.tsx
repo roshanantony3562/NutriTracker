@@ -6,6 +6,7 @@ import { useActionState, useState } from "react";
 import type { FormState } from "@/app/actions/auth";
 import { changePassword, saveProfileSection } from "@/app/actions/profile";
 import { DIET_LABEL, DIETS } from "@/lib/nutrition/types";
+import { useNudge } from "@/components/saving";
 
 /** Android-style switch. A real checkbox underneath, so forms post it without JS. */
 export function Switch({ name, defaultChecked, label, hint, onChange }: { name: string; defaultChecked?: boolean; label: string; hint?: string; onChange?: (on: boolean) => void }) {
@@ -42,6 +43,7 @@ function Status({ state }: { state: FormState }) {
 
 function SectionForm({ section, children, submit = "Save changes" }: { section: string; children: React.ReactNode; submit?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProfileSection, undefined);
+  useNudge(pending);
   return (
     <form action={action} className="card space-y-5 p-5">
       <input type="hidden" name="section" value={section} />
@@ -221,6 +223,7 @@ export function PrivacyEditor({ aiConsent }: { aiConsent: boolean }) {
 
 export function PasswordEditor() {
   const [state, action, pending] = useActionState<FormState, FormData>(changePassword, undefined);
+  useNudge(pending);
   return (
     <form action={action} className="card space-y-4 p-5">
       <h2 className="text-title font-semibold">Change password</h2>

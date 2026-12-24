@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useState } from "react";
 import type { FormState } from "@/app/actions/auth";
 import { deleteMyAccount, deleteMyLogs, deleteReminder, saveReminder } from "@/app/actions/profile";
+import { useNudge, useSaving } from "@/components/saving";
 
 interface Reminder {
   id: string;
@@ -17,7 +18,8 @@ interface Reminder {
 
 function ReminderForm({ r }: { r?: Reminder }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveReminder, undefined);
-  const [deleting, startDelete] = useTransition();
+  useNudge(pending);
+  const [deleting, startDelete] = useSaving();
   const [deleteError, setDeleteError] = useState<string | null>(null);
   return (
     <form action={action} className="space-y-2 rounded-lg border border-line p-3">
@@ -118,6 +120,7 @@ export function Reminders({ reminders }: { reminders: Reminder[] }) {
 
 function ConfirmDelete({ action, label, description }: { action: (s: FormState, f: FormData) => Promise<FormState>; label: string; description: string }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, undefined);
+  useNudge(pending);
   const inputId = `confirm-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
     <form action={formAction} className="space-y-2">

@@ -5,6 +5,7 @@ import { saveGoals } from "@/app/actions/goals";
 import type { FormState } from "@/app/actions/auth";
 import { NUTRIENT_STYLE } from "@/components/ui";
 import type { NutrientKey } from "@/lib/nutrition/types";
+import { useNudge } from "@/components/saving";
 
 interface Values {
   energyKcal: number;
@@ -30,6 +31,7 @@ const FIELDS: { name: keyof Values; label: string; unit: string; step?: string; 
 
 export function GoalsForm({ values }: { values: Values }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveGoals, undefined);
+  useNudge(pending);
   return (
     <form action={action} className="space-y-3">
       <div className="grid grid-cols-2 gap-3">

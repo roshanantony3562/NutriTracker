@@ -5,9 +5,11 @@ import { useActionState } from "react";
 import type { FormState } from "@/app/actions/auth";
 import { logWeight } from "@/app/actions/body";
 import { LIMITS } from "@/lib/nutrition/personal";
+import { useNudge } from "@/components/saving";
 
 export function WeightLogForm({ today, lastKg }: { today: string; lastKg: number | null }) {
   const [state, action, pending] = useActionState<FormState, FormData>(logWeight, undefined);
+  useNudge(pending);
   return (
     <form action={action} className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
