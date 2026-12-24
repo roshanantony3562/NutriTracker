@@ -1,14 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
-import { DEMO_COOKIE, ensureCurrentWeek } from "@/lib/workout/data";
-import { isCharacter } from "@/lib/workout/render";
+import { ensureCurrentWeek } from "@/lib/workout/data";
 import { DAYS_PER_WEEK, EQUIPMENT, EXPERIENCE_LEVELS, FITNESS_GOALS, LIMITATIONS, SESSION_MINUTES } from "@/lib/workout/types";
 import type { FormState } from "./auth";
 import type { ActionResult } from "./meals";
@@ -224,15 +222,4 @@ export async function undoExercise(itemId: string): Promise<ActionResult> {
     await prisma.workoutSession.updateMany({ where: { id: r.item.sessionId, userId: user.id }, data: { status: "paused", completedAt: null } });
   }
   return done();
-}
-
-/** Remember which demo athlete (female / male) to show in the exercise figures. */
-export async function setDemoCharacter(character: string): Promise<ActionResult> {
-  await requireUser();
-  if (!isCharacter(character)) return { ok: false, error: "Choose the woman or the man" };
-  (await cookies()).set(DEMO_COOKIE, character, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
-  revalidatePath("/workout", "layout");
-  revalidatePath("/dashboard");
-  revalidatePath("/admin/workouts");
-  return { ok: true };
 }
