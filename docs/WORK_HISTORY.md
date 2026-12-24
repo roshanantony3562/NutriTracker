@@ -1,6 +1,6 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 24 December 2026 (session 13, realistic workout demos, live)
+**Last updated:** 24 December 2026 (session 14, stuck-save fix, live)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
 **Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Latest checks (end of session 10):
@@ -470,11 +470,27 @@ Built on branch `workout-3d-upgrade` from the SQLite version (`c5d44b5`), merged
 - **Removed:** the unused `lift3d.ts` and its two tests.
 - **Claude Code skills** (on the user's computer, not in this repository): 28 three.js skills from `emiliodominguez/threejs-skills`, and the plugins `threejs-webgl`, `react-three-fiber`, `gsap-scrolltrigger` and `blender-web-pipeline`. A test project confirmed that React Three Fiber 9.8, Drei 10.7 and GSAP 3.15 build with the app's versions. None were added to the app: it stays on plain three.js, which is lighter.
 
+**Next steps:** see session 14.
+
+### Session 14: stuck-save fix, realistic characters on trial (24 Dec 2026)
+
+**Live (`bbfbcc8`, deployed to Vercel; no database change)**
+- **Bug:** after some seconds on a page, a save could be stored while its button stayed grey until something else redrew the page. First seen when marking an exercise done.
+- **Cause:** the React built into Next.js 15.5.31 can suspend the page update after a server action and miss the signal that its data arrived. No newer Next.js 15 exists; version 16 is a major upgrade and was not tried.
+- **Fix:** `src/components/saving.tsx`. While a save is pending, an invisible component (`SaveNudge`, in the root layout) redraws every 250 ms, so React looks again. Every screen that saves uses it. For new code: `useSaving` instead of `useTransition` for server actions, and `useNudge(pending)` next to `useActionState`.
+- **To reproduce the old bug:** new account, finish the workout setup, stay on `/workout` for 12 s without reloading, mark an exercise done.
+
+**Local trial only (not committed, not live)**
+- Two rigged characters from Microsoft Rocketbox (MIT licence) perform all 41 exercises in the user's local folder. They look more realistic than the built-in athletes, but have no glow on the working muscles.
+- The user has not yet decided whether they go live.
+
 **Next steps**
-1. Find a rigged woman and man (`.glb`, neutral standing pose, licence that allows use in an app). This is what is missing for characters as realistic as the videos.
-2. Decide whether to turn off the overlapping `threejs-webgl` and `react-three-fiber` plugins. Blender is not installed; it is only needed to prepare characters by hand.
+1. The user decides on the new characters; if yes, add the muscle glow first.
+2. Decide whether to turn off the overlapping `threejs-webgl` and `react-three-fiber` plugins.
 
 ## 6. Verification
+
+**Session 14 (release version, on a local PostgreSQL):** unit 156/156, smoke 58, actions 61, security 92, tsc, ESLint and production build pass. Headless Chrome at phone size: water, goals, workout plan, 3D viewer, marking and undoing an exercise, start/pause/resume, food search and the admin exercise list all pass. The local version was also checked on 29 pages at phone and desktop size: no errors, broken images or sideways scrolling. Live site, with one temporary account deleted afterwards: an exercise marked done after 12 s shows its tick in about 0.7 s, and no errors were logged. Not checked: a real phone, Safari or Firefox, Gemini replies.
 
 **Session 13 (merged version, on a local PostgreSQL):** unit 155/155, smoke and actions all pass, security 92/92, tsc, ESLint and production build pass. Live site, with one temporary account deleted afterwards: sign-up, plan, 3D viewer, athlete switch, saving an exercise, and the admin page refusing a normal user all work. Headless Chrome at phone and desktop sizes: viewer, guided workout with timers, and the admin page work without console errors. Not checked: the live admin page signed in as admin, a real phone, the 2D fallback, a `.glb` character inside the running app.
 
