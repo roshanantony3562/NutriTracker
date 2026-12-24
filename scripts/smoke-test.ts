@@ -43,6 +43,10 @@ async function main() {
   check("normal user cannot open /admin", userAdmin.status === 307 && !!userAdmin.location?.includes("/dashboard"), `${userAdmin.status}`);
   const adminPage = await get("/admin", adminToken);
   check("admin can open /admin", adminPage.status === 200 && adminPage.text.includes("Catalogue"));
+  const userLibrary = await get("/admin/workouts", demoToken);
+  check("normal user cannot open /admin/workouts", userLibrary.status === 307 && !!userLibrary.location?.includes("/dashboard"), `${userLibrary.status}`);
+  const adminLibrary = await get("/admin/workouts", adminToken);
+  check("admin sees every exercise at /admin/workouts", adminLibrary.status === 200 && ["March in place", "Burpees", "Standing quad stretch"].every((n) => adminLibrary.text.includes(n)));
 
   // --- Pages render with seeded data
   for (const [path, needle] of [

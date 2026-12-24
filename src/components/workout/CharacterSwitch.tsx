@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { setDemoCharacter } from "@/app/actions/workout";
+import { setDemoCharacter } from "@/app/actions/demoCharacter";
 import type { Character } from "@/lib/workout/render";
 
 /** "Demo: Woman | Man" segmented switch for the exercise figures. */

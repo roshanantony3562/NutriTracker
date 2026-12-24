@@ -1,6 +1,6 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 23 December 2026 (session 12, live on Vercel with Supabase)
+**Last updated:** 24 December 2026 (session 13, realistic workout demos; on branch `workout-3d-upgrade`, not live yet)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
 **Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Latest checks (end of session 10):
@@ -27,7 +27,7 @@
 | Catalogue | 12,794 foods in the DB: 57 seeded + 84 curated Indian foods (estimates) + 12,651 imported USDA foods (SR Legacy = verified source, FNDDS = estimate); 22 browse groups |
 | AI assistant | Optional, `/assistant` (session 8): Google Gemini via `@google/genai` on the server, default model `gemini-3.5-flash-lite`. Off without `GEMINI_API_KEY`; per user, only after AI consent. The Gap → Swap engine stays local and deterministic. Session 9: food photo recognition in the chat, "Ask AI" in the Log search, floating assistant button on every app page |
 | Food photos | Session 9: a food shows a photo only when Gemini verified it is exactly that food (`public/food/items/`, ~76 so far); every other food shows its icon tile. Category photos are no longer used as food photos |
-| Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in the database. Exercise demos are 3D athletes (woman or man, three.js) with a 2D fallback |
+| Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in the database. Exercise demos are 3D athletes (woman or man, three.js) with a 2D fallback; rebuilt in session 13 with realistic movement, Front/Side/Back views and optional `.glb` characters. Admins can browse all 41 exercises at `/admin/workouts` |
 | Branding | Session 10: **Vital · Health & Fitness**, ribbon logo (`public/brand/vital-mark.png`), PNG icons, favicon and manifest. Internal ids (package name, `nt_session` cookie, `@nutritrack.local` demo logins, repo name) unchanged |
 | Source control | Git repo on GitHub (session 8). Sessions 9–10 pushed on 22 Dec 2026 (commit `d200a2e`). Secrets, the database, backups and screenshots are git-ignored |
 
@@ -456,7 +456,27 @@ Full report, with every finding, test result and remaining risk: [`SECURITY_AUDI
 - **Live test** with two temporary accounts, deleted afterwards: all checks passed (results in section 6).
 - The user's local folder stays on the SQLite version (`c5d44b5`), so local and live data are separate.
 
+### Session 13: realistic workout demos, admin exercise library, 3D skills (24 Dec 2026)
+
+On branch `workout-3d-upgrade`, made from the SQLite version (`c5d44b5`). **Not merged into `main` and not deployed.**
+
+- **Movement:** all 41 exercises rebuilt with their own keyframes (`exercises.ts`), solved on a full skeleton (`rig.ts`): joint limits, planted feet and hands, seamless loops, captions in step with the instructions. `motion.test.ts` checks this for every exercise.
+- **Athletes:** one smooth skinned body per athlete (`body3d.ts`, `athleteShader.ts`), made in code. The look follows the user's two reference videos: woman in a coral top and charcoal leggings, man in a white T-shirt and khaki shorts. The videos are still poses filmed from all sides (no exercise movement, no model files), so they are a visual reference only and are not shown in the app.
+- **Viewer:** Front, Side and Back buttons, drag to turn, pause and reset. Changing the view never interrupts the movement.
+- **Own characters:** a rigged `.glb` can replace either athlete through `src/lib/workout/models.ts`; see [`workout-models.md`](workout-models.md). None is included yet.
+- **Admin:** `/admin/workouts` lists every exercise with search, filters and the full tutorial. Other users are sent to their dashboard. It shows no user's plans or logs.
+- **Tests:** the smoke and security scripts cover the new page. The smoke script now signs sessions with the current session version; before, it failed once the admin had signed out.
+- **Removed:** the unused `lift3d.ts` and its two tests.
+- **Claude Code skills** (on the user's computer, not in this repository): 28 three.js skills from `emiliodominguez/threejs-skills`, and the plugins `threejs-webgl`, `react-three-fiber`, `gsap-scrolltrigger` and `blender-web-pipeline`. A test project confirmed that React Three Fiber 9.8, Drei 10.7 and GSAP 3.15 build with the app's versions. None were added to the app: it stays on plain three.js, which is lighter.
+
+**Next steps**
+1. Find a rigged woman and man (`.glb`, neutral standing pose, licence that allows use in an app). This is what is missing for characters as realistic as the videos.
+2. Decide whether to turn off the overlapping `threejs-webgl` and `react-three-fiber` plugins. Blender is not installed; it is only needed to prepare characters by hand.
+3. Merge the branch into `main`, run all tests on PostgreSQL, then deploy.
+
 ## 6. Verification
+
+**Session 13 (workout demos, on SQLite):** unit 155/155, smoke all pass, security 92/92, tsc, ESLint and production build pass. Headless Chrome at phone and desktop sizes: viewer, guided workout with timers, and the admin page work without console errors. Not run: `test:actions`, the merge with the PostgreSQL version, a real phone, the 2D fallback, a `.glb` character inside the running app.
 
 **Session 12 (live site):**
 
@@ -576,7 +596,7 @@ Full report, with every finding, test result and remaining risk: [`SECURITY_AUDI
 - Workouts (session 10):
   - The plans are general fitness guidance from rules, not a coach or medical advice; the page says so and shows cautions for limitations.
   - Calories are estimates (MET × body weight × time; 70 kg assumed when no weight is known).
-  - The demos are stylised 3D figures built from simple shapes (not a sculpted, rigged model or video); each exercise moves in one plane, taken from its 2D animation. Older or low-end phones without WebGL get the 2D figure.
+  - The demo athletes are made in code, so faces, hair and cloth are simpler than in a sculpted character; a rigged `.glb` can replace them (session 13). Older or low-end phones without WebGL get the 2D figure.
   - Progress is saved per set and per exercise; a rest timer or countdown that is running when the page closes is not saved (the exercise resumes from its last saved set).
   - The plan lock is in memory (one process); between server instances, one-workout-per-day uniqueness and a retry prevent duplicate plans.
   - There are no custom exercises or hand-editing of plans yet.

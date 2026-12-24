@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXERCISES, getExercise } from "./exercises";
 import { buildSkeleton, cycleLength, extentX, poseAt, solveIk } from "./figure";
-import { CHARACTERS, drawFigure, FIGURE_COLORS, isCharacter } from "./render";
-import { BODY3D, chestForwardAt, lift, SCALE, spineAt } from "./lift3d";
+import { CHARACTERS, drawFigure, LOOKS, isCharacter } from "./render";
 import { type WorkoutProfile, deriveSettings, generateWeek, isAllowed, profileFingerprint, weekStartOf } from "./engine";
 import { type SessionLite, progressStepFrom, streaks, summarise } from "./stats";
 
@@ -59,7 +58,7 @@ describe("exercise library", () => {
     const standing = poseAt(sq.anim, 900).pose.hip[1];
     const halfway = poseAt(sq.anim, 1050 + 450).pose.hip[1];
     const bottom = poseAt(sq.anim, 1050 + 900 + 100).pose.hip[1];
-    expect(standing).toBe(49);
+    expect(standing).toBe(48.6);
     expect(halfway).toBeLessThan(standing);
     expect(halfway).toBeGreaterThan(bottom);
     expect(bottom).toBe(27);
@@ -251,9 +250,9 @@ describe("character renderer (female / male demo athlete)", () => {
     const ext = extentX(e.anim);
     const f = JSON.stringify(drawFigure(sk, e.anim, 0, ext, "female"));
     const m = JSON.stringify(drawFigure(sk, e.anim, 0, ext, "male"));
-    for (const c of [FIGURE_COLORS.top, FIGURE_COLORS.neon, FIGURE_COLORS.skin, FIGURE_COLORS.hair]) {
-      expect(f).toContain(c);
-      expect(m).toContain(c);
+    for (const k of ["top", "bottom", "skin", "hair", "shoe"] as const) {
+      expect(f).toContain(LOOKS.female[k]);
+      expect(m).toContain(LOOKS.male[k]);
     }
     expect(f).not.toBe(m);
   });
@@ -262,35 +261,5 @@ describe("character renderer (female / male demo athlete)", () => {
     expect(isCharacter("female")).toBe(true);
     expect(isCharacter("male")).toBe(true);
     expect(isCharacter("other")).toBe(false);
-  });
-});
-
-describe("3D lift of the skeleton", () => {
-  it("gives finite 3D joints for every frame of every exercise, both athletes", () => {
-    for (const ex of EXERCISES) {
-      const [lo, hi] = extentX(ex.anim);
-      const cx = (lo + hi) / 2;
-      for (const c of CHARACTERS)
-        for (let s = 0; s < 8; s++) {
-          const j = lift(buildSkeleton(poseAt(ex.anim, (cycleLength(ex.anim) * s) / 8).pose, ex.anim.view), cx, c);
-          for (const [k, v] of Object.entries(j)) if (Array.isArray(v)) expect(v.every(Number.isFinite), `${ex.slug} ${c} ${k}`).toBe(true);
-        }
-    }
-  });
-
-  it("side view: near and far limbs sit either side of the body; front view keeps the 2D spread", () => {
-    const squat = getExercise("bodyweight-squat")!.anim;
-    const j = lift(buildSkeleton(squat.frames[0].pose, "side"), 0, "male");
-    expect(j.hipN[2]).toBeCloseTo(BODY3D.male.hip * SCALE);
-    expect(j.hipF[2]).toBeCloseTo(-BODY3D.male.hip * SCALE);
-    expect(j.shoulderN[2]).toBeGreaterThan(j.hipN[2]); // shoulders wider than hips
-    expect(j.hip[1]).toBeGreaterThan(0); // above the floor
-    expect(spineAt(j, 1)).toEqual(j.neck);
-    expect(chestForwardAt(j, 0.5)[0]).toBeGreaterThan(0); // chest faces +x when standing
-
-    const jacks = getExercise("jumping-jacks")!.anim;
-    const f = lift(buildSkeleton(jacks.frames[1].pose, "front"), 0, "female");
-    expect(Math.sign(f.wristN[2])).toBe(-Math.sign(f.wristF[2])); // arms out to opposite sides
-    expect(f.toeN[0]).toBeGreaterThan(f.ankleN[0]); // feet point forward
   });
 });

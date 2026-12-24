@@ -124,7 +124,7 @@ async function main() {
     }
     const anonParse = await fetch(`${BASE}/api/parse`, { method: "POST", body: '{"text":"2 idli"}' });
     check("POST /api/parse → 401", anonParse.status === 401, String(anonParse.status));
-    for (const p of ["/dashboard", "/log", "/water", "/weight", "/body", "/goals", "/insights", "/settings", "/settings/security", "/workout", "/workout/history", "/assistant", "/recipes/new", "/admin", `/admin/food/${shared.id}`, `/food/${shared.id}`]) {
+    for (const p of ["/dashboard", "/log", "/water", "/weight", "/body", "/goals", "/insights", "/settings", "/settings/security", "/workout", "/workout/history", "/assistant", "/recipes/new", "/admin", "/admin/workouts", `/admin/food/${shared.id}`, `/food/${shared.id}`]) {
       const r = await sentTo(p, "/login");
       check(`page ${p.replace(shared.id, "<id>")} → /login at the edge, no content`, r.ok && r.viaHttp && !r.body.includes(shared.name), String(r.status));
     }
@@ -163,7 +163,7 @@ async function main() {
     const before = await prisma.food.findUniqueOrThrow({ where: { id: shared.id } });
     const forgedAdmin = await signSession({ userId: A.user.id, role: "admin", version: 0 }); // signed, but the database says "user"
     for (const [who, t] of [["user", A.token], ["user with a stale admin claim", forgedAdmin]] as const) {
-      for (const p of ["/admin", `/admin/food/${shared.id}`]) {
+      for (const p of ["/admin", "/admin/workouts", `/admin/food/${shared.id}`]) {
         const r = await sentTo(p, "/dashboard", t);
         check(`${who} can't open ${p.replace(shared.id, "<id>")}`, r.ok && !r.body.includes("Service health"), String(r.status));
       }

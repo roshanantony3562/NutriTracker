@@ -2,10 +2,20 @@
 
 import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { type Animation, type Pose } from "@/lib/workout/figure";
+import { type Animation, poseAt } from "@/lib/workout/figure";
 import { getExercise } from "@/lib/workout/exercises";
 import type { Character } from "@/lib/workout/render";
 import { FigureSvg, keyPose } from "./FigureSvg";
+
+/** Studio backdrop behind the athlete: keeps white shoes and shirts readable. */
+export const STUDIO = "bg-[radial-gradient(ellipse_at_50%_38%,#f7f6f4,#dcdbd9)]";
+
+const VIEWS = [
+  ["front", "Front"],
+  ["side", "Side"],
+  ["back", "Back"],
+] as const;
+type View = (typeof VIEWS)[number][0];
 
 type Model3D = typeof import("@/lib/workout/model3d");
 
@@ -17,36 +27,64 @@ function load3D(): Promise<Model3D | null> {
 }
 
 /**
- * The live 3D athlete for the tutorial: plays `pose` every frame; drag to turn the camera.
- * Shows the 2D figure until three.js has loaded, and keeps it when WebGL isn't available.
+ * The live athlete for the tutorial. It keeps its own clock, so nothing in React re-renders per frame:
+ * pausing holds the exact position, playing carries on from it, and turning the camera never touches it.
+ * Shows the 2D figure until the 3D one is ready, and keeps it when WebGL isn't available.
  */
-export function Figure3D({ anim, pose, character, extent, title }: { anim: Animation; pose: Pose; character: Character; extent: [number, number]; title?: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+export function Figure3D({
+  anim,
+  playing,
+  character,
+  extent,
+  title,
+  onStep,
+}: {
+  anim: Animation;
+  playing: boolean;
+  character: Character;
+  extent: [number, number];
+  title?: string;
+  /** The keyframe whose caption applies now; called only when it changes. */
+  onStep?: (frame: number) => void;
+}) {
+  const holder = useRef<HTMLDivElement>(null);
   const scene = useRef<InstanceType<Model3D["AthleteScene"]> | null>(null);
   const [ready, setReady] = useState<"loading" | "3d" | "2d">("loading");
-  const [turned, setTurned] = useState(false);
-  const poseRef = useRef(pose);
-  poseRef.current = pose;
+  /** The camera angle: the exercise's own, a standard one, or wherever the person dragged it. */
+  const [view, setView] = useState<View | "home" | "free">("home");
+  const clock = useRef(0);
+  const step = useRef(-1);
+  const [flat, setFlat] = useState(() => poseAt(anim, 0).pose);
+  const onStepRef = useRef(onStep);
+  useEffect(() => {
+    onStepRef.current = onStep;
+  });
 
-  // Create the scene once.
+  // Create the scene once. The canvas belongs to the scene, so its WebGL context can be released with it.
   useEffect(() => {
     let alive = true;
     let ro: ResizeObserver | null = null;
+    let made: InstanceType<Model3D["AthleteScene"]> | null = null;
+    const box = holder.current;
+    const canvas = document.createElement("canvas");
+    canvas.className = "absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing";
+    canvas.setAttribute("aria-hidden", "true");
+    const lost = () => alive && setReady("2d");
     load3D().then((m) => {
       if (!alive) return;
-      const el = canvas.current;
-      if (!m || !el) return setReady("2d");
+      if (!m || !box) return setReady("2d");
       try {
-        const s = new m.AthleteScene(el, { interactive: true });
-        scene.current = s;
-        const size = () => {
-          const r = el.getBoundingClientRect();
+        const s = new m.AthleteScene(canvas, { interactive: true });
+        made = scene.current = s;
+        box.append(canvas);
+        canvas.addEventListener("webglcontextlost", lost);
+        ro = new ResizeObserver(() => {
+          const r = box.getBoundingClientRect();
           if (r.width > 0) s.resize(r.width, r.height);
           s.render();
-        };
-        ro = new ResizeObserver(size);
-        ro.observe(el);
-        s.onUserTurn(() => setTurned(true));
+        });
+        ro.observe(box);
+        s.onUserTurn(() => setView("free"));
         setReady("3d");
       } catch {
         setReady("2d");
@@ -55,56 +93,116 @@ export function Figure3D({ anim, pose, character, extent, title }: { anim: Anima
     return () => {
       alive = false;
       ro?.disconnect();
-      scene.current?.dispose();
+      canvas.removeEventListener("webglcontextlost", lost);
+      made?.dispose();
+      canvas.remove();
       scene.current = null;
     };
   }, []);
 
-  // Exercise or athlete changed.
+  // Another exercise starts from its beginning.
   useEffect(() => {
-    const s = scene.current;
-    if (ready !== "3d" || !s) return;
-    s.setCharacter(character);
-    s.setExercise(anim);
-    setTurned(false);
-    s.setPose(poseRef.current);
-    s.render();
+    clock.current = 0;
+    step.current = -1;
+  }, [anim]);
+
+  // Exercise or athlete changed.
+  const [shown, setShown] = useState<string | null>(null);
+  useEffect(() => {
+    if (ready !== "3d") return;
+    let alive = true;
+    load3D().then(async (m) => {
+      try {
+        await m?.prepareAthlete(character);
+        const s = scene.current;
+        if (!alive || !s) return;
+        s.setCharacter(character);
+        s.setExercise(anim);
+        setView("home");
+        s.setTime(clock.current);
+        s.render();
+        setShown(character);
+      } catch {
+        if (alive) setReady("2d");
+      }
+    });
+    return () => {
+      alive = false;
+    };
   }, [ready, anim, character]);
 
-  // Every frame.
+  // The clock.
+  const live = ready === "3d" && shown !== null;
   useEffect(() => {
-    const s = scene.current;
-    if (ready !== "3d" || !s) return;
-    s.setPose(pose);
-    s.render();
-  }, [ready, pose]);
+    const show = (dt: number) => {
+      const s = scene.current;
+      if (live && s) {
+        s.setTime(clock.current);
+        s.render();
+        if (dt) s.pace(dt);
+      } else setFlat(poseAt(anim, clock.current).pose);
+      const { frame } = poseAt(anim, clock.current);
+      if (frame !== step.current) {
+        step.current = frame;
+        onStepRef.current?.(frame);
+      }
+    };
+    if (!playing) return;
+    let raf = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      const dt = last ? now - last : 0;
+      last = now;
+      // After a stall (tab in the background, slow page) carry on from here rather than jumping ahead.
+      clock.current += Math.min(dt, 80);
+      show(dt);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, live, anim]);
 
   return (
-    <div className="relative aspect-[160/138] w-full">
-      {ready !== "3d" && <FigureSvg anim={anim} pose={pose} extent={extent} character={character} className="absolute inset-0 h-full w-full" title={title} />}
-      <canvas
-        ref={canvas}
-        role={title ? "img" : undefined}
-        aria-label={title}
-        className={`absolute inset-0 h-full w-full touch-none cursor-grab active:cursor-grabbing ${ready === "3d" ? "" : "invisible"}`}
-      />
-      {ready === "3d" && (
-        <span className="pointer-events-none absolute bottom-2 left-2.5 rounded-full bg-white/85 px-2 py-0.5 text-caption font-semibold text-muted">
-          Drag to turn
-        </span>
-      )}
-      {ready === "3d" && turned && (
-        <button
-          type="button"
-          onClick={() => {
-            scene.current?.resetView();
-            scene.current?.render();
-            setTurned(false);
-          }}
-          className="absolute bottom-2 right-2 inline-flex min-h-9 items-center gap-1 rounded-full bg-white/90 px-3 text-caption font-semibold text-accent-deep shadow-sm ring-1 ring-line hover:bg-accent-soft"
-        >
-          <RotateCcw size={13} strokeWidth={2.6} aria-hidden /> Reset view
-        </button>
+    <div className="w-full">
+      <div className={`relative aspect-[160/138] w-full ${STUDIO}`} role={title ? "img" : undefined} aria-label={title}>
+        {!live && <FigureSvg anim={anim} pose={flat} extent={extent} character={character} className="absolute inset-0 h-full w-full" />}
+        <div ref={holder} className={`absolute inset-0 ${live ? "" : "invisible"}`} />
+        {live && view === "home" && (
+          <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-white/85 px-2 py-0.5 text-caption font-semibold text-muted">Drag to turn</span>
+        )}
+      </div>
+      {/* Below the picture, so nothing covers the feet. The row keeps its height while the athlete loads. */}
+      {ready !== "2d" && (
+        <div className={`flex min-h-[3.25rem] items-center justify-between gap-2 border-t border-line px-2 py-1.5 ${live ? "" : "invisible"}`}>
+          <div role="group" aria-label="Camera angle" className="inline-flex rounded-full bg-bg p-0.5 ring-1 ring-line">
+            {VIEWS.map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => {
+                  scene.current?.viewFrom(v);
+                  setView(v);
+                }}
+                className={`min-h-9 rounded-full px-3 text-caption font-semibold ${view === v ? "bg-accent-night text-white" : "text-accent-deep hover:bg-accent-soft"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {view !== "home" && (
+            <button
+              type="button"
+              onClick={() => {
+                scene.current?.resetView();
+                setView("home");
+              }}
+              className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3 text-caption font-semibold text-accent-deep ring-1 ring-line hover:bg-accent-soft"
+            >
+              <RotateCcw size={13} strokeWidth={2.6} aria-hidden /> Reset<span className="sr-only"> view</span>
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -152,6 +250,6 @@ export function FigureStill({
 
   if (!anim || !pose) return null;
   // eslint-disable-next-line @next/next/no-img-element -- a generated data URL; next/image can't optimise it
-  if (src) return <img src={src} alt={title ?? ""} className={`object-contain ${className}`} draggable={false} />;
+  if (src) return <img src={src} alt={title ?? ""} className={`rounded-xl object-contain ${STUDIO} ${className}`} draggable={false} />;
   return <FigureSvg anim={anim} pose={pose} character={character} className={className} title={title} />;
 }
