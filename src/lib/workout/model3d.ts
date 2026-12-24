@@ -91,6 +91,8 @@ interface Performer {
   /** Moves the body, and returns where its hands really are. `breath` runs from -1 (out) to 1 (in). */
   pose(rig: RigPose, breath: number): RigPose;
   grip(closed: boolean): void;
+  /** The top of the head, for bodies that differ in height from the exercise skeleton. */
+  top?(): THREE.Vector3;
   dispose(): void;
 }
 
@@ -335,6 +337,12 @@ export class AthleteScene {
       reachPts.push(...Object.values(joints), tip(bones.head, 0, 13.5), tip(bones.handR, 0, 9), tip(bones.handL, 0, 9), tip(bones.footR, 10, -3), tip(bones.footL, 10, -3), tip(bones.footR, -4, -3), tip(bones.footL, -4, -3), tip(bones.pelvis, -8, 0), tip(bones.tail, 0, -12.5));
     }
     for (const p of reachPts) p.multiplyScalar(S);
+    const who = this.athlete;
+    if (who?.top)
+      for (let s = 0; s < 24; s++) {
+        who.pose(solveRig(poseAt(anim, (total * s) / 24).pose, { view: anim.view, character: who.character, cx: this.cx, hands: anim.hands, props: anim.props }), 0);
+        reachPts.push(who.top());
+      }
     const top = Math.max(...reachPts.map((p) => p.y)) + 1.5 * S;
     const width = (hi - lo + 24) * S;
 

@@ -3,19 +3,20 @@
 
   The exercises are written once, for the bones of rig.ts. Each model bone is turned the way the
   matching rig bone turns, measured from the model's own resting pose (A-pose or T-pose), and the arms
-  and legs are then solved again with the model's own lengths so that hands and feet land where the
-  exercise puts them.
+  and legs are then solved again with the model's own lengths. Feet land where the exercise puts them.
+  Arms bend as much as the exercise bends them; when the hands carry weight in front of it, a body with
+  shorter arms leans until they reach.
 */
 import { Box3, Group, Matrix4, type Object3D, Quaternion, SkinnedMesh, TextureLoader, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Character } from "./render";
-import { boneFrame, LEG, type RigPose, SCALE, type Side, SOLE, solveLimb3D } from "./rig";
+import { ARM, boneFrame, LEG, type RigPose, SCALE, type Side, SOLE, solveLimb3D } from "./rig";
 
 const LIMB = ["upper", "fore", "hand", "thigh", "shin", "foot"] as const;
 type LimbBone = (typeof LIMB)[number];
 
-/** Bone names by common rig: Mixamo, Unreal, Character Creator, Blender (Rigify), VRM. */
+/** Bone names by common rig: Mixamo, Unreal, Character Creator, Blender (Rigify), VRM, 3ds Max (Biped). */
 const LIMB_NAMES: Record<LimbBone | "toes", RegExp> = {
   upper: /^(arm|upperarm|uparm)$/,
   fore: /^(forearm|lowerarm|loarm)$/,
@@ -23,9 +24,9 @@ const LIMB_NAMES: Record<LimbBone | "toes", RegExp> = {
   thigh: /^(upleg|upperleg|thigh)$/,
   shin: /^(leg|lowerleg|calf|shin)$/,
   foot: /^(foot|ankle)$/,
-  toes: /^(toebase|toes?|ball)$/,
+  toes: /^(toebase|toes?0?|ball)$/,
 };
-const FINGER = /(index|middle|mid|ring|pinky|little)/;
+const FINGER = /(index|middle|mid|ring|pinky|little|^finger[1-4])/; // Biped calls the thumb finger0
 
 /** "mixamorig:LeftForeArm", "forearm_l", "CC_Base_L_Forearm" → { side: "L", part: "forearm" }. */
 export function readBoneName(name: string): { side: Side | null; part: string } {
@@ -65,6 +66,35 @@ interface Mapped {
 }
 
 const UP = new Vector3(0, 1, 0);
+const SIDEWAYS = new Vector3(0, 0, 1);
+/** Lowest the middle of the head may be brought by leaning (rig units). */
+const HEAD_ROOM = 6.5;
+/** Lowest the shoulders may be brought above the hands: half the depth of a chest (rig units). */
+const CHEST_ROOM = 7.5;
+/** 0 below `a`, 1 above `b`, smooth in between. */
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** The point the body leans about: the feet when the legs are straight, the knees when kneeling tall, else the hips. */
+function leanPoint({ bones, joints }: RigPose): Vector3 {
+  const hip = joints.hipR.clone().add(joints.hipL).multiplyScalar(0.5);
+  const up = UP.clone().applyQuaternion(bones.pelvis.rot);
+  const shift = new Vector3();
+  let sum = 0;
+  for (const s of ["R", "L"] as const) {
+    const [h, k, a, b] = [joints[`hip${s}`], joints[`knee${s}`], joints[`ankle${s}`], joints[`ball${s}`]];
+    const thigh = h.clone().sub(k).normalize();
+    const kneeling = 1 - smooth(5, 9, k.y);
+    const straight = (1 - smooth(0.4, 1.4, thigh.angleTo(k.clone().sub(a)))) * (1 - smooth(5, 12, b.y));
+    const tall = 1 - smooth(0.35, 1.2, thigh.angleTo(up));
+    const w = straight + (tall - straight) * kneeling;
+    shift.addScaledVector(b.clone().lerp(k, kneeling).sub(hip), w);
+    sum += w;
+  }
+  return hip.addScaledVector(shift, 1 / Math.max(1, sum));
+}
 
 export class GltfAthlete {
   readonly group = new Group();
@@ -80,6 +110,8 @@ export class GltfAthlete {
   /** From the hips bone to midway between the hip joints, in the hips bone's own frame. */
   private readonly hipOffset = new Vector3();
   private readonly ankle: number;
+  /** From the head bone to the crown, in world units. */
+  private readonly crown: number;
 
   constructor(
     readonly character: Character,
@@ -126,6 +158,7 @@ export class GltfAthlete {
     const size = new Box3().setFromObject(root, true);
     if (size.isEmpty()) throw new Error("The model has no visible body");
     this.group.position.y = -size.min.y;
+    this.crown = size.max.y - at(need("head")).y;
     this.group.updateMatrixWorld(true);
 
     const map = (bone: Object3D, rest: Quaternion): Mapped => ({ bone, fix: rest.invert().multiply(bone.getWorldQuaternion(new Quaternion())) });
@@ -178,25 +211,92 @@ export class GltfAthlete {
     bone.updateMatrixWorld(true);
   }
 
-  pose(rig: RigPose): RigPose {
-    const { bones, joints } = rig;
-    const place = (v: Vector3) => v.clone().multiplyScalar(SCALE);
+  /** The top of the head, in world units. */
+  top(): Vector3 {
+    const up = UP.clone().applyQuaternion(this.head.bone.getWorldQuaternion(new Quaternion()).multiply(this.head.fix.clone().invert()));
+    return this.head.bone.getWorldPosition(new Vector3()).addScaledVector(up, this.crown);
+  }
 
-    // Trunk.
-    this.turn(this.hips, bones.pelvis.rot);
+  private trunk({ bones }: RigPose, lift: Vector3, lean: Quaternion, about: Vector3, front = 1) {
+    const tilt = (q: Quaternion) => lean.clone().multiply(q);
+    this.turn(this.hips, tilt(bones.pelvis.rot));
     const hips = this.hips.bone;
-    const lift = new Vector3(0, this.ankle - SOLE * SCALE, 0);
-    const target = place(bones.pelvis.pos).add(lift).sub(this.hipOffset.clone().applyQuaternion(hips.getWorldQuaternion(new Quaternion())));
+    const target = bones.pelvis.pos.clone().sub(about).applyQuaternion(lean).add(about).multiplyScalar(SCALE).add(lift);
+    target.sub(this.hipOffset.clone().applyQuaternion(hips.getWorldQuaternion(new Quaternion())));
     if (hips.parent) hips.parent.worldToLocal(target);
     hips.position.copy(target);
     hips.updateMatrixWorld(true);
     this.spine.forEach((b, i) => {
       const t = this.spine.length > 1 ? i / (this.spine.length - 1) : 1;
-      this.turn(b, bones.lumbar.rot.clone().slerp(bones.chest.rot, t));
+      this.turn(b, tilt(bones.lumbar.rot.clone().slerp(bones.chest.rot, t)));
     });
-    if (this.neck) this.turn(this.neck, bones.neck.rot);
-    this.turn(this.head, bones.head.rot);
+    if (this.neck) this.turn(this.neck, tilt(bones.neck.rot));
+    this.turn(this.head, bones.head.rot.clone().slerp(tilt(bones.head.rot), front)); // sitting, the eyes stay level
     this.group.updateMatrixWorld(true);
+  }
+
+  /**
+   * How far to lean so that each arm bearing weight is as stretched, for its length, as the exercise has it.
+   * `front` is 1 when the body is tipped towards its hands; one sitting between them (a dip) only leans if it can't reach.
+   */
+  private lean(rig: RigPose, about: Vector3, front: number): number {
+    const arms = (["R", "L"] as const).map((s) => {
+      const hand = rig.bones[`hand${s}`].pos;
+      return {
+        from: this.limbs[`upper${s}`].bone.getWorldPosition(new Vector3()).divideScalar(SCALE).sub(about),
+        hand: hand.clone().sub(about),
+        want: hand.distanceTo(rig.bones[`upper${s}`].pos) * this.armRatio(s),
+        most: this.armRatio(s) * (ARM.upper + ARM.fore) * 0.96,
+        w: rig.hold[s],
+      };
+    });
+    let angle = 0;
+    for (let i = 0; i < 5; i++) {
+      let [push, pull] = [0, 60]; // the constant keeps the lean small where it would hardly help
+      for (const { from, hand, want, most, w } of arms) {
+        const p = from.clone().applyAxisAngle(SIDEWAYS, angle);
+        const d = p.clone().sub(hand);
+        const len = d.length() || 1;
+        const slope = d.dot(new Vector3().crossVectors(SIDEWAYS, p)) / len;
+        const need = Math.min(len, most);
+        push += w * slope * (need + (want - need) * front - len);
+        pull += w * slope * slope;
+      }
+      angle = Math.min(0.6, Math.max(-0.6, angle + push / pull));
+    }
+    // Never so far that the head goes into the floor, or the chest into what the hands press on.
+    const keep = [{ p: this.head.bone.getWorldPosition(new Vector3()).add(this.top()).divideScalar(2 * SCALE).sub(about), least: HEAD_ROOM - about.y }];
+    if (rig.press === "floor") for (const { from, hand, w } of arms) if (w > 0) keep.push({ p: from, least: hand.y + CHEST_ROOM * w - 20 * (1 - w) });
+    const clear = (a: number) => keep.every(({ p, least }) => p.clone().applyAxisAngle(SIDEWAYS, a).y >= Math.min(least, p.y) - 1e-6);
+    if (!clear(angle)) {
+      let [ok, bad] = [0, angle];
+      for (let i = 0; i < 12; i++) {
+        const mid = (ok + bad) / 2;
+        if (clear(mid)) ok = mid;
+        else bad = mid;
+      }
+      angle = ok;
+    }
+    return angle;
+  }
+
+  private armRatio(s: Side) {
+    const [a, b] = this.lengths[`arm${s}`];
+    return (a + b) / SCALE / (ARM.upper + ARM.fore);
+  }
+
+  pose(rig: RigPose): RigPose {
+    const { bones, joints, hold, press } = rig;
+    const place = (v: Vector3) => v.clone().multiplyScalar(SCALE);
+
+    // Trunk.
+    const lift = new Vector3(0, this.ankle - SOLE * SCALE, 0);
+    const about = leanPoint(rig);
+    this.trunk(rig, lift, new Quaternion(), about);
+    if (press && hold.R + hold.L > 0) {
+      const front = press === "wall" ? 1 : smooth(0.15, 0.5, -new Vector3(1, 0, 0).applyQuaternion(bones.chest.rot).y);
+      this.trunk(rig, lift, new Quaternion().setFromAxisAngle(SIDEWAYS, this.lean(rig, about, front)), about, front);
+    }
 
     // Limbs: aim for the rig's hands and feet with this body's own lengths.
     const out = { ...bones };
@@ -209,6 +309,19 @@ export class GltfAthlete {
         const from = this.limbs[`${a}${s}`].bone.getWorldPosition(new Vector3());
         const goal = place(bones[`${end}${s}`].pos);
         if (kind === "leg") goal.add(lift);
+        else {
+          // A free arm keeps the exercise's bend; a held hand stays put, or slides closer along the surface if it can't reach.
+          const free = place(bones[`hand${s}`].pos.clone().sub(ra.pos)).multiplyScalar(this.armRatio(s)).add(from);
+          if (press) {
+            const d = goal.clone().sub(from);
+            const off = press === "wall" ? new Vector3(d.x, 0, 0) : new Vector3(0, d.y, 0);
+            const along = d.clone().sub(off);
+            const reach = (this.lengths[`arm${s}`][0] + this.lengths[`arm${s}`][1]) * 0.985;
+            const room = Math.sqrt(Math.max(0, reach * reach - off.lengthSq()));
+            if (along.length() > room) goal.copy(from).add(off).add(along.setLength(room));
+          }
+          goal.copy(free.lerp(goal, hold[s]));
+        }
         // The joint bends the same way as the rig's.
         const chord = bones[`${end}${s}`].pos.clone().sub(ra.pos).normalize();
         const knee = rb.pos.clone().sub(ra.pos);
@@ -226,7 +339,7 @@ export class GltfAthlete {
       const toe = this.toes[s];
       if (toe) this.turn(toe, bones[`toes${s}`].rot);
     }
-    return { bones: out, joints };
+    return { ...rig, bones: out, joints };
   }
 
   /** Geometry, materials and textures belong to the loaded file and are shared between canvases. */
