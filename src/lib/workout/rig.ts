@@ -49,6 +49,9 @@ export interface RigPose {
   bones: Record<BoneName, Bone>;
   /** Joint positions, for tests, props and the ponytail. */
   joints: Record<`${"shoulder" | "elbow" | "wrist" | "hip" | "knee" | "ankle" | "ball"}${Side}`, Vector3>;
+  /** How firmly each hand is held in place (0 free, 1 fixed), and what it presses on, if anything. */
+  hold: Record<Side, number>;
+  press?: "floor" | "wall";
 }
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
@@ -208,6 +211,7 @@ export function solveRig(pose: Pose, o: RigOptions): RigPose {
   }
 
   /* ----- arms ----- */
+  const hold = { R: 0, L: 0 };
   const chestTurn = chestQ; // trunk frames have x = forwards, y = up: upright is the identity
   const collar = spineAt(0.89);
   for (const isNear of [true, false]) {
@@ -248,6 +252,7 @@ export function solveRig(pose: Pose, o: RigOptions): RigPose {
     const target = free.lerp(fixed, plant);
 
     let pole: Vector3;
+    hold[s] = plant;
     if (side) pole = D(dir(chord - 90)).multiplyScalar(Math.cos(flare * D2R)).addScaledVector(out, Math.sin(flare * D2R));
     else {
       const k = ((e2[0] - s2[0]) * rel[0] + (e2[1] - s2[1]) * rel[1]) / (len * len);
@@ -324,7 +329,10 @@ export function solveRig(pose: Pose, o: RigOptions): RigPose {
   bones.neck = { pos: neckC, rot: neckQ };
   bones.head = { pos: headPos, rot: headQ };
   bones.tail = { pos: tailPos, rot: tailQ };
-  return { bones, joints };
+  // Forearms on the floor press on it too, though the hands are not flat.
+  const propped = !o.hands?.planted && V(1, 0, 0).applyQuaternion(chestQ).y < -0.3 && Math.max(joints.elbowR.y, joints.elbowL.y) < 6;
+  if (propped) hold.R = hold.L = 1;
+  return { bones, joints, hold, press: o.hands?.planted ?? (propped ? "floor" : undefined) };
 }
 
 /** The pose the body is modelled in: arms and legs slightly apart so the skin separates cleanly. */

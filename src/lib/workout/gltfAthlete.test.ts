@@ -35,6 +35,8 @@ describe("rigged models", () => {
     expect(readBoneName("upperarm_l")).toEqual({ side: "L", part: "upperarm" });
     expect(readBoneName("CC_Base_R_Thigh")).toEqual({ side: "R", part: "thigh" });
     expect(readBoneName("DEF-shin.L")).toEqual({ side: "L", part: "shin" });
+    expect(readBoneName("Bip01_L_Thigh")).toEqual({ side: "L", part: "thigh" });
+    expect(readBoneName("Bip01_R_Toe0")).toEqual({ side: "R", part: "toe0" });
     expect(readBoneName("J_Bip_C_Hips")).toEqual({ side: null, part: "hips" });
   });
 
@@ -63,6 +65,22 @@ describe("rigged models", () => {
     expect(at("RightHand").z).toBeGreaterThan(at("LeftHand").z);
     expect(at("RightToeBase").x).toBeGreaterThan(at("RightFoot").x + 3);
     expect(at("Head").y).toBeGreaterThan(at("Hips").y + 15);
+  });
+
+  it("keeps the hands on what they press on, though its arms are shorter", () => {
+    const a = new GltfAthlete("female", skeleton());
+    for (const slug of ["push-up", "knee-push-up", "mountain-climbers", "tricep-dips", "wall-push-up", "forearm-plank", "bird-dog"]) {
+      const { anim } = EXERCISES.find((x) => x.slug === slug)!;
+      for (let i = 0; i < 12; i++) {
+        const rig = solveRig(poseAt(anim, (cycleLength(anim) * i) / 12).pose, { view: anim.view, character: "female", hands: anim.hands, props: anim.props });
+        const got = a.pose(rig);
+        for (const s of ["R", "L"] as const) {
+          if (rig.hold[s] < 1) continue;
+          const [want, is] = [rig.bones[`hand${s}`].pos, got.bones[`hand${s}`].pos];
+          expect(Math.abs(rig.press === "wall" ? is.x - want.x : is.y - want.y), `${slug} ${i}${s}`).toBeLessThan(1.5);
+        }
+      }
+    }
   });
 
   it("refuses a file without a usable skeleton", () => {
