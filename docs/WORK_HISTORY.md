@@ -1,6 +1,6 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 24 December 2026 (session 14, stuck-save fix, live)
+**Last updated:** 24 December 2026 (session 14, stuck-save fix and realistic characters, live)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
 **Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Latest checks (end of session 10):
@@ -463,7 +463,7 @@ Built on branch `workout-3d-upgrade` from the SQLite version (`c5d44b5`), merged
 - **Movement:** all 41 exercises rebuilt with their own keyframes (`exercises.ts`), solved on a full skeleton (`rig.ts`): joint limits, planted feet and hands, seamless loops, captions in step with the instructions. `motion.test.ts` checks this for every exercise.
 - **Athletes:** one smooth skinned body per athlete (`body3d.ts`, `athleteShader.ts`), made in code. The look follows the user's two reference videos: woman in a coral top and charcoal leggings, man in a white T-shirt and khaki shorts. The videos are still poses filmed from all sides (no exercise movement, no model files), so they are a visual reference only and are not shown in the app.
 - **Viewer:** Front, Side and Back buttons, drag to turn, pause and reset. Changing the view never interrupts the movement.
-- **Own characters:** a rigged `.glb` can replace either athlete through `src/lib/workout/models.ts`; see [`workout-models.md`](workout-models.md). None is included yet.
+- **Own characters:** a rigged `.glb` can replace either athlete through `src/lib/workout/models.ts`; see [`workout-models.md`](workout-models.md). None was included in this session; session 14 added two.
 - **Admin:** `/admin/workouts` lists every exercise with search, filters and the full tutorial. Other users are sent to their dashboard. It shows no user's plans or logs.
 - **Tests:** the smoke and security scripts cover the new page. The smoke script now signs sessions with the current session version; before, it failed once the admin had signed out.
 - **Bug found and fixed before release:** the admin page bundled `actions/workout.ts` through the athlete switch, so Next.js could forward a workout save sent from another page to the admin-only page, which refused it. The switch now has its own file, `actions/demoCharacter.ts`. Keep `actions/workout.ts` out of admin pages.
@@ -472,25 +472,29 @@ Built on branch `workout-3d-upgrade` from the SQLite version (`c5d44b5`), merged
 
 **Next steps:** see session 14.
 
-### Session 14: stuck-save fix, realistic characters on trial (24 Dec 2026)
+### Session 14: stuck-save fix, realistic characters (24 Dec 2026)
 
-**Live (`bbfbcc8`, deployed to Vercel; no database change)**
+**Stuck-save fix (`bbfbcc8`, live; no database change)**
 - **Bug:** after some seconds on a page, a save could be stored while its button stayed grey until something else redrew the page. First seen when marking an exercise done.
 - **Cause:** the React built into Next.js 15.5.31 can suspend the page update after a server action and miss the signal that its data arrived. No newer Next.js 15 exists; version 16 is a major upgrade and was not tried.
 - **Fix:** `src/components/saving.tsx`. While a save is pending, an invisible component (`SaveNudge`, in the root layout) redraws every 250 ms, so React looks again. Every screen that saves uses it. For new code: `useSaving` instead of `useTransition` for server actions, and `useNudge(pending)` next to `useActionState`.
 - **To reproduce the old bug:** new account, finish the workout setup, stay on `/workout` for 12 s without reloading, mark an exercise done.
 
-**Local trial only (not committed, not live)**
-- Two rigged characters from Microsoft Rocketbox (MIT licence) perform all 41 exercises in the user's local folder. They look more realistic than the built-in athletes, but have no glow on the working muscles.
-- The user has not yet decided whether they go live.
+**Realistic characters (`cb1150b`, live; no database change)**
+- A rigged woman and man from Microsoft Rocketbox (MIT licence, notice in `public/models/LICENSE.txt`) now perform all 41 exercises: `public/models/female.glb` (1.3 MB) and `male.glb` (1.0 MB), loaded only when a demo needs them.
+- The built-in athletes stay as the fallback if a file can't load.
+- `gltfAthlete.ts` leans bodies with shorter arms until the hands reach the floor, wall or bench; the camera framing follows the character's height.
+- **User decision:** no red glow on the working muscles for these characters. The target muscles are still listed with each exercise.
+- Known limits: the woman sits low in the forearm plank, both lean back at the top of dips, and her loose trousers partly hide the leg position.
 
 **Next steps**
-1. The user decides on the new characters; if yes, add the muscle glow first.
-2. Decide whether to turn off the overlapping `threejs-webgl` and `react-three-fiber` plugins.
+1. Decide whether to turn off the overlapping `threejs-webgl` and `react-three-fiber` plugins.
 
 ## 6. Verification
 
-**Session 14 (release version, on a local PostgreSQL):** unit 156/156, smoke 58, actions 61, security 92, tsc, ESLint and production build pass. Headless Chrome at phone size: water, goals, workout plan, 3D viewer, marking and undoing an exercise, start/pause/resume, food search and the admin exercise list all pass. The local version was also checked on 29 pages at phone and desktop size: no errors, broken images or sideways scrolling. Live site, with one temporary account deleted afterwards: an exercise marked done after 12 s shows its tick in about 0.7 s, and no errors were logged. Not checked: a real phone, Safari or Firefox, Gemini replies.
+**Session 14, realistic characters (release version, on a local PostgreSQL):** unit 157/157, smoke 58, actions 61, security 92, tsc, ESLint and production build pass. Headless Chrome: 19 feature checks at phone size, and the viewer, athlete switch and fallback at desktop size. Live site at phone size, with one temporary account deleted afterwards: both model files load, the viewer runs smoothly, an exercise is saved and kept after a reload, and the fallback works. No live errors were logged. Not checked: a real phone, Safari or Firefox.
+
+**Session 14, stuck-save fix (release version, on a local PostgreSQL):** unit 156/156, smoke 58, actions 61, security 92, tsc, ESLint and production build pass. Headless Chrome at phone size: water, goals, workout plan, 3D viewer, marking and undoing an exercise, start/pause/resume, food search and the admin exercise list all pass. The local version was also checked on 29 pages at phone and desktop size: no errors, broken images or sideways scrolling. Live site, with one temporary account deleted afterwards: an exercise marked done after 12 s shows its tick in about 0.7 s, and no errors were logged. Not checked: a real phone, Safari or Firefox, Gemini replies.
 
 **Session 13 (merged version, on a local PostgreSQL):** unit 155/155, smoke and actions all pass, security 92/92, tsc, ESLint and production build pass. Live site, with one temporary account deleted afterwards: sign-up, plan, 3D viewer, athlete switch, saving an exercise, and the admin page refusing a normal user all work. Headless Chrome at phone and desktop sizes: viewer, guided workout with timers, and the admin page work without console errors. Not checked: the live admin page signed in as admin, a real phone, the 2D fallback, a `.glb` character inside the running app.
 
@@ -612,7 +616,7 @@ Built on branch `workout-3d-upgrade` from the SQLite version (`c5d44b5`), merged
 - Workouts (session 10):
   - The plans are general fitness guidance from rules, not a coach or medical advice; the page says so and shows cautions for limitations.
   - Calories are estimates (MET × body weight × time; 70 kg assumed when no weight is known).
-  - The demo athletes are made in code, so faces, hair and cloth are simpler than in a sculpted character; a rigged `.glb` can replace them (session 13). Older or low-end phones without WebGL get the 2D figure.
+  - The demo athletes are rigged characters (session 14) without a working-muscle glow; if a file can't load, the simpler athletes made in code are shown. Older or low-end phones without WebGL get the 2D figure.
   - Progress is saved per set and per exercise; a rest timer or countdown that is running when the page closes is not saved (the exercise resumes from its last saved set).
   - The plan lock is in memory (one process); between server instances, one-workout-per-day uniqueness and a retry prevent duplicate plans.
   - There are no custom exercises or hand-editing of plans yet.

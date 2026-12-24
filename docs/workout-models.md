@@ -1,7 +1,7 @@
 # Using your own 3D characters in the workout demos
 
-The demos ship with a built-in athlete (woman and man), so no files are needed. To use a rigged
-character instead:
+The demos use a rigged woman and man from Microsoft Rocketbox (MIT licence, see
+`public/models/LICENSE.txt`), with athletes made in code as the fallback. To use another character:
 
 1. Put the file in `public/models/`, e.g. `public/models/female.glb`.
 2. Name it in `src/lib/workout/models.ts`:
