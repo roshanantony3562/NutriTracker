@@ -31,6 +31,7 @@ import {
 import Image from "next/image";
 import { DatePicker } from "./DatePicker";
 import Link from "next/link";
+import { MenuButton } from "@/components/NavMenu";
 import { foodPhotoKey } from "@/lib/catalogue/foodPhotoKey";
 import { FOOD_PHOTO } from "@/lib/catalogue/foodPhotos";
 import { addDays, formatDay, todayIso } from "@/lib/dates";
@@ -84,17 +85,17 @@ export function foodPhoto(name: string, kind?: string): string | undefined {
 /*
   The market palette: one vivid colour per food group, drawn as the ring around a food photo,
   the dot on a chip and the icon tile when there is no photo. Eight market colours:
-  chilli, turmeric, leaf, brinjal, sky, coconut, guava, curry-leaf teal.
+  chilli, turmeric, leaf, olive, sky, coconut, guava, curry-leaf teal.
   It lives only here; nutrient colours come from globals.css.
 */
 const MARKET = {
   chilli: { color: "#d9381e", tint: "#fde5df" },
   turmeric: { color: "#e09a00", tint: "#fff1cc" },
   leaf: { color: "#2e9e4f", tint: "#e1f4e6" },
-  brinjal: { color: "#7a2f7d", tint: "#f5e8f3" },
+  olive: { color: "#5f7a1f", tint: "#eff4dc" },
   sky: { color: "#1f86d6", tint: "#e0effc" },
   coconut: { color: "#9a5a26", tint: "#f6e9dc" },
-  guava: { color: "#e0407a", tint: "#fde4ee" },
+  guava: { color: "#e04a63", tint: "#fde6e9" },
   teal: { color: "#0f8f83", tint: "#ddf3f0" },
 };
 const CATEGORY_ICON: Record<string, { icon: LucideIcon; color: string; tint: string }> = {
@@ -116,14 +117,14 @@ const CATEGORY_ICON: Record<string, { icon: LucideIcon; color: string; tint: str
   nuts_seeds: { icon: Nut, ...MARKET.coconut },
   snack_dessert: { icon: IceCreamCone, ...MARKET.guava },
   fast_food: { icon: Pizza, ...MARKET.chilli },
-  mixed_dish: { icon: UtensilsCrossed, ...MARKET.brinjal },
+  mixed_dish: { icon: UtensilsCrossed, ...MARKET.olive },
   soup_sauce: { icon: Soup, ...MARKET.teal },
 };
 
-/** The food group's market colour (ring, chip dot). Falls back to brinjal. */
+/** The food group's market colour (ring, chip dot). Falls back to olive. */
 export function categoryColor(category: string | null | undefined, kind?: string): { color: string; tint: string } {
-  if (kind === "product" || kind === "recipe" || !category) return MARKET.brinjal;
-  return CATEGORY_ICON[category] ?? MARKET.brinjal;
+  if (kind === "product" || kind === "recipe" || !category) return MARKET.olive;
+  return CATEGORY_ICON[category] ?? MARKET.olive;
 }
 
 export function FoodThumb({
@@ -190,18 +191,21 @@ export function PageHeader({
 }) {
   return (
     <header className="pt-4 md:pt-8">
-      <div className="grid grid-cols-[44px_1fr_44px] items-center md:flex md:gap-3">
+      <div className={`grid items-center md:flex md:gap-3 ${action ? "grid-cols-[88px_1fr_88px]" : "grid-cols-[44px_1fr_44px]"}`}>
         {back ? (
           <Link href={back} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-accent-soft md:hidden">
             <ChevronLeft size={24} strokeWidth={2.2} />
           </Link>
         ) : (
-          <span />
+          <span className="md:hidden" />
         )}
         <h1 className="text-balance text-center text-heading font-semibold leading-tight text-ink md:flex-1 md:text-left md:text-h1 md:font-bold md:tracking-[-0.02em]">
           {title}
         </h1>
-        <div className="flex justify-end md:justify-start">{action}</div>
+        <div className="flex items-center justify-end md:justify-start">
+          {action}
+          <MenuButton className="text-ink hover:bg-accent-soft md:hidden" />
+        </div>
       </div>
       {sub && <p className="mx-auto mt-2 max-w-[62ch] text-center text-ui leading-snug text-muted md:mx-0 md:text-left">{sub}</p>}
       {children && <div className="mt-4">{children}</div>}
@@ -445,7 +449,7 @@ export function EmptyState({ title, children, icon }: { title: string; children?
       {icon && (
         <div className="relative mb-4 flex justify-center" aria-hidden>
           <span className="absolute top-1/2 h-28 w-28 -translate-y-1/2 rounded-full border border-dashed border-[#efd2bf]" />
-          <span className="absolute top-1/2 h-20 w-20 -translate-y-1/2 rounded-full bg-white shadow-[0_10px_24px_-14px_rgb(41_35_49/0.35)]" />
+          <span className="absolute top-1/2 h-20 w-20 -translate-y-1/2 rounded-full bg-white shadow-[0_10px_24px_-14px_rgb(28_28_31/0.35)]" />
           <span className="absolute left-[calc(50%+2.6rem)] top-0 h-2.5 w-2.5 rounded-full bg-spice" />
           <span className="absolute right-[calc(50%+2.9rem)] bottom-1 h-2 w-2 rounded-full bg-cta/60" />
           <span className="relative">{icon}</span>

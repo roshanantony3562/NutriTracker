@@ -1,39 +1,62 @@
 @import "tailwindcss";
 
+/* Landing hero. short: a phone held sideways. wide: room for text beside the photo (laptops, or short). */
+@custom-variant wide {
+  @media (min-width: 64rem), (min-width: 35rem) and (max-height: 32rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+@custom-variant short {
+  @media (min-width: 35rem) and (max-height: 32rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+
+/* navfull: the full sidebar, from xl unless the user collapsed it. */
+@custom-variant navfull {
+  @media (min-width: 80rem) {
+    &:where(:not([data-nav="slim"] *)) {
+      @slot;
+    }
+  }
+}
+
 /*
   Vital visual system: "Spice market".
-  An Indian vegetable and spice market at mid-morning: a deep aubergine shell,
-  a light warm-grey ground with white cards, chilli red for the one primary action,
-  turmeric for the next-meal highlight, and a vivid colour per food group
+  A deep teal shell, ocean-blue highlight cards, a light warm-grey ground with white cards,
+  chilli red for the one primary action, turmeric for highlights, and a vivid colour per food group.
+  No purple, and no black panels inside the app: several matching colours (the user's choice, 28 Dec 2026).
+  Black is only for the landing page and the sign-in photos. Food groups:
   (see CATEGORY_ICON in src/components/ui.tsx). Flat colour, no gradients;
   food photos are never tinted. Macro colours are fixed.
 */
 :root {
   --bg: #f8f7f4; /* warm-grey ground */
   --surface: #ffffff;
-  --ink: #292331; /* main text */
-  --muted: #77717d; /* secondary text */
+  --ink: #1f1f22; /* main text */
+  --muted: #6e6e74; /* secondary text */
   --line: #ece5e1;
   --line-strong: #d8ccc8;
-  --accent: #7a2f7d; /* brinjal: links, selection, focus */
-  --accent-deep: #55205a;
-  --accent-night: #3a1d3f; /* aubergine shell */
+  --accent: #0f766e; /* teal: selection, focus, single-series charts */
+  --accent-deep: #0b5751;
+  --accent-night: #0d4f52; /* deep teal shell */
+  --link: #0f6a63; /* teal: text links and small icons on light */
   --accent-ink: #ffffff;
-  --accent-soft: #f5e8f3; /* brinjal tint for wells and chips */
-  --on-accent-muted: #e8d5e9;
-  --board: #3a1d3f; /* highlight card: aubergine */
-  --board-muted: #e8d5e9;
+  --accent-soft: #e3f3f0; /* pale teal for wells, chips and hover */
+  --on-accent-muted: #d8ebe8;
+  --board: #14507f; /* highlight card: ocean blue */
+  --board-muted: #dbe8f4;
   --cta: #d9472b; /* chilli: the primary action */
   --cta-deep: #b8391f;
   --spice: #f4b41a; /* turmeric: next-meal highlight */
   --spice-soft: #fff3d1;
-  --spice-ink: #3a1d3f;
+  --spice-ink: #1b1b1e;
   --low: #c93c10; /* "possibly low" */
   --warn: #8a5a00;
   --warn-soft: #fff4dc;
   --danger: #c2334d;
   --danger-soft: #fdeaee;
-  --info-soft: #f1ecf8;
+  --info-soft: #f1f0ee;
   --success: #1f7a45; /* "on track", "verified", confirmations */
   --success-soft: #e5f5ec;
   --accent-bright: #cf3a1f; /* legacy name; primary buttons are flat chilli */
@@ -49,8 +72,8 @@
   --fat-soft: #e6effd;
   --fibre: #14917e;
   --fibre-soft: #e0f4f0;
-  --iron: #a64fc7;
-  --iron-soft: #f5e9fb;
+  --iron: #8c5646;
+  --iron-soft: #f5ebe7;
   --calcium: #5f6b85;
   --calcium-soft: #eceff5;
   --water: #3a8ef0;
@@ -67,6 +90,8 @@
   --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
   --color-accent-deep: var(--accent-deep);
+  /* `text-accent` is for links and small icons, so it has its own colour; fills, rings and borders use --accent. */
+  --text-color-accent: var(--link);
   --color-accent-night: var(--accent-night);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
@@ -124,20 +149,28 @@
   --text-display: 2.75rem; /* 44px: landing headline */
   --text-hero: 3.75rem; /* 60px: landing headline, md and up */
   /* Surface system: card, accent (primary button / active nav), board (highlight card). */
-  --shadow-card: 0 10px 24px -16px rgb(58 29 63 / 0.28), 0 1px 2px rgb(58 29 63 / 0.06);
+  --shadow-card: 0 10px 24px -16px rgb(20 20 22 / 0.28), 0 1px 2px rgb(20 20 22 / 0.06);
   --shadow-accent: 0 8px 16px -10px rgb(169 44 21 / 0.7);
-  --shadow-board: 0 16px 30px -18px rgb(58 29 63 / 0.75);
+  --shadow-board: 0 16px 30px -18px rgb(20 20 22 / 0.75);
+  --shadow-lift: 0 26px 40px -22px rgb(20 20 22 / 0.42), 0 6px 14px -8px rgb(20 20 22 / 0.14);
+  --ease-hover: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+}
+/* Large monitors (QHD and up): type, spacing and widths are in rem, so the whole interface scales together. */
+@media (min-width: 2200px) {
+  html {
+    font-size: 112.5%;
+  }
 }
 
 body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
@@ -159,8 +192,8 @@ h2,
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* On the aubergine shell the brinjal ring would vanish: use turmeric. */
-.bg-accent-night :focus-visible {
+/* On the dark shell the teal ring would vanish: use turmeric. */
+.bg-accent-night :focus-visible, .on-black :focus-visible {
   outline-color: var(--spice);
 }
 
@@ -224,7 +257,7 @@ textarea {
   .panel,
   .card {
     @apply rounded-[22px] bg-surface;
-    border: 1px solid rgb(41 35 49 / 0.06);
+    border: 1px solid rgb(28 28 31 / 0.06);
     box-shadow: var(--shadow-card);
   }
   /* Tap feedback for cards that are links or buttons. */
@@ -272,7 +305,7 @@ textarea {
   .tag-muted {
     @apply bg-line text-muted;
   }
-  /* Segmented picks: lavender pills, violet when chosen. */
+  /* Segmented picks: white pills, coloured when chosen. */
   .pick {
     @apply inline-flex min-h-10 items-center justify-center rounded-full bg-surface px-4 text-ui font-medium text-ink ring-1 ring-line-strong transition hover:ring-accent;
   }
@@ -297,6 +330,62 @@ textarea {
 }
 .board :focus-visible {
   outline-color: var(--accent-ink);
+}
+
+/* Side menu (hamburger). Slides in from the edge it sits on. */
+.nav-drawer {
+  --from: 100%;
+  overscroll-behavior: contain;
+}
+.nav-drawer::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.nav-drawer[open] {
+  animation: drawer-in 220ms var(--ease-hover);
+}
+@media (min-width: 48rem) {
+  .nav-drawer {
+    --from: -100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-drawer[open] {
+    animation: none;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+html:has(.nav-drawer[open]) {
+  overflow: hidden;
+}
+
+/* A card on a dark photo (login): smoked glass. It re-points the colour tokens, so the form inside
+   (labels, fields, links, focus rings, errors) follows without styles of its own. */
+.card-night {
+  color-scheme: dark;
+  --surface: rgb(255 255 255 / 0.07);
+  --ink: #ffffff;
+  --muted: #c4c4c8;
+  --line: rgb(255 255 255 / 0.14);
+  --line-strong: rgb(255 255 255 / 0.24);
+  --accent: var(--spice);
+  --accent-deep: #ffffff;
+  --link: var(--spice);
+  --accent-soft: rgb(255 255 255 / 0.08);
+  --danger: #ffb3bf;
+  --danger-soft: rgb(194 51 77 / 0.28);
+  color: var(--ink);
+  background: linear-gradient(180deg, rgb(28 28 31 / 0.78) 0%, rgb(12 12 14 / 0.86) 100%);
+  border-color: rgb(255 255 255 / 0.14);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.9);
+}
+.card-night .input:not(:focus):hover {
+  border-color: rgb(255 255 255 / 0.45);
 }
 
 /* Decorative layers (aria-hidden spans). Colour comes from `color`, so each card tints its own. */
@@ -376,6 +465,58 @@ textarea {
 }
 .aqua-bar :focus-visible {
   outline-color: var(--aqua-navy);
+}
+
+/* Liquid drop behind the open tab (TabBar in AppNav.tsx). */
+.tab-liquid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: url(#tab-goo);
+}
+.tab-slot {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 20%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.375rem 0.125rem;
+  transition: transform 500ms cubic-bezier(0.42, 0, 0.3, 1.06);
+}
+/* The tail runs the same path a moment later, close enough for the filter to keep it joined to the drop. */
+.tab-slot-mid {
+  transition-delay: 32ms;
+}
+.tab-slot-tail {
+  transition-delay: 68ms;
+}
+.tab-bead {
+  width: 100%;
+  max-width: 5.5rem;
+  height: 100%;
+  border-radius: 22px;
+  transform-origin: 50% 100%;
+  transition: background-color 420ms ease;
+  box-shadow:
+    inset 0 2px 1.5px rgb(255 255 255 / 0.5),
+    inset 0 -3px 7px rgb(0 0 0 / 0.18),
+    inset 0 0 14px rgb(255 255 255 / 0.16);
+}
+.tab-tail {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  transition: background-color 420ms ease;
+}
+.tab-slot-mid .tab-tail {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-slot {
+    transition: none;
+  }
 }
 
 /* Log page "Ask AI": the button inside the search bar and the results panel, in the assistant's water blues. */
@@ -531,6 +672,123 @@ textarea {
    (truncated names, nowrap figures). Content truncates or wraps inside its track instead. */
 main .grid > * {
   min-width: 0;
+}
+
+/*
+  Hover: one language for the whole app, only for devices with a real pointer (phones never see it).
+  Clickable cards lift on a deeper shadow, buttons rise 1px, arrows glide the way they point,
+  links fade their underline in. Cards that are not clickable stay still. Kept outside the layers on
+  purpose, so it also covers one-off buttons and rows styled with utilities.
+*/
+@media (hover: hover) and (pointer: fine) {
+  :where(a, button, summary, label, .card) {
+    transition:
+      color 220ms ease,
+      background-color 220ms ease,
+      border-color 220ms ease,
+      text-decoration-color 220ms ease,
+      opacity 220ms ease,
+      filter 220ms ease,
+      box-shadow 320ms var(--ease-hover),
+      translate 320ms var(--ease-hover),
+      scale 320ms var(--ease-hover);
+  }
+  :is(a, button) svg,
+  :is(a, button) .well,
+  .hover-zoom {
+    transition:
+      translate 320ms var(--ease-hover),
+      scale 320ms var(--ease-hover),
+      rotate 320ms var(--ease-hover);
+  }
+
+  /* Buttons */
+  .btn-primary:not(:disabled):hover,
+  .btn-next:not(:disabled):hover {
+    translate: 0 -1px;
+    box-shadow: 0 14px 24px -12px rgb(169 44 21 / 0.75);
+  }
+  .btn-secondary:not(:disabled):hover {
+    translate: 0 -1px;
+    box-shadow: 0 10px 20px -14px rgb(20 20 22 / 0.45);
+  }
+  .btn-danger:not(:disabled):hover {
+    translate: 0 -1px;
+    box-shadow: 0 10px 20px -14px rgb(194 51 77 / 0.5);
+  }
+  :is(.btn-primary, .btn-next, .btn-secondary, .btn-danger):not(:disabled):active {
+    translate: 0 0;
+    scale: 0.985;
+    transition-duration: 90ms;
+  }
+
+  /* One-off filled buttons (Log Food, meals, water, assistant): same 1px rise, their own colours */
+  :is(a, button):not(:disabled):is([class*="hover:brightness"], [class*="aqua-navy-hover"], [class*="hover:bg-spice-soft"]):hover {
+    translate: 0 -1px;
+  }
+
+  /* Cards that are links or buttons, and list cards whose main button is hovered */
+  :is(a, button).card:hover,
+  .tap:not(:disabled):hover,
+  .card:has(> .hover-lift:hover) {
+    translate: 0 -3px;
+    border-color: rgb(20 20 22 / 0.18);
+    box-shadow: var(--shadow-lift);
+  }
+  /* Meal cards keep their own coloured borders */
+  .meal-card {
+    transition:
+      box-shadow 320ms var(--ease-hover),
+      translate 320ms var(--ease-hover),
+      scale 320ms var(--ease-hover);
+  }
+  .meal-card:hover {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-lift);
+  }
+  :is(a, button).card:active,
+  .tap:not(:disabled):active {
+    translate: 0 -1px;
+    scale: 0.99;
+    transition-duration: 90ms;
+  }
+  :is(a, button):is(.card, .tap):hover .well,
+  :is(a, button).card:hover .hover-zoom,
+  .hover-lift:hover .hover-zoom {
+    scale: 1.06;
+  }
+
+  /* Arrows */
+  :is(a, button):not(:disabled):hover :is(.lucide-arrow-right, .lucide-chevron-right) {
+    translate: 3px 0;
+  }
+  :is(a, button):not(:disabled):hover :is(.lucide-arrow-left, .lucide-chevron-left) {
+    translate: -3px 0;
+  }
+
+  /* Sidebar */
+  nav[aria-label="Main"] a:hover svg {
+    scale: 1.12;
+  }
+
+  /* Text links: the underline is always there, it only fades in */
+  [class~="hover:underline"] {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1.5px;
+  }
+  [class~="hover:underline"]:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Choices and fields */
+  .pick:not(:disabled, .pick-on, [aria-pressed="true"], [aria-current="true"], :has(:checked)):hover {
+    background-color: var(--accent-soft);
+    color: var(--accent-deep);
+  }
+  :where(.input:not(:disabled, :focus)):hover {
+    border-color: rgb(20 20 22 / 0.4);
+  }
 }
 
 .no-scrollbar {

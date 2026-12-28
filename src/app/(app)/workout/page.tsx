@@ -55,7 +55,7 @@ export default async function WorkoutPage() {
         </p>
       ))}
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] 2xl:grid-cols-[1.7fr_1fr] lg:items-start">
         <div className="space-y-6">
           {session ? (
             <TodayWorkout session={session} dateLabel={formatDay(today)} character={character} />

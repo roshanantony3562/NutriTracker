@@ -236,20 +236,20 @@ export function WorkoutPlayer({ session, startAt, onClose }: { session: SessionD
         ))}
       </ol>
 
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col overflow-y-auto px-4 pb-4 pt-4">
-        <p className="text-center text-caption font-semibold uppercase tracking-[0.08em] text-spice">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col overflow-y-auto px-4 pb-4 pt-4 lg:grid lg:max-w-5xl lg:grid-cols-[1.15fr_1fr] lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:gap-x-12">
+        <p className="text-center text-caption font-semibold uppercase tracking-[0.08em] text-spice lg:col-start-2 lg:row-start-1 lg:self-end">
           {PHASE_LABEL[phase]} · {phaseItems.indexOf(item) + 1} of {phaseItems.length}
         </p>
-        <h2 className="mt-1 text-center text-[1.5rem] font-extrabold leading-tight tracking-[-0.02em] text-white">{item.name}</h2>
-        <p className="mt-0.5 text-center text-ui text-on-accent-muted">
+        <h2 className="mt-1 text-center text-[1.5rem] font-extrabold leading-tight tracking-[-0.02em] text-white lg:col-start-2 lg:row-start-2 lg:text-[2rem]">{item.name}</h2>
+        <p className="mt-0.5 text-center text-ui text-on-accent-muted lg:col-start-2 lg:row-start-3">
           {prescriptionText(item)}
           {item.restSec > 0 && ` · rest ${item.restSec} s`}
         </p>
 
-        <div className="relative mt-3">
-          <ExerciseAnimation slug={item.slug} tone="dark" paused={paused} className="mx-auto w-full max-w-[22rem]" />
+        <div className="relative mt-3 lg:col-start-1 lg:row-span-5 lg:row-start-1 lg:mt-0 lg:self-center">
+          <ExerciseAnimation slug={item.slug} tone="dark" paused={paused} className="mx-auto w-full max-w-[22rem] lg:max-w-[min(34rem,68dvh)]" />
           {paused && (
-            <button type="button" onClick={togglePause} className="absolute inset-0 flex items-center justify-center rounded-[20px] bg-[#1d1424]/55 backdrop-blur-[1px]">
+            <button type="button" onClick={togglePause} className="absolute inset-0 flex items-center justify-center rounded-[20px] bg-[#121214]/55 backdrop-blur-[1px]">
               <span className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 text-body font-bold text-accent-night shadow-lg">
                 <Play size={18} strokeWidth={2.6} /> Resume
               </span>
@@ -258,7 +258,7 @@ export function WorkoutPlayer({ session, startAt, onClose }: { session: SessionD
         </div>
 
         {/* Work / rest panel */}
-        <div className="mt-4 rounded-[22px] bg-white/8 p-4 ring-1 ring-white/12">
+        <div className="mt-4 rounded-[22px] bg-white/8 p-4 ring-1 ring-white/12 lg:col-start-2 lg:row-start-4 lg:p-6">
           {isDone ? (
             <p className="flex items-center justify-center gap-2 py-3 text-body font-semibold text-white">
               <Check size={20} strokeWidth={2.6} className="text-spice" aria-hidden /> {item.status === "done" ? "Done" : "Skipped"}. Move on when you&apos;re ready.
@@ -380,8 +380,8 @@ export function WorkoutPlayer({ session, startAt, onClose }: { session: SessionD
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="Workout player" className="fixed inset-0 z-[60] flex flex-col bg-accent-night text-white">
-      <span className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#55205a]" aria-hidden />
-      <span className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-[#4a2350]" aria-hidden />
+      <span className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#14676a]" aria-hidden />
+      <span className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-[#115a6b]" aria-hidden />
       <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
     </div>
   );

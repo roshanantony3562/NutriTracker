@@ -47,7 +47,7 @@ export function DropBot({ size = 44, waving = false }: { size?: number; waving?:
  */
 export function AquaShell({ action, children }: { action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="aqua fixed inset-0 z-50 isolate flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:relative md:pt-0 md:inset-auto md:z-auto md:mt-6 md:h-[calc(100dvh-4.5rem)] md:min-h-[30rem] md:rounded-[28px] md:pb-0 md:shadow-[0_24px_50px_-30px_rgb(30_60_120/0.55)]">
+    <div className="aqua fixed inset-0 z-50 isolate flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:relative md:pt-0 md:inset-auto md:z-auto md:-mb-22 md:mt-6 md:h-[calc(100dvh-4.5rem)] md:min-h-[30rem] md:rounded-[28px] md:pb-0 md:shadow-[0_24px_50px_-30px_rgb(30_60_120/0.55)]">
       {/* Droplets: a large wet bubble breaking in at the top right, smaller beads elsewhere. */}
       <span className="droplet -right-16 -top-20 h-56 w-56 opacity-80" aria-hidden />
       <span className="droplet -right-6 top-24 h-12 w-12" aria-hidden />

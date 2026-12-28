@@ -22,6 +22,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { repeatMeal } from "@/app/actions/meals";
 import { addWater } from "@/app/actions/water";
+import { MenuButton } from "@/components/NavMenu";
 import { ActionButton } from "@/components/ActionButton";
 import { DateSwitcher, NUTRIENT_STYLE, ProgressRing, fmt } from "@/components/ui";
 import { MealCard } from "@/components/MealCard";
@@ -49,15 +50,15 @@ const MEAL_ICON: Record<MealType, LucideIcon> = { breakfast: Sunrise, lunch: Sun
 
 /*
   Meal accents: pastel tint for the icon well and add button, a deeper ink on that tint (AA),
-  and a mid tone for the progress segment. Breakfast yellow, lunch green, dinner lavender, snacks pink.
+  and a mid tone for the progress segment. Breakfast yellow, lunch green, dinner evening blue, snacks rose.
 */
 // tint: card wash; tintStrong: icon well, pending tag, border; solid: kcal number, icons and the
 // filled "Log …" button (white text on it is AA); bar: the meal's segment in the progress bar.
 const MEAL_TONE: Record<MealType, { tint: string; tintStrong: string; solid: string; bar: string; empty: string }> = {
   breakfast: { tint: "#fff5dc", tintStrong: "#ffe6a6", solid: "#c2410c", bar: "#f26a2e", empty: "Had breakfast? Add it in a few taps." },
   lunch: { tint: "#e7f6eb", tintStrong: "#c8ead2", solid: "#1f7a3d", bar: "#22a04b", empty: "Add lunch to keep today's totals accurate." },
-  dinner: { tint: "#f0eefd", tintStrong: "#dcd6fb", solid: "#5b45c9", bar: "#6a55d6", empty: "Track your meal to complete today's food diary." },
-  snack: { tint: "#fdebf1", tintStrong: "#f9d0df", solid: "#be2f68", bar: "#e0457b", empty: "Tea, fruit or a quick bite? Log it here." },
+  dinner: { tint: "#e6f0fa", tintStrong: "#c9def2", solid: "#1b5a96", bar: "#2f74b5", empty: "Track your meal to complete today's food diary." },
+  snack: { tint: "#fdebf1", tintStrong: "#f9d0df", solid: "#c4314b", bar: "#e04a63", empty: "Tea, fruit or a quick bite? Log it here." },
 };
 
 /** Meal slots that should normally be in by this hour (used for the "On track" badge). */
@@ -213,7 +214,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Link
           href="/settings"
           aria-label="Your profile"
-          className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent text-ui font-semibold text-accent-ink ring-4 ring-surface"
+          className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent text-ui font-semibold text-accent-ink ring-4 ring-surface max-[359px]:hidden"
         >
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- private, same-origin photo
@@ -222,14 +223,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             initials || "?"
           )}
         </Link>
+        <MenuButton className="bg-surface text-ink shadow-card md:hidden" />
       </header>
 
       <div className="flex justify-center md:justify-start">
         <DateSwitcher date={date} basePath="/dashboard" marked={loggedDays.map((d) => d.date)} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.05fr_1fr]">
-        <div className="space-y-5">
+      {/* Four stacks. Phones: one column, in this order. lg: two columns, the shorter stacks filling in under the
+          longer ones (the 1fr row takes up the difference). 2xl: three columns. */}
+      <div className="grid gap-5 lg:grid-cols-[1.05fr_1fr] lg:grid-rows-[auto_1fr_auto] 2xl:grid-cols-[1.3fr_1fr_1fr] 2xl:grid-rows-[auto_1fr] 2xl:gap-6">
+        <div className="space-y-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           {/* ---------- Log food (primary action) ---------- */}
           <Link
             href={`/log?date=${date}&meal=${next}`}
@@ -351,7 +355,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           )}
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-5 lg:col-start-2 lg:row-start-1 2xl:row-span-2">
           {/* ---------- Calorie summary: big ring, bold numbers ---------- */}
           <section aria-labelledby="kcal-h" className="rise card relative overflow-hidden p-5" style={{ ["--i" as string]: 1 }}>
             <span className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-kcal-soft" aria-hidden />
@@ -475,6 +479,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {/* ---------- Today's workout (replaces the old next-meal suggestion card) ---------- */}
           {isToday && <DashboardWorkoutCard session={workout} character={character} style={{ ["--i" as string]: 3 }} />}
 
+        </div>
+
+        <div className="space-y-5 md:grid md:grid-cols-2 md:gap-5 md:space-y-0 lg:col-start-1 lg:row-start-3 lg:block lg:space-y-5 2xl:col-start-3 2xl:row-start-1">
           {/* ---------- Water: the card fills like a glass ---------- */}
           <section aria-labelledby="water-h" className="rise card relative min-h-[11rem] overflow-hidden p-5" style={{ ["--i" as string]: 4 }}>
             <div className="pointer-events-none absolute inset-x-0 bottom-0 transition-[height] duration-700" style={{ height: `${Math.max(waterPct, 8)}%` }} aria-hidden>
@@ -538,11 +545,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </Link>
           )}
 
+        </div>
+
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2 2xl:col-start-3 2xl:row-span-1">
           {/* ---------- Day summary: a motivational sunrise card ---------- */}
           <section
             aria-labelledby="sum-h"
-            className="rise relative overflow-hidden rounded-[24px] p-5 text-white shadow-[0_22px_40px_-24px_rgb(150_40_80/0.85)] sm:p-6"
-            style={{ ["--i" as string]: 6, background: "linear-gradient(140deg, #d9381e 0%, #c22f63 52%, #6d2a78 100%)" }}
+            className="rise relative overflow-hidden rounded-[24px] p-5 text-white shadow-[0_22px_40px_-24px_rgb(110_30_18/0.85)] sm:p-6"
+            style={{ ["--i" as string]: 6, background: "linear-gradient(140deg, #b8330f 0%, #a83a0a 50%, #8a4a08 100%)" }}
           >
             {/* Decor: a rising sun glow, sparkles, a soft ring. */}
             <span className="pointer-events-none absolute -right-14 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgb(255_214_120/0.55)_0%,rgb(255_214_120/0)_70%)]" aria-hidden />
@@ -589,7 +599,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   const NI = NUTRIENT_STYLE[k].icon;
                   return (
                     <li key={k} className="flex min-w-0 flex-col items-center">
-                      <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-[0_10px_20px_-12px_rgb(40_10_40/0.8)]">
+                      <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-[0_10px_20px_-12px_rgb(20_12_12/0.8)]">
                         <b className="text-ui font-bold text-ink tabular-nums">{agg.itemCount === 0 ? "—" : shown ? `${isPartial(cov) ? "≥" : ""}${fmt(v as number, k)}` : "?"}</b>
                         <span className="absolute -right-0.5 -top-0.5 flex h-6 w-6 items-center justify-center rounded-full shadow-sm" style={{ background: NUTRIENT_STYLE[k].tint, color: NUTRIENT_STYLE[k].color }} aria-hidden>
                           <NI size={13} strokeWidth={2.4} />
@@ -612,7 +622,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <p className="text-micro text-white/75">“?” means too few logged items have data. Unknown is not zero.</p>
                 <Link
                   href="/insights"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-small font-bold text-[#b0294f] shadow-[0_10px_20px_-12px_rgb(40_10_40/0.9)] transition hover:bg-[#fff4e6] active:scale-[0.98]"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-small font-bold text-[#b0294f] shadow-[0_10px_20px_-12px_rgb(20_12_12/0.9)] transition hover:bg-[#fff4e6] active:scale-[0.98]"
                 >
                   See analytics <ArrowRight size={16} strokeWidth={2.5} aria-hidden />
                 </Link>

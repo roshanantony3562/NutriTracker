@@ -14,7 +14,7 @@ function Bars({ title, days, target, unit, color, tint, icon: Icon }: { title: s
   const logged = days.filter((d) => d.v !== null && d.logged && d.complete);
   const avg = logged.length ? logged.reduce((s, d) => s + (d.v ?? 0), 0) / logged.length : null;
   return (
-    <section className="card relative overflow-hidden p-5" aria-label={`${title} over the last 7 days`}>
+    <section className="card relative overflow-hidden p-5 2xl:col-span-3" aria-label={`${title} over the last 7 days`}>
       <div className="relative mb-4 flex items-start justify-between gap-3">
         <h2 className="flex items-center gap-2.5 text-title font-bold text-ink">
           <span className="well h-9 w-9" style={{ background: tint, color }} aria-hidden>
@@ -129,9 +129,9 @@ export default async function InsightsPage() {
         </div>
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-12">
         {/* Grouped macros per day */}
-        <section className="rise card relative overflow-hidden p-5 lg:col-span-2" aria-label="Protein, carbs and fats per day">
+        <section className="rise card relative overflow-hidden p-5 lg:col-span-2 2xl:col-span-5 2xl:flex 2xl:flex-col" aria-label="Protein, carbs and fats per day">
           <span className="deco-dots pointer-events-none absolute right-0 top-0 h-24 w-40 text-accent/15" aria-hidden />
           <div className="relative mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2.5 text-title font-bold text-ink">
@@ -149,7 +149,7 @@ export default async function InsightsPage() {
               ))}
             </ul>
           </div>
-          <div className="relative flex h-48 items-end gap-2 rounded-2xl bg-[repeating-linear-gradient(0deg,transparent_0,transparent_47px,rgb(41_35_49/0.06)_47px,rgb(41_35_49/0.06)_48px)] px-2 sm:gap-4">
+          <div className="relative flex h-48 items-end gap-2 rounded-2xl 2xl:h-auto 2xl:min-h-48 2xl:flex-1 bg-[repeating-linear-gradient(0deg,transparent_0,transparent_47px,rgb(28_28_31/0.06)_47px,rgb(28_28_31/0.06)_48px)] px-2 sm:gap-4">
             {week.map((d) => {
               const complete = dayShare(d.mealTypes) >= 0.9;
               return (
@@ -162,7 +162,7 @@ export default async function InsightsPage() {
                       return (
                         <div
                           key={m.key}
-                          className="w-full max-w-4 rounded-t-[6px]"
+                          className="w-full max-w-4 rounded-t-[6px] xl:max-w-5"
                           style={{ height: `${((v ?? 0) / groupMax) * 100}%`, background: m.color, opacity: complete ? 1 : 0.38 }}
                           title={`${shortWeekday(d.date)} ${m.label}: ${v === null ? "unknown" : Math.round(v) + " g"}`}
                         />
@@ -183,7 +183,7 @@ export default async function InsightsPage() {
         </section>
 
         {/* Breakdown donut */}
-        <section className="rise card relative overflow-hidden p-5" aria-labelledby="mix" style={{ ["--i" as string]: 1 }}>
+        <section className="rise card relative overflow-hidden p-5 2xl:col-span-4" aria-labelledby="mix" style={{ ["--i" as string]: 1 }}>
           <span className="pointer-events-none absolute -bottom-16 -left-16 h-44 w-44 rounded-full bg-carbs-soft" aria-hidden />
           <h2 id="mix" className="relative mb-4 flex items-center gap-2.5 text-title font-bold text-ink">
             <span className="well h-9 w-9 bg-carbs-soft text-carbs" aria-hidden>
@@ -221,7 +221,7 @@ export default async function InsightsPage() {
 
         {/* Insights */}
         <section
-          className="rise relative overflow-hidden rounded-[22px] border border-[#f6dfa0] p-5 shadow-card"
+          className="rise relative overflow-hidden rounded-[22px] border border-[#f6dfa0] p-5 shadow-card 2xl:col-span-3"
           aria-labelledby="week"
           style={{ background: "linear-gradient(150deg, #fff6dc 0%, #fffdf7 70%)", ["--i" as string]: 2 }}
         >
@@ -245,7 +245,7 @@ export default async function InsightsPage() {
         </section>
 
         {summary.coachSuggestions.length > 0 && (
-          <section aria-labelledby="coach" className="board relative overflow-hidden p-5 lg:col-span-2">
+          <section aria-labelledby="coach" style={{ ["--board" as string]: "#1a6644" }} className="board relative overflow-hidden p-5 lg:col-span-2 2xl:col-span-12">
             <span className="pointer-events-none absolute -bottom-20 -right-10 h-40 w-40 rounded-full bg-cta/60" aria-hidden />
             <h2 id="coach" className="relative flex items-center gap-2 text-title font-semibold">
               <Target size={20} strokeWidth={2.2} aria-hidden /> Goal coach: a suggestion, not a change

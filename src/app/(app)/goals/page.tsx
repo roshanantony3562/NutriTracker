@@ -49,7 +49,7 @@ export default async function GoalsPage() {
               </Link>
               )
             </p>
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-line xl:grid xl:grid-cols-2 xl:gap-x-5 xl:divide-y-0">
               {keys.map((k) => {
                 const v = t.targets[k];
                 return (
@@ -126,7 +126,7 @@ export default async function GoalsPage() {
             }}
           />
           <form action={resetGoals}>
-            <button className="btn-secondary w-full">
+            <button className="btn-secondary w-full lg:w-auto">
               <RotateCcw size={17} strokeWidth={2.2} /> Reset to general reference values
             </button>
           </form>

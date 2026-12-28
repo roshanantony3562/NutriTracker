@@ -49,7 +49,7 @@ function SectionForm({ section, children, submit = "Save changes" }: { section: 
       <input type="hidden" name="section" value={section} />
       {children}
       <Status state={state} />
-      <button className="btn-primary w-full" disabled={pending}>
+      <button className="btn-primary w-full lg:w-auto lg:min-w-52" disabled={pending}>
         {pending ? "Saving…" : submit}
       </button>
     </form>
@@ -247,7 +247,7 @@ export function PasswordEditor() {
         <input id="confirm" name="confirm" type="password" autoComplete="new-password" required className="input" />
       </div>
       <Status state={state} />
-      <button className="btn-primary w-full" disabled={pending}>
+      <button className="btn-primary w-full lg:w-auto lg:min-w-52" disabled={pending}>
         {pending ? "Saving…" : "Change password"}
       </button>
     </form>

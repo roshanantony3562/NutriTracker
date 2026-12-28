@@ -27,7 +27,7 @@ export function ExerciseSheet({ slug, rx, onClose }: { slug: string | null; rx?:
         if (e.target === ref.current) onClose();
       }}
       aria-labelledby="ex-sheet-title"
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-bg p-0 text-ink shadow-2xl backdrop:bg-[#1d1424]/55 backdrop:backdrop-blur-[2px] sm:m-auto sm:max-w-xl sm:rounded-[28px]"
+      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-bg p-0 text-ink shadow-2xl backdrop:bg-[#121214]/55 backdrop:backdrop-blur-[2px] sm:m-auto sm:max-w-xl sm:rounded-[28px] lg:max-w-4xl"
     >
       {ex && (
         <div className="pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
@@ -54,6 +54,9 @@ export function ExerciseSheet({ slug, rx, onClose }: { slug: string | null; rx?:
             </button>
           </div>
 
+          {/* lg: the demo and targets on the left, the written steps beside them. */}
+          <div className="lg:grid lg:grid-cols-2 lg:items-start">
+          <div>
           <div className="px-5 pt-4">
             <ExerciseAnimation slug={ex.slug} />
           </div>
@@ -87,7 +90,9 @@ export function ExerciseSheet({ slug, rx, onClose }: { slug: string | null; rx?:
             </div>
           </div>
 
-          <section className="mt-5 px-5" aria-labelledby="ex-how">
+          </div>
+          <div>
+          <section className="mt-5 px-5 lg:mt-4" aria-labelledby="ex-how">
             <h3 id="ex-how" className="text-title font-semibold">
               How to do it
             </h3>
@@ -128,6 +133,8 @@ export function ExerciseSheet({ slug, rx, onClose }: { slug: string | null; rx?:
               <li>Stop if you feel sharp pain, dizziness or chest discomfort.</li>
             </ul>
           </section>
+          </div>
+          </div>
         </div>
       )}
     </dialog>

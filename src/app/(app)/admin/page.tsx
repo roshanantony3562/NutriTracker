@@ -45,7 +45,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       <PageTitle back="/settings" title="Admin Dashboard" sub="Catalogue management and service health. Private user logs are not accessible here." />
-      <section aria-label="Service health" className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <section aria-label="Service health" className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         {stats.map((s) => {
           const I = s.icon;
           return (
@@ -64,7 +64,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         })}
       </section>
 
-      <Link href="/admin/workouts" className="card flex items-center gap-3.5 p-4 transition hover:-translate-y-0.5">
+      <Link href="/admin/workouts" className="card flex items-center gap-3.5 p-4">
         <span className="well h-11 w-11 bg-accent-soft text-accent" aria-hidden>
           <Dumbbell size={21} strokeWidth={2.1} />
         </span>
@@ -75,8 +75,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <ChevronRight size={18} strokeWidth={2.2} className="text-muted" aria-hidden />
       </Link>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <section className="card h-fit p-5">
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.6fr] 2xl:grid-cols-[1fr_2.4fr]">
+        <section className="card h-fit p-5 lg:sticky lg:top-6">
           <SectionHead>Reported entries</SectionHead>
           {reports.length === 0 ? (
             <p className="text-sm text-muted">No open reports.</p>
@@ -111,7 +111,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </div>
             <button className="btn-primary shrink-0">Search</button>
           </form>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line 2xl:grid 2xl:grid-cols-2 2xl:gap-x-6 2xl:divide-y-0">
             {foods.map((f) => (
               <li key={f.id}>
                 <Link href={`/admin/food/${f.id}`} className="flex items-center gap-3 rounded-xl px-1 py-2.5 text-sm hover:bg-accent-soft/60">

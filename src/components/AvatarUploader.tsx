@@ -86,7 +86,7 @@ export function AvatarUploader({ src, initials, name }: { src: string | null; in
           type="button"
           onClick={() => input.current?.click()}
           disabled={pending}
-          className="group relative block h-24 w-24 overflow-hidden rounded-full bg-accent ring-4 ring-surface shadow-[0_12px_24px_-14px_rgb(41_35_49/0.6)] focus-visible:outline-none focus-visible:ring-accent"
+          className="group relative block h-24 w-24 overflow-hidden rounded-full bg-accent ring-4 ring-surface shadow-[0_12px_24px_-14px_rgb(28_28_31/0.6)] focus-visible:outline-none focus-visible:ring-accent"
           aria-label={shown ? "Change profile photo" : "Add a profile photo"}
         >
           {shown ? (
@@ -95,11 +95,11 @@ export function AvatarUploader({ src, initials, name }: { src: string | null; in
           ) : (
             <span className="flex h-full w-full items-center justify-center text-h1 font-semibold text-accent-ink">{initials || "?"}</span>
           )}
-          <span className="absolute inset-0 flex items-center justify-center bg-[#1d1424]/45 text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden>
+          <span className="absolute inset-0 flex items-center justify-center bg-[#121214]/45 text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden>
             <Camera size={24} strokeWidth={2.2} />
           </span>
           {pending && (
-            <span className="absolute inset-0 flex items-center justify-center bg-[#1d1424]/55 text-white" aria-hidden>
+            <span className="absolute inset-0 flex items-center justify-center bg-[#121214]/55 text-white" aria-hidden>
               <LoaderCircle size={26} className="animate-spin" />
             </span>
           )}

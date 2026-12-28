@@ -44,15 +44,15 @@ export function ExerciseLibrary({ character }: { character: Character }) {
   return (
     <CharacterProvider value={character}>
       <div className="space-y-4">
-        <div className="card space-y-3 p-4">
-          <div className="relative">
+        <div className="card space-y-3 p-4 lg:flex lg:items-end lg:gap-3 lg:space-y-0">
+          <div className="relative lg:flex-1">
             <label htmlFor="exq" className="sr-only">
               Search exercises
             </label>
             <Search size={18} strokeWidth={2.2} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
             <input id="exq" type="search" value={q} onChange={(e) => setQ(e.target.value)} className="input pl-10" placeholder="Search by name, muscle or equipment" autoComplete="off" />
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+          <div className="grid grid-cols-2 gap-3 sm:max-w-md lg:w-[26rem]">
             <label className="text-caption font-medium text-muted">
               Type
               <select value={pattern} onChange={(e) => setPattern(e.target.value as Pattern | "")} className="input mt-1">
@@ -101,10 +101,10 @@ export function ExerciseLibrary({ character }: { character: Character }) {
             </button>
           </div>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
             {shown.map((e) => (
               <li key={e.slug}>
-                <button type="button" onClick={() => setOpen(e.slug)} aria-label={`${e.name}: open tutorial`} className="card flex h-full w-full flex-col p-2.5 text-left transition hover:-translate-y-0.5">
+                <button type="button" onClick={() => setOpen(e.slug)} aria-label={`${e.name}: open tutorial`} className="card flex h-full w-full flex-col p-2.5 text-left">
                   <Thumb slug={e.slug} />
                   <span className="mt-2 block px-1 text-ui font-semibold leading-snug">{e.name}</span>
                   <span className="mt-0.5 block px-1 pb-1 text-caption leading-snug text-muted">
@@ -135,7 +135,7 @@ function Thumb({ slug }: { slug: string }) {
   }, [near]);
   return (
     <span ref={box} className="block aspect-[160/138] w-full overflow-hidden rounded-xl bg-bg">
-      {near && <FigureStill slug={slug} character={character} className="h-full w-full" />}
+      {near && <FigureStill slug={slug} character={character} className="hover-zoom h-full w-full" />}
     </span>
   );
 }

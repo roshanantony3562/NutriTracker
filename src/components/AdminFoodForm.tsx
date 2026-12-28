@@ -31,7 +31,7 @@ export function AdminFoodForm({
       <p className="text-xs text-muted">
         Nutrient values per {food.referenceQty} {food.unit}. Leave blank for unknown — never enter 0 unless the value is truly zero.
       </p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {NUTRIENT_KEYS.map((k) => (
           <label key={k} className="text-sm">
             {NUTRIENT_META[k].label} ({NUTRIENT_META[k].unit})
@@ -45,7 +45,7 @@ export function AdminFoodForm({
       </label>
       {state?.error && <p className="text-sm text-danger">{state.error}</p>}
       {state?.ok && <p className="ok text-sm font-semibold text-accent">{state.ok}</p>}
-      <button className="btn-primary w-full" disabled={pending}>
+      <button className="btn-primary w-full lg:w-auto lg:min-w-52" disabled={pending}>
         {pending ? "Saving…" : "Save"}
       </button>
     </form>

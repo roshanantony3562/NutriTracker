@@ -1,50 +1,52 @@
 "use client";
 
 import {
-  Bot,
   ChartColumn,
   CirclePlus,
-  Droplets,
   Dumbbell,
   House,
   type LucideIcon,
-  Scale,
-  Shield,
-  Target,
   User,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { BarsGlyph, BowlGlyph, DumbbellGlyph, type GlyphProps, PeakGlyph } from "@/components/LandingGlyphs";
+import { DropBotGlyph, HouseGlyph, KeyGlyph, PersonGlyph, ScalesGlyph, WaterGlyph } from "@/components/NavGlyphs";
+import { RAIL } from "@/lib/nav";
 
-type Item = { href: string; label: string; icon: LucideIcon; match?: string[] };
+/** `tone`: the page's own colour. On the tab bar a dark one (white text on it); on the teal shell a light one, for the coloured part of the glyph. */
+type Item<I = LucideIcon> = { href: string; label: string; icon: I; tone: string; match?: string[] };
+/** `short` is the label on the slim tablet rail, where the full one would wrap. */
+type SideItem = Item<(p: GlyphProps) => React.ReactNode> & { short?: string };
 
 const BAR: Item[] = [
-  { href: "/dashboard", label: "Home", icon: House },
-  { href: "/log", label: "Log", icon: CirclePlus, match: ["/log", "/recipes", "/food", "/foods"] },
-  { href: "/workout", label: "Workout", icon: Dumbbell },
-  { href: "/insights", label: "Analytics", icon: ChartColumn },
-  { href: "/settings", label: "Profile", icon: User, match: ["/settings", "/goals", "/water", "/onboarding", "/admin", "/body", "/weight"] },
+  { href: "/dashboard", label: "Home", icon: House, tone: "#c43d22" },
+  { href: "/log", label: "Log", icon: CirclePlus, tone: "#1f7a3d", match: ["/log", "/recipes", "/food", "/foods"] },
+  { href: "/workout", label: "Workout", icon: Dumbbell, tone: "#1b5a96" },
+  { href: "/insights", label: "Analytics", icon: ChartColumn, tone: "#9a5b00" },
+  { href: "/settings", label: "Profile", icon: User, tone: "#0f766e", match: ["/settings", "/goals", "/water", "/onboarding", "/admin", "/body", "/weight"] },
 ];
 
-const SIDE: Item[] = [
-  { href: "/dashboard", label: "Home", icon: House },
-  { href: "/log", label: "Log food", icon: CirclePlus, match: ["/log", "/recipes", "/food", "/foods"] },
-  { href: "/workout", label: "Workout", icon: Dumbbell },
-  { href: "/assistant", label: "Assistant", icon: Bot },
-  { href: "/insights", label: "Analytics", icon: ChartColumn },
-  { href: "/water", label: "Water tracker", icon: Droplets },
-  { href: "/body", label: "Body & weight", icon: Scale, match: ["/body", "/weight"] },
-  { href: "/goals", label: "Goals", icon: Target },
-  { href: "/settings", label: "Profile & settings", icon: User, match: ["/settings", "/onboarding"] },
+const SIDE: SideItem[] = [
+  { href: "/dashboard", label: "Home", icon: HouseGlyph, tone: "#ffb59e" },
+  { href: "/log", label: "Log food", icon: BowlGlyph, tone: "#a5e6b4", match: ["/log", "/recipes", "/food", "/foods"] },
+  { href: "/workout", label: "Workout", icon: DumbbellGlyph, tone: "#a9d4ff" },
+  { href: "/assistant", label: "Assistant", icon: DropBotGlyph, tone: "#9ee7f2" },
+  { href: "/insights", label: "Analytics", icon: BarsGlyph, tone: "#ffd873" },
+  { href: "/water", label: "Water tracker", short: "Water", icon: WaterGlyph, tone: "#8fcbff" },
+  { href: "/body", label: "Body & weight", short: "Body", icon: ScalesGlyph, tone: "#ffc58a", match: ["/body", "/weight"] },
+  { href: "/goals", label: "Goals", icon: PeakGlyph, tone: "#ffb3bf" },
+  { href: "/settings", label: "Profile & settings", short: "Profile", icon: PersonGlyph, tone: "#c9ec8f", match: ["/settings", "/onboarding"] },
 ];
 
 function useActive() {
   const path = usePathname();
-  return (it: Item) => (it.match ?? [it.href]).some((h) => path === h || path.startsWith(h + "/"));
+  return (it: Pick<Item, "href" | "match">) => (it.match ?? [it.href]).some((h) => path === h || path.startsWith(h + "/"));
 }
 
-/** Bottom tab bar on phones; a sidebar list on wider screens. */
-export function AppNav({ variant, isAdmin = false }: { variant: "bar" | "sidebar" | "header"; isAdmin?: boolean }) {
+/** bar: bottom tabs on phones. sidebar: icon rail on tablets, full list from xl. drawer: the full list in the side menu. */
+export function AppNav({ variant, isAdmin = false }: { variant: "bar" | "sidebar" | "drawer"; isAdmin?: boolean }) {
   const isActive = useActive();
   const path = usePathname();
 
@@ -52,9 +54,10 @@ export function AppNav({ variant, isAdmin = false }: { variant: "bar" | "sidebar
   if (variant === "bar" && (path === "/assistant" || path.startsWith("/assistant/"))) return null;
 
   if (variant !== "bar") {
-    const items = isAdmin ? [...SIDE, { href: "/admin", label: "Admin", icon: Shield } as Item] : SIDE;
+    const items: SideItem[] = isAdmin ? [...SIDE, { href: "/admin", label: "Admin", icon: KeyGlyph, tone: "#ffd873" }] : SIDE;
+    const drawer = variant === "drawer";
     return (
-      <nav aria-label="Main">
+      <nav aria-label={drawer ? "All pages" : "Main"}>
         <ul className="space-y-1">
           {items.map((it) => {
             const active = isActive(it);
@@ -64,12 +67,20 @@ export function AppNav({ variant, isAdmin = false }: { variant: "bar" | "sidebar
                 <Link
                   href={it.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-ui font-medium transition ${
+                  className={`flex items-center rounded-xl font-medium transition ${drawer ? "gap-3 px-3.5 py-2.5 text-ui" : RAIL} ${
                     active ? "bg-spice font-semibold text-spice-ink" : "text-on-accent-muted hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <I size={20} strokeWidth={active ? 2.3 : 2} />
-                  {it.label}
+                  {/* On the yellow pill the light colours would vanish: chilli there. */}
+                  <I className="h-6 w-6" detail={active ? "var(--cta-deep)" : it.tone} />
+                  {drawer ? (
+                    it.label
+                  ) : (
+                    <>
+                      <span className="navfull:hidden">{it.short ?? it.label}</span>
+                      <span className="hidden navfull:inline">{it.label}</span>
+                    </>
+                  )}
                 </Link>
               </li>
             );
@@ -79,31 +90,106 @@ export function AppNav({ variant, isAdmin = false }: { variant: "bar" | "sidebar
     );
   }
 
+  return <TabBar />;
+}
+
+/**
+ * Phone tab bar. One drop of tinted glass marks the open tab: on a change it squashes, leaps to the new tab and
+ * settles, with two smaller drops trailing behind; the #tab-goo filter melts them into one liquid shape.
+ * It moves on tap, without waiting for the page. Resting layout and looks: .tab-* in globals.css.
+ */
+function TabBar() {
+  const isActive = useActive();
+  const path = usePathname();
+  const current = BAR.findIndex(isActive);
+  const [tapped, setTapped] = useState<number | null>(null);
+  const shown = tapped ?? current;
+  const from = useRef(shown);
+  const bead = useRef<HTMLSpanElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  // The page has changed (or never did, e.g. offline): follow the real address again.
+  useEffect(() => setTapped(null), [path]);
+  useEffect(() => {
+    if (tapped === null) return;
+    const t = setTimeout(() => setTapped(null), 5000);
+    return () => clearTimeout(t);
+  }, [tapped]);
+
+  useEffect(() => {
+    const steps = Math.abs(shown - from.current);
+    const jump = steps > 0 && shown >= 0 && from.current >= 0;
+    from.current = shown;
+    if (!jump || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const long = 1.12 + steps * 0.07; // a longer leap stretches more
+    bead.current?.animate(
+      [
+        { transform: "translateY(0) scale(1, 1)", easing: "ease-out" },
+        { transform: "translateY(3px) scale(1.1, 0.84)", offset: 0.14, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
+        { transform: `translateY(-30px) scale(${long}, 0.78)`, offset: 0.44, easing: "cubic-bezier(0.6, 0, 0.8, 0.5)" },
+        { transform: "translateY(3px) scale(1.14, 0.8)", offset: 0.7, easing: "ease-out" },
+        { transform: "translateY(-3px) scale(0.95, 1.07)", offset: 0.85, easing: "ease-in-out" },
+        { transform: "translateY(0) scale(1, 1)" },
+      ],
+      { duration: 620 },
+    );
+    list.current?.querySelectorAll("svg")[shown]?.animate(
+      [
+        { transform: "translateY(0) scale(1)" },
+        { transform: "translateY(-9px) scale(1.14)", offset: 0.48, easing: "cubic-bezier(0.6, 0, 0.8, 0.5)" },
+        { transform: "translateY(2px) scale(0.94)", offset: 0.74, easing: "ease-out" },
+        { transform: "translateY(0) scale(1)" },
+      ],
+      { duration: 620 },
+    );
+  }, [shown]);
+
+  const place = { transform: `translateX(${Math.max(shown, 0) * 100}%)` };
+  const tone = { background: BAR[shown]?.tone };
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 aqua-bar pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
-        {BAR.map((it) => {
-          const active = isActive(it);
-          const I = it.icon;
-          return (
-            <li key={it.href} className="flex justify-center px-0.5 py-1.5">
-              <Link
-                href={it.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 w-full max-w-[5.5rem] flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-[22px] text-[clamp(0.625rem,3.1vw,0.71875rem)] tracking-[-0.01em] transition-colors duration-200 ${
-                  active
-                    ? "bg-[var(--aqua-navy)] font-semibold text-white shadow-[0_8px_18px_-8px_rgb(16_41_79/0.7)]"
-                    : "font-medium text-[var(--aqua-muted)] hover:bg-white/50 hover:text-[var(--aqua-ink)]"
-                }`}
-              >
-                {/* Active: a navy pill holding icon and label, as in the assistant. */}
-                <I size={22} strokeWidth={active ? 2.4 : 1.9} />
-                {it.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="relative mx-auto max-w-lg">
+        <svg aria-hidden width="0" height="0" className="absolute">
+          <filter id="tab-goo" x="-10%" y="-60%" width="120%" height="220%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
+            <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+            <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+          </filter>
+        </svg>
+        <div className="tab-liquid" aria-hidden hidden={shown < 0}>
+          <span className="tab-slot tab-slot-tail" style={place}>
+            <span className="tab-tail" style={tone} />
+          </span>
+          <span className="tab-slot tab-slot-mid" style={place}>
+            <span className="tab-tail" style={tone} />
+          </span>
+          <span className="tab-slot" style={place}>
+            <span ref={bead} className="tab-bead" style={tone} />
+          </span>
+        </div>
+        <ul ref={list} className="relative grid grid-cols-5">
+          {BAR.map((it, i) => {
+            const I = it.icon;
+            return (
+              <li key={it.href} className="flex justify-center px-0.5 py-1.5">
+                <Link
+                  href={it.href}
+                  aria-current={i === current ? "page" : undefined}
+                  onClick={(e) => {
+                    if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && path !== it.href) setTapped(i);
+                  }}
+                  className={`flex min-h-14 w-full max-w-[5.5rem] flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-[22px] text-[clamp(0.625rem,3.1vw,0.71875rem)] tracking-[-0.01em] transition-colors duration-200 ${
+                    i === shown ? "font-semibold text-white delay-[240ms]" : "font-medium text-[var(--aqua-muted)] hover:text-[var(--aqua-ink)]"
+                  }`}
+                >
+                  <I size={22} strokeWidth={i === shown ? 2.4 : 1.9} />
+                  {it.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 }

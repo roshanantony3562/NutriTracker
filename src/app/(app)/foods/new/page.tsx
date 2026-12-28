@@ -10,7 +10,7 @@ export default async function NewFoodPage({ searchParams }: { searchParams: Prom
   const date = resolveDate(sp.date);
   const meal = isMealType(sp.meal) ? sp.meal : "snack";
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6 lg:mx-0 lg:max-w-6xl">
       <PageHeader
         title="Enter a food manually"
         back={`/log?date=${date}&meal=${meal}`}

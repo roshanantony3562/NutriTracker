@@ -2,7 +2,7 @@ import Image from "next/image";
 
 /**
  * The Vital mark (navy + green ribbon "V" heart, from the user's logo) on a light tile, so it reads on
- * both the light pages and the dark aubergine sidebar. Source art: public/brand/vital-mark.png.
+ * both the light pages and the dark sidebar. Source art: public/brand/vital-mark.png.
  */
 export function LogoMark({ size = 40, className = "" }: { size?: number; className?: string }) {
   return (

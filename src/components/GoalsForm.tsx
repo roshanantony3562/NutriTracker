@@ -34,7 +34,7 @@ export function GoalsForm({ values }: { values: Values }) {
   useNudge(pending);
   return (
     <form action={action} className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4 2xl:gap-4">
         {FIELDS.map((f) => (
           <div key={f.name}>
             <label htmlFor={f.name} className="label flex items-center gap-1.5">
@@ -69,7 +69,7 @@ export function GoalsForm({ values }: { values: Values }) {
           {state.ok}
         </p>
       )}
-      <button className="btn-primary w-full" disabled={pending}>
+      <button className="btn-primary w-full lg:w-auto lg:min-w-52" disabled={pending}>
         {pending ? "Saving…" : "Save goals"}
       </button>
     </form>
