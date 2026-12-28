@@ -1,15 +1,16 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 24 December 2026 (session 14, stuck-save fix and realistic characters, live)
+**Last updated:** 28 December 2026 (session 15, new look, live)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
-**Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" mobile-first UI (vibrant food-group colours, real food photos, aubergine shell; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Sessions 11 to 14 added a security audit, the move to Supabase and Vercel, realistic workout demos with an admin exercise library, a fix for saves that stayed grey, and realistic rigged characters. Latest checks (session 14):
+**Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" UI, restyled in session 15 (gym-photo landing and sign-in, teal glass shell, several matching colours, layouts for phone to large monitor; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Sessions 11 to 14 added a security audit, the move to Supabase and Vercel, realistic workout demos with an admin exercise library, a fix for saves that stayed grey, and realistic rigged characters. Latest checks (session 14):
 - TypeScript and ESLint: clean; production build passes
 - 157 unit and component tests (vitest): all pass
 - On a local PostgreSQL: smoke 58, actions 61, security 92 checks, all pass
 - Headless Chrome: 19 feature checks at phone size, and the workout viewer at phone and desktop size, on the release version; the new characters were also checked on the live site at phone size
 - Not checked: a real phone, Safari, Firefox
-- Everything is **committed, pushed and live**: app code `cb1150b` (24 Dec 2026)
+- Session 15 was checked the same way (section 6)
+- Everything is **committed, pushed and live**: app code `ec60706` (28 Dec 2026)
 
 ---
 
@@ -22,7 +23,7 @@
 | Hosting | Vercel, Tokyo region: https://vital-health-fitness.vercel.app |
 | Auth | Custom: bcrypt hashes, HS256 JWT in the HTTP-only `nt_session` cookie (`jose`) carrying a session version (a password change signs out other devices), middleware route guard, login rate limiting. Plain email + password (Gmail verification was tried and removed in session 7) |
 | Engine | Deterministic, unit-tested: nutrition gap analysis (dashboard and analytics), and since session 10 a **workout recommendation engine** (`src/lib/workout/engine.ts`). The meal-suggestion (Smart Swap) engine was removed in session 10 |
-| UI | "Spice market" design (`DESIGN.md`): Plus Jakarta Sans, #F8F7F4 ground, #D9472B accent, aubergine sidebar / bottom bar, food photos, a distinct card composition per purpose (meal cards, calorie ring, macro rings, filling water glass, …) |
+| UI | "Spice market" design (`DESIGN.md`): Plus Jakarta Sans, #F8F7F4 ground, #D9472B primary action, teal glass sidebar, glass tab bar with a liquid drop, food photos, a distinct card composition per purpose (meal cards, calorie ring, macro rings, filling water glass, …) |
 | Personalisation | Body profile + weight history (`/body`, `/weight`); targets from Mifflin-St Jeor with safety floors; personal water goal (30 ml/kg + activity); profile photo |
 | Catalogue | 12,794 foods in the DB: 57 seeded + 84 curated Indian foods (estimates) + 12,651 imported USDA foods (SR Legacy = verified source, FNDDS = estimate); 22 browse groups |
 | AI assistant | Optional, `/assistant` (session 8): Google Gemini via `@google/genai` on the server, default model `gemini-3.5-flash-lite`. Off without `GEMINI_API_KEY`; per user, only after AI consent. The Gap → Swap engine stays local and deterministic. Session 9: food photo recognition in the chat, "Ask AI" in the Log search, floating assistant button on every app page |
@@ -62,6 +63,11 @@
 | Suggestions → Workout (session 10) | The user asked to **remove the meal Suggestions page completely** and put a personalised Workout module in its nav position. The old `MealSuggestion` / `UserFeedback` tables and their rows were **kept** (the user asked not to delete existing records); nothing reads them now, except the privacy export and "Delete all logs". |
 | App name and logo (session 10) | The user asked to use the name and logo from their image `Gemini_Generated_Image_dcb6ecff7405cf88 (1).png`: **Vital · Health & Fitness**, with a navy and green ribbon mark. This replaces the session 9 rule to keep "NutriTrack". The repository, the `nutritrack` package name, the `nt_session` cookie and the demo logins (`@nutritrack.local`) were not renamed, so nothing breaks and no one is logged out. |
 | Workout engine (session 10) | Rule-based and deterministic (no AI): the same profile on the same day gives the same plan, while the user id and date seed variety between people and weeks. Calories are always labelled estimates (MET × weight × time). |
+| Hero and sign-in photos (session 15) | The user's gym photos: black shade on the hero, no food circles, the landing page dark from top to bottom, and a dark glass card on login, sign-up and 404. |
+| Colours (session 15) | No purple, and not black in its place: several matching colours inside the app. Black only on the landing and sign-in pages. |
+| Glass theme (session 15) | A trial the user may undo. It is all in `src/app/glass.css` and `GlassLens.tsx`; remove the lines marked in `src/app/layout.tsx` to switch it off. |
+| Icons (session 15) | No AI-looking icons on the landing page or in the menu: drawn glyphs instead of the icon library. |
+| Navigation (session 15) | A hamburger side menu, and a liquid-glass jump between the phone tabs. |
 
 ## 3. Setup
 
@@ -161,7 +167,7 @@
   - `/api/export` (session 7: also exports body profile, weight history and the profile photo as base64)
   - `/api/avatar` (session 7)
 
-### 4.5 User interface (current: "Spice market", session 7)
+### 4.5 User interface ("Spice market", session 7; restyled in session 15, see the session log and `DESIGN.md`)
 
 The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The purple/lavender description from sessions 4–6 is out of date; what stays true from it: tokens-only colours, the type scale, `PageHeader` / `DateSwitcher` / `ProgressRing` / `FoodThumb` / `EmptyState`, sidebar on desktop and bottom bar on phones.
 
@@ -490,7 +496,27 @@ Built on branch `workout-3d-upgrade` from the SQLite version (`c5d44b5`), merged
 **Next steps**
 1. Decide whether to turn off the overlapping `threejs-webgl` and `react-three-fiber` plugins.
 
+### Session 15: new look, responsive layouts, side menu (28 Dec 2026)
+
+App code `ec60706`, live. Look and layout only: no change to the database, API, sign-in or calculations.
+
+- **Landing and sign-in:** the user's gym photo behind the hero (black shade), the page dark to the end, drawn feature icons; login, sign-up and "not found" on a second gym photo with a smoked-glass card.
+- **Responsive:** tablet, laptop and large-monitor layouts for every page (icon rail from 768 px, full sidebar from 1280 px, content up to 96rem, larger type from 2200 px).
+- **Side menu** (`NavMenu.tsx`): a hamburger on phones and tablets opens every page plus Log out; from 1280 px it shrinks the sidebar and remembers the choice in the `vital-nav` cookie. The assistant screen keeps its back button instead.
+- **Colours:** purple was first replaced by black and charcoal; the user corrected that to several matching colours: teal shell, blue workout and dinner cards, green coach card, burnt-orange summary, a colour per page in the navigation.
+- **Glass theme** (`glass.css`, `GlassLens.tsx`): clear cards over a soft coloured light, floating glass sidebar and tab bar. Only floating parts blur, to stay fast; solid surfaces when the device asks for less transparency.
+- **Phone tab bar:** one liquid drop squashes, leaps to the tapped tab with a joined tail and settles in about 0.6 s; off with reduced motion.
+- **Menu icons** (`NavGlyphs.tsx`): drawn for Vital, one coloured part each. The phone tab bar still uses the icon library.
+- **Smaller:** one hover style for mouse users, the "Log Breakfast" button on one line, equal side padding on the landing page.
+
+**Next steps**
+- Find the cause of the rare React #418 page-load error (section 7).
+- Settle the licences of the two gym photos (section 7).
+- Try the tab animation and the glass on a real phone.
+
 ## 6. Verification
+
+**Session 15 (release version, on a local PostgreSQL holding a copy of the local data):** unit 157/157, smoke 57, actions 60, security 95, tsc, ESLint and production build pass. Headless Chrome: every page from 320 to 1920 px without sideways scrolling, the side menu at 5 sizes, 274 random tab taps, and the main features at 5 sizes. **Live site after the deploy:** landing, login and sign-up load with the new design, a wrong password is refused (so the app reaches Supabase), signed-out visitors are sent to the login page. Not checked: signed-in pages on the live site, a real phone, Safari, Firefox.
 
 **Session 14, realistic characters (release version, on a local PostgreSQL):** unit 157/157, smoke 58, actions 61, security 92, tsc, ESLint and production build pass. Headless Chrome: 19 feature checks at phone size, and the viewer, athlete switch and fallback at desktop size. Live site at phone size, with one temporary account deleted afterwards: both model files load, the viewer runs smoothly, an exercise is saved and kept after a reload, and the fallback works. No live errors were logged. Not checked: a real phone, Safari or Firefox.
 
@@ -605,6 +631,9 @@ Built on branch `workout-3d-upgrade` from the SQLite version (`c5d44b5`), merged
 - The GitHub token used for the first push was pasted into a chat. Revoke it at https://github.com/settings/tokens and use a new one; Git will ask for it once on the next push.
 - The general per-user request limits in the middleware are in memory, so each server instance counts on its own. Sign-in, sign-up, assistant, parse and export limits are shared through the database.
 - Live site: anyone can sign up, and all users share one Gemini quota.
+- **Rare page-load error (open):** React #418 (hydration) now and then on a first load, sometimes followed by `$RS … parentNode` errors; React redraws the page and it works. In a comparison on 28 Dec: 2 of about 240 loads with the session 15 code, 0 of about 240 with the code before it, although it was also seen once in the older code. Pausing the page at every script while it loads did not reproduce it.
+- **Photo licences (open):** `public/brand/hero-gym.webp` (from iStock) and `login-gym.jpg` are stock photos without a recorded licence. Buy or replace them. The login photo is only 541×360 and looks soft on large screens.
+- Some text is under 4.5:1 contrast: white on the light-blue water buttons, the orange "kcal over" text and white on the chilli buttons.
 - Backups of the live database are not set up yet; check what the Supabase plan includes.
 - The database connection is encrypted, but the server's certificate isn't verified yet.
 - A profile photo refused for being over 4 MB can't be picked again until another file is chosen.
