@@ -110,6 +110,8 @@ export function RecipeBuilder() {
         });
       }}
     >
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-8">
+      <div className="space-y-4">
       <div>
         <label htmlFor="rname" className="label">
           Recipe name
@@ -150,6 +152,8 @@ export function RecipeBuilder() {
         </div>
       </fieldset>
 
+      </div>
+      <div className="space-y-4">
       <IngredientSearch onAdd={(r) => setIngs((cur) => (cur.some((c) => c.foodId === r.id) ? cur : [...cur, { foodId: r.id, name: r.name, category: r.category, kind: r.kind, grams: "100" }]))} />
       {ings.length > 0 && (
         <ul className="panel divide-y divide-line">
@@ -182,12 +186,14 @@ export function RecipeBuilder() {
         </label>
         <textarea id="notes" className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
       </div>
+      </div>
+      </div>
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
-      <button className="btn-primary w-full" disabled={pending || ings.length === 0 || !name.trim()}>
+      <button className="btn-primary w-full lg:w-auto lg:min-w-52" disabled={pending || ings.length === 0 || !name.trim()}>
         {pending ? "Calculating…" : "Save recipe"}
       </button>
       <p className="text-xs text-muted">Nutrition is calculated from catalogue ingredient estimates. Review the breakdown on the next screen.</p>

@@ -62,17 +62,17 @@ export default async function FoodPage({ params }: { params: Promise<{ id: strin
       <PageHeader title="Food Details" back="/log" />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-        <section className="card overflow-hidden">
+        <section className="card overflow-hidden lg:self-start">
           <div className="relative">
             <FoodThumb category={food.category} kind={food.kind} name={food.name} banner priority />
-            <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1d1424]/85 via-[#1d1424]/25 to-transparent" aria-hidden />
+            <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#121214]/85 via-[#121214]/25 to-transparent" aria-hidden />
             <div className="absolute inset-x-0 bottom-0 px-5 pb-8 text-left text-white">
               <h2 className="text-heading font-bold leading-tight [text-shadow:0_1px_8px_rgb(0_0_0/0.35)]">{food.name}</h2>
               {local.length > 0 && <p className="mt-0.5 line-clamp-2 text-small text-white/85">Also called {local.join(", ")}</p>}
             </div>
           </div>
           <div className="px-5 pb-5 text-center">
-            <p className="relative z-10 mx-auto -mt-5 inline-flex items-baseline gap-1 rounded-full bg-white px-5 py-2 shadow-[0_10px_22px_-12px_rgb(41_35_49/0.55)] ring-1 ring-line">
+            <p className="relative z-10 mx-auto -mt-5 inline-flex items-baseline gap-1 rounded-full bg-white px-5 py-2 shadow-[0_10px_22px_-12px_rgb(28_28_31/0.55)] ring-1 ring-line">
               {per100.energyKcal === null ? (
                 <span className="text-ui font-semibold text-muted">Calories unknown</span>
               ) : (

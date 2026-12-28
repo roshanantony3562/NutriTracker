@@ -1,6 +1,7 @@
 import { BellRing, ChevronRight, Droplets, HeartPulse, KeyRound, LogOut, type LucideIcon, Salad, Scale, Shield, ShieldAlert, ShieldCheck, Target, UserRound } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
+import { MenuButton } from "@/components/NavMenu";
 import { AvatarUploader } from "@/components/AvatarUploader";
 import { requireUser } from "@/lib/auth";
 import { avatarUrl } from "@/lib/avatar";
@@ -74,8 +75,11 @@ export default async function SettingsPage() {
     <div className="space-y-6 pt-6 md:pt-8">
       <h1 className="sr-only">Profile and settings</h1>
 
+      {/* lg: who you are on the left, every setting beside it. */}
+      <div className="space-y-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
       {/* ---------- Profile overview ---------- */}
-      <section className="rise card overflow-hidden">
+      <section className="rise card relative overflow-hidden">
+        <MenuButton className="on-black absolute right-3 top-3 z-10 bg-black/50 text-white md:hidden" />
         <div className="relative h-24 overflow-hidden bg-accent-night" aria-hidden>
           <span className="absolute -left-8 -top-10 h-28 w-28 rounded-full bg-spice/90" />
           <span className="absolute left-16 top-10 h-10 w-10 rounded-full border-[6px] border-white/15" />
@@ -102,12 +106,12 @@ export default async function SettingsPage() {
 
       {/* ---------- Settings cards ---------- */}
       <nav aria-label="Settings">
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
           {cards.map((c, i) => {
             const I = c.icon;
             return (
               <li key={c.href} className="rise" style={{ ["--i" as string]: i + 1 }}>
-                <Link href={c.href} className="card tap relative flex h-full items-center gap-3.5 overflow-hidden p-4 hover:shadow-accent">
+                <Link href={c.href} className="card tap relative flex h-full items-center gap-3.5 overflow-hidden p-4">
                   <span className={`pointer-events-none absolute -right-7 -top-7 h-16 w-16 rounded-full opacity-60 ${c.tint}`} aria-hidden />
                   <span className={`well h-11 w-11 shrink-0 ${c.tint}`}>
                     <I size={21} strokeWidth={2.1} aria-hidden />
@@ -123,7 +127,7 @@ export default async function SettingsPage() {
           })}
           {user.role === "admin" && (
             <li>
-              <Link href="/admin" className="card flex h-full items-center gap-3.5 p-4 transition hover:-translate-y-0.5">
+              <Link href="/admin" className="card flex h-full items-center gap-3.5 p-4">
                 <span className="well h-11 w-11 shrink-0 bg-accent text-accent-ink">
                   <Shield size={21} strokeWidth={2.1} aria-hidden />
                 </span>
@@ -137,6 +141,7 @@ export default async function SettingsPage() {
           )}
         </ul>
       </nav>
+      </div>
 
       <form action={logout}>
         <button className="btn-danger w-full sm:w-auto">

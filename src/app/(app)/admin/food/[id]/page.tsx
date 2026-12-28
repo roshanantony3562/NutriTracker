@@ -13,7 +13,7 @@ export default async function AdminFoodPage({ params }: { params: Promise<{ id: 
   return (
     <div className="space-y-6">
       <PageHeader back="/admin" title={`Edit: ${food.name}`} sub="Changes affect future logs only; past log entries keep their snapshot." />
-      <div className="card mx-auto max-w-2xl p-5">
+      <div className="card mx-auto max-w-2xl p-5 lg:mx-0 lg:max-w-5xl">
         <AdminFoodForm
           food={{
             id: food.id,

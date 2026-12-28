@@ -68,6 +68,8 @@ export function ManualFoodForm({ date, meal }: { date: string; meal: MealType })
         });
       }}
     >
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-8">
+      <div className="space-y-4">
       <fieldset>
         <legend className="label">What is it?</legend>
         <div className="grid grid-cols-1 gap-2 xs:grid-cols-3">
@@ -110,6 +112,7 @@ export function ManualFoodForm({ date, meal }: { date: string; meal: MealType })
           </select>
         </label>
       </div>
+      </div>
       <fieldset>
         <legend className="label">Nutrition per serving</legend>
         <p className="hint -mt-1 mb-2">Copy what is printed or known. Leave a field blank if you don&apos;t know it: it is saved as unknown, not zero.</p>
@@ -122,13 +125,14 @@ export function ManualFoodForm({ date, meal }: { date: string; meal: MealType })
           ))}
         </div>
       </fieldset>
+      </div>
       <p className="hint">Allergen information is recorded as unknown for foods you enter, so they are never treated as allergy-safe.</p>
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
-      <button className="btn-primary w-full" disabled={pending}>
+      <button className="btn-primary w-full lg:w-auto lg:min-w-52" disabled={pending}>
         {pending ? "Saving…" : "Save food (private to you)"}
       </button>
     </form>

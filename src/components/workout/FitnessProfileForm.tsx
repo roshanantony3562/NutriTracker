@@ -120,7 +120,7 @@ export function FitnessProfileForm({ values, setup = false }: { values: FitnessF
           {state.ok}
         </p>
       )}
-      <button type="submit" disabled={pending} className="btn-primary min-h-12 w-full">
+      <button type="submit" disabled={pending} className="btn-primary min-h-12 w-full lg:w-auto lg:min-w-60">
         {pending ? "Building your plan…" : setup ? "Build my workout plan" : "Save and update my plan"}
       </button>
     </form>

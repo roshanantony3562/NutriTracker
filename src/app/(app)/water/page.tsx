@@ -51,7 +51,7 @@ export default async function WaterPage({ searchParams }: { searchParams: Promis
         </div>
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-[1fr_2fr]">
         {/* ---------- Hero: a glass that fills up ---------- */}
         <section
           aria-labelledby="today"
@@ -123,7 +123,7 @@ export default async function WaterPage({ searchParams }: { searchParams: Promis
           </div>
         </section>
 
-        <div className="space-y-6">
+        <div className="space-y-6 2xl:grid 2xl:grid-cols-2 2xl:grid-rows-[auto_1fr] 2xl:items-start 2xl:gap-6 2xl:space-y-0">
           {/* ---------- Your water goal: where the number comes from ---------- */}
           <section aria-labelledby="goal-h" className="rise card relative overflow-hidden p-5" style={{ ["--i" as string]: 1 }}>
             <span className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-water-soft" aria-hidden />
@@ -234,7 +234,7 @@ export default async function WaterPage({ searchParams }: { searchParams: Promis
           </section>
 
           {/* ---------- Entries: a timeline of sips ---------- */}
-          <section aria-labelledby="entries" className="rise card p-5" style={{ ["--i" as string]: 3 }}>
+          <section aria-labelledby="entries" className="rise card p-5 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1" style={{ ["--i" as string]: 3 }}>
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <h2 id="entries" className="text-title font-bold text-ink">
                 Entries

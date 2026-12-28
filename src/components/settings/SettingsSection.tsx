@@ -96,9 +96,27 @@ export async function SettingsSection({ section: s }: { section: Section }) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6 lg:mx-0 lg:max-w-5xl">
       <PageHeader title={SECTIONS[s].title} sub={SECTIONS[s].sub} back="/settings" />
-      {body}
+      <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+        {/* lg: move between sections without going back to the profile page (phones use the back arrow). */}
+        <nav aria-label="Settings sections" className="card hidden p-2 lg:sticky lg:top-6 lg:block">
+          <ul className="space-y-0.5">
+            {(Object.keys(SECTIONS) as Section[]).map((k) => (
+              <li key={k}>
+                <Link
+                  href={`/settings/${k}`}
+                  aria-current={k === s ? "page" : undefined}
+                  className={`block rounded-xl px-3.5 py-2.5 text-ui transition ${k === s ? "bg-accent-soft font-semibold text-accent-deep" : "font-medium text-muted hover:bg-bg hover:text-ink"}`}
+                >
+                  {SECTIONS[k].title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-w-0">{body}</div>
+      </div>
     </div>
   );
 }

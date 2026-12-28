@@ -81,7 +81,8 @@ export function TodayWorkout({ session, dateLabel, character }: { session: Sessi
             <h2 id="today-h" className="text-[1.45rem] font-extrabold leading-tight tracking-[-0.02em] text-white sm:text-[1.6rem]">
               {rest ? "Rest & recover" : session.title}
             </h2>
-            <p className="mt-1 text-ui leading-snug text-on-accent-muted">
+            {/* The running clock moves on between the server render and the browser, so its text may differ by a second. */}
+            <p className="mt-1 text-ui leading-snug text-on-accent-muted" suppressHydrationWarning>
               {rest
                 ? "Recovery is when you get stronger. An optional few minutes of gentle mobility if you feel like it."
                 : remaining === 0
@@ -119,7 +120,7 @@ export function TodayWorkout({ session, dateLabel, character }: { session: Sessi
                 {g.items.filter((x) => x.status === "done").length}/{g.items.length} done
               </span>
             </div>
-            <ul className="space-y-2.5">
+            <ul className="grid gap-2.5 min-[1700px]:grid-cols-2">
               {g.items.map((it) => (
                 <ExerciseRow key={it.id} it={it} onOpen={() => setSheet(it)} onStartHere={() => setPlayer({ at: session.exercises.indexOf(it) })} />
               ))}
@@ -166,9 +167,9 @@ function ExerciseRow({ it, onOpen, onStartHere }: { it: ExerciseItemDTO; onOpen:
 
   return (
     <li className={`card flex items-center gap-3 p-2.5 pr-3 transition ${isDone ? "bg-[#f6fbf7]" : ""}`}>
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl text-left" aria-label={`${it.name}: open tutorial`}>
+      <button type="button" onClick={onOpen} className="hover-lift flex min-w-0 flex-1 items-center gap-3 rounded-2xl text-left" aria-label={`${it.name}: open tutorial`}>
         <span className={`relative flex h-[4.5rem] w-[5.5rem] shrink-0 items-center justify-center overflow-hidden rounded-2xl ${isDone ? "bg-success-soft" : "bg-[#fbf3ee]"}`}>
-          {ex ? <FigureStill slug={ex.slug} character={character} className="h-full w-full" /> : <Dumbbell size={26} aria-hidden />}
+          {ex ? <FigureStill slug={ex.slug} character={character} className="hover-zoom h-full w-full" /> : <Dumbbell size={26} aria-hidden />}
         </span>
         <span className="min-w-0">
           <span className={`block truncate text-body font-semibold ${skipped ? "text-muted line-through" : "text-ink"}`}>{it.name}</span>

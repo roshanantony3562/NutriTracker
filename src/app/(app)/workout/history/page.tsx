@@ -64,7 +64,7 @@ export default async function WorkoutHistoryPage({ searchParams }: { searchParam
       {/* ---------- Headline numbers ---------- */}
       <section aria-label="Summary" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         <Tile icon={Flame} label="Current streak" value={`${current}`} unit="days" tone="#fff3d1" ink="#8a5a00" />
-        <Tile icon={Trophy} label="Longest streak" value={`${longest}`} unit="days" tone="#f5e8f3" ink="#7a2f7d" />
+        <Tile icon={Trophy} label="Longest streak" value={`${longest}`} unit="days" tone="#eff4dc" ink="#4f6a14" />
         <Tile icon={Check} label="Workouts done" value={`${lifetime.completed}`} tone="#e5f5ec" ink="#1f7a45" />
         <Tile icon={ListChecks} label="Exercises done" value={`${lifetime.exercisesDone}`} tone="#e0effc" ink="#1f5fbf" />
         <Tile icon={Clock} label="Total time" value={`${lifetime.activeMinutes}`} unit="min" tone="#ddf3f0" ink="#0f6f66" />
@@ -207,14 +207,14 @@ export default async function WorkoutHistoryPage({ searchParams }: { searchParam
   );
 }
 
-/* Sequential single-hue (brinjal) ramp for completion share; rest and missed days carry an icon. */
-const RAMP = ["#f3e4f1", "#dcb6d8", "#b77cb5", "#8f4692", "#6b2470"];
+/* Sequential single-hue (turmeric) ramp for completion share; rest and missed days carry an icon. */
+const RAMP = ["#fdf0cd", "#f7d684", "#b87410", "#8f5608", "#643b05"];
 function cellStyle(s: SessionLite | undefined, date: string, today: string): { bg: string; ink: string; label: string; icon?: "rest" | "missed" } {
   if (!s) return { bg: "transparent", ink: "var(--muted)", label: "no plan" };
   if (s.kind === "rest") return { bg: "var(--bg)", ink: "var(--muted)", label: "rest day", icon: "rest" };
   const share = s.total ? s.done / s.total : 0;
   if (date > today) return { bg: "var(--surface)", ink: "var(--muted)", label: "planned" };
-  if (share === 0) return date < today ? { bg: "#efe9ec", ink: "var(--muted)", label: "missed", icon: "missed" } : { bg: "var(--surface)", ink: "var(--ink)", label: "today, not started" };
+  if (share === 0) return date < today ? { bg: "#ecebea", ink: "var(--muted)", label: "missed", icon: "missed" } : { bg: "var(--surface)", ink: "var(--ink)", label: "today, not started" };
   const step = share >= 1 ? 4 : share >= 0.8 ? 3 : share >= 0.5 ? 2 : share >= 0.25 ? 1 : 0;
   return { bg: RAMP[step], ink: step >= 2 ? "#ffffff" : "var(--ink)", label: `${pct(s.done, s.total)}% done${isWorkoutDone(s) ? ", counts for streak" : ""}` };
 }
@@ -248,7 +248,7 @@ function Calendar({ monthStart, monthEnd, today, byDate }: { monthStart: string;
               </span>
             </>
           );
-          const cls = `relative flex aspect-square items-center justify-center rounded-lg ${s ? "" : "border border-dashed border-line"} ${d === today ? "outline outline-2 outline-offset-1 outline-cta" : ""}`;
+          const cls = `relative flex aspect-square items-center lg:aspect-auto lg:h-12 2xl:h-14 justify-center rounded-lg ${s ? "" : "border border-dashed border-line"} ${d === today ? "outline outline-2 outline-offset-1 outline-cta" : ""}`;
           return (
             <li key={d}>
               {has ? (

@@ -11,7 +11,7 @@ export function DashboardWorkoutCard({ session, style, character = "female" }: {
     const demo = getExercise("bodyweight-squat")!;
     return (
       <section aria-labelledby="wk-h" className="rise card overflow-hidden" style={style}>
-        <div className="relative flex items-center gap-4 bg-accent-night px-5 py-4">
+        <div className="relative flex items-center gap-4 bg-board px-5 py-4">
           <span className="flex h-20 w-24 shrink-0 items-center justify-center rounded-2xl bg-white">
             <FigureStill slug={demo.slug} character={character} className="h-full w-full" />
           </span>
@@ -41,7 +41,7 @@ export function DashboardWorkoutCard({ session, style, character = "female" }: {
 
   return (
     <section aria-labelledby="wk-h" className="rise card overflow-hidden" style={style}>
-      <div className="relative flex items-center gap-4 bg-accent-night px-5 py-4">
+      <div className="relative flex items-center gap-4 bg-board px-5 py-4">
         <span className="flex h-20 w-24 shrink-0 items-center justify-center rounded-2xl bg-white">
           {rest ? <Moon size={34} strokeWidth={1.8} className="text-accent" aria-hidden /> : lead ? <FigureStill slug={lead.slug} character={character} className="h-full w-full" /> : <Dumbbell size={30} aria-hidden />}
         </span>

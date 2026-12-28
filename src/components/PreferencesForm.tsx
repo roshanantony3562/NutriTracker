@@ -23,6 +23,8 @@ export function PreferencesForm({ values, onboarding = false }: { values: PrefVa
   return (
     <form action={action} className="space-y-4">
       {onboarding && <input type="hidden" name="onboarding" value="1" />}
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-8">
+      <div className="space-y-4">
       <div>
         <label htmlFor="name" className="label">
           Display name <span className="font-normal text-muted">(optional)</span>
@@ -55,7 +57,8 @@ export function PreferencesForm({ values, onboarding = false }: { values: PrefVa
         </select>
       </div>
 
-
+      </div>
+      <div className="space-y-4">
       <div>
         <label htmlFor="dislikes" className="label">
           Foods you dislike
@@ -83,6 +86,9 @@ export function PreferencesForm({ values, onboarding = false }: { values: PrefVa
         <p className="hint">Used only to rank practicality.</p>
       </div>
 
+      </div>
+      </div>
+
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="aiConsent" defaultChecked={values.aiConsent} className="mt-1" />
         <span>
@@ -104,7 +110,7 @@ export function PreferencesForm({ values, onboarding = false }: { values: PrefVa
           {state.ok}
         </p>
       )}
-      <button className="btn-primary w-full" disabled={pending}>
+      <button className="btn-primary w-full lg:w-auto lg:min-w-52" disabled={pending}>
         {pending ? "Saving…" : onboarding ? "Save and continue" : "Save preferences"}
       </button>
     </form>

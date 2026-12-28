@@ -24,7 +24,7 @@ function ReminderForm({ r }: { r?: Reminder }) {
   return (
     <form action={action} className="space-y-2 rounded-lg border border-line p-3">
       {r && <input type="hidden" name="id" value={r.id} />}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
         <label className="text-xs">
           Type
           <select name="type" defaultValue={r?.type ?? "water"} className="input mt-1 py-1.5">

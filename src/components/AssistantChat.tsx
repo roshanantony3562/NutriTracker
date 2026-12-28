@@ -515,7 +515,7 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
         aria-hidden={menuOpen || undefined}
         className={`${menuOpen ? blurred : unblurred} no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4 [mask-image:linear-gradient(to_bottom,transparent_0,#000_28px,#000_calc(100%-16px),transparent_100%)] sm:px-6`}
       >
-        <div className="mx-auto flex max-w-3xl flex-col gap-6">
+        <div className="mx-auto flex max-w-3xl flex-col xl:max-w-4xl gap-6">
           <BotBubble waving>
             <p className="text-lead font-bold">Hello{firstName ? ` ${firstName}` : ""}! 👋</p>
             <p className="mt-0.5 text-body leading-snug">I&apos;m your Vital assistant. How can I help you today?</p>
@@ -560,7 +560,7 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
       </div>
 
       {/* ---------- Quick actions + input ---------- */}
-      <div aria-hidden={menuOpen || undefined} className={`${menuOpen ? blurred : unblurred} mx-auto w-full max-w-3xl space-y-3 px-4 pb-4 pt-1 sm:px-6`}>
+      <div aria-hidden={menuOpen || undefined} className={`${menuOpen ? blurred : unblurred} mx-auto w-full max-w-3xl space-y-3 xl:max-w-4xl px-4 pb-4 pt-1 sm:px-6`}>
         {error && (
           <p role="alert" className="glass rounded-2xl px-4 py-2.5 text-small font-medium text-[#a3223c]">
             {error}

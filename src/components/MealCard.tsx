@@ -9,7 +9,7 @@ import type { MealType } from "@/lib/nutrition/types";
  * the whole card opens the meal in Log (stretched link), with its own add/open button and "Repeat yesterday".
  *  - breakfast "sunrise": warm gradient, sun rising in the corner; photos, then calories.
  *  - lunch "fresh": white with leaf shapes; calories first, photos along the bottom (asymmetric).
- *  - dinner "evening": deep violet night card with a crescent moon and stars.
+ *  - dinner "evening": evening-blue card with a crescent moon and stars.
  *  - snack "playful": coral dots; compact row with calories beside a photo cluster.
  */
 
@@ -62,11 +62,11 @@ const SKIN: Record<MealType, Skin> = {
     icon: Moon,
     plateIcon: Utensils,
     dark: true,
-    bg: "linear-gradient(160deg, #2a1f50 0%, #3d3080 55%, #5141a3 100%)",
-    border: "#2a1f50",
+    bg: "linear-gradient(160deg, #123a63 0%, #1b558f 55%, #2f74b5 100%)",
+    border: "#123a63",
     well: { bg: "rgb(255 255 255 / 0.14)", fg: "#f6e7c1" },
     kcal: "#ffffff",
-    button: { bg: "#ffffff", fg: "#3b2c7a" },
+    button: { bg: "#ffffff", fg: "#123a63" },
     pending: { bg: "rgb(255 255 255 / 0.14)", fg: "#ffffff" },
     empty: "Track your meal to complete today's food diary.",
   },
@@ -76,10 +76,10 @@ const SKIN: Record<MealType, Skin> = {
     dark: false,
     bg: "linear-gradient(170deg, #fff0f3 0%, #ffffff 65%)",
     border: "#f8cfdb",
-    well: { bg: "#ffffff", fg: "#be2f68" },
-    kcal: "#be2f68",
-    button: { bg: "#be2f68", fg: "#ffffff" },
-    pending: { bg: "#ffe1ea", fg: "#a52458" },
+    well: { bg: "#ffffff", fg: "#c4314b" },
+    kcal: "#c4314b",
+    button: { bg: "#c4314b", fg: "#ffffff" },
+    pending: { bg: "#ffe1ea", fg: "#a8283f" },
     empty: "Tea, fruit or a quick bite? Log it here.",
   },
 };
@@ -110,12 +110,12 @@ export function MealCard({
   const logged = itemCount > 0;
   const ink = s.dark ? "text-white" : "text-ink";
   const muted = s.dark ? "text-white/75" : "text-muted";
-  const ring = s.dark ? "ring-[#3d3080]" : "ring-white";
+  const ring = s.dark ? "ring-[#1b558f]" : "ring-white";
 
   const Photos = ({ size = 48 }: { size?: number }) => (
     <span className="flex min-w-0 items-center -space-x-2.5" aria-hidden>
       {thumbs.slice(0, 3).map((t, i) => (
-        <span key={t.id} className={`rounded-full shadow-[0_4px_10px_-4px_rgb(41_35_49/0.4)] ring-[3px] ${ring} ${i === 2 ? "hidden @min-[10.5rem]:block" : ""}`}>
+        <span key={t.id} className={`rounded-full shadow-[0_4px_10px_-4px_rgb(28_28_31/0.4)] ring-[3px] ${ring} ${i === 2 ? "hidden @min-[10.5rem]:block" : ""}`}>
           <FoodThumb category={t.category} kind={t.kind} name={t.name} size={size} rounded="rounded-full" />
         </span>
       ))}
@@ -168,7 +168,7 @@ export function MealCard({
 
   return (
     <li
-      className="@container group relative flex min-w-0 flex-col overflow-hidden rounded-[26px] border p-3.5 pb-4 shadow-[0_1px_2px_rgb(41_35_49/0.05),0_12px_26px_-18px_rgb(41_35_49/0.35)] transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgb(41_35_49/0.06),0_20px_34px_-18px_rgb(41_35_49/0.4)] active:translate-y-0 active:scale-[0.985] has-[a.meal-link:focus-visible]:ring-2 has-[a.meal-link:focus-visible]:ring-accent has-[a.meal-link:focus-visible]:ring-offset-2 sm:p-4 sm:pb-5"
+      className="meal-card @container group relative flex min-w-0 flex-col overflow-hidden rounded-[26px] border p-3.5 pb-4 shadow-[0_1px_2px_rgb(28_28_31/0.05),0_12px_26px_-18px_rgb(28_28_31/0.35)] transition duration-200 ease-out active:translate-y-0 active:scale-[0.985] has-[a.meal-link:focus-visible]:ring-2 has-[a.meal-link:focus-visible]:ring-accent has-[a.meal-link:focus-visible]:ring-offset-2 sm:p-4 sm:pb-5"
       style={{ background: s.bg, borderColor: s.border }}
     >
       <Decor mealType={mealType} />
@@ -259,7 +259,7 @@ export function MealCard({
                     <Count />
                   </div>
                 </div>
-                <span className="shrink-0 rounded-full bg-white p-1 shadow-[0_8px_18px_-10px_rgb(190_47_104/0.6)]" aria-hidden>
+                <span className="shrink-0 rounded-full bg-white p-1 shadow-[0_8px_18px_-10px_rgb(196_49_75/0.6)]" aria-hidden>
                   <FoodThumb category={thumbs[0]?.category ?? ""} kind={thumbs[0]?.kind} name={thumbs[0]?.name ?? ""} size={52} rounded="rounded-full" />
                 </span>
               </div>
@@ -278,7 +278,8 @@ export function MealCard({
           <div className="mt-auto w-full space-y-1 pt-3">
             <Link
               href={href}
-              className="relative z-10 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-2 text-ui font-semibold shadow-[0_8px_16px_-10px_rgb(41_35_49/0.6)] transition duration-150 hover:brightness-110 active:scale-[0.98]"
+              // Breakfast has the longest label: on ~360px phones it would wrap and squeeze the icon without this.
+              className={`relative z-10 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-2 text-ui font-semibold shadow-[0_8px_16px_-10px_rgb(28_28_31/0.6)] transition duration-150 hover:brightness-110 active:scale-[0.98] ${mealType === "breakfast" ? "whitespace-nowrap [&>svg]:shrink-0" : ""}`}
               style={{ background: s.button.bg, color: s.button.fg }}
             >
               <Plus size={18} strokeWidth={2.6} aria-hidden /> Log {label}
@@ -357,7 +358,7 @@ function EmptyArt({ mealType, icon: P, dark }: { mealType: MealType; icon: Lucid
     <div className="relative mt-2 flex h-[76px] w-full items-center justify-center" aria-hidden>
       {motif}
       <span
-        className={`relative flex h-14 w-14 items-center justify-center rounded-full shadow-[0_8px_18px_-10px_rgb(41_35_49/0.5)] ${dark ? "bg-white/15 ring-4 ring-white/10" : "bg-white ring-4 ring-white/70"}`}
+        className={`relative flex h-14 w-14 items-center justify-center rounded-full shadow-[0_8px_18px_-10px_rgb(28_28_31/0.5)] ${dark ? "bg-white/15 ring-4 ring-white/10" : "bg-white ring-4 ring-white/70"}`}
       >
         <span className={`flex h-9 w-9 items-center justify-center rounded-full ${dark ? "bg-white/10 text-[#f6e7c1]" : "bg-bg text-ink/60"}`}>
           <P size={18} strokeWidth={2.2} />

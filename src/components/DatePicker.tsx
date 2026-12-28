@@ -141,7 +141,7 @@ export function DatePicker({
           role="dialog"
           aria-label="Choose a date"
           onKeyDown={onKey}
-          className="absolute left-1/2 top-full z-40 mt-2 w-[19.5rem] -translate-x-1/2 rounded-3xl bg-surface p-4 shadow-[0_24px_48px_-20px_rgb(58_29_63/0.45)] ring-1 ring-line"
+          className="absolute left-1/2 top-full z-40 mt-2 w-[19.5rem] -translate-x-1/2 rounded-3xl bg-surface p-4 shadow-[0_24px_48px_-20px_rgb(20_20_22/0.45)] ring-1 ring-line md:left-0 md:translate-x-0"
         >
           <div className="mb-3 flex items-center justify-between">
             <button type="button" onClick={() => setView(plusMonths(view, -1))} className="flex h-9 w-9 items-center justify-center rounded-full text-accent-deep hover:bg-accent-soft" aria-label="Previous month">

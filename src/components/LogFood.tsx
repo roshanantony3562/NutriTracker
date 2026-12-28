@@ -106,7 +106,7 @@ export function LogFood({
         {MEAL_TYPES.map((m) => {
           const n = trays[m].items.length;
           return (
-            <button key={m} type="button" role="radio" aria-checked={meal === m} onClick={() => setMeal(m)} className={`pick relative px-1 ${meal === m ? "pick-on" : ""}`}>
+            <button key={m} type="button" role="radio" aria-checked={meal === m} onClick={() => setMeal(m)} className={`pick relative px-1 ${meal === m ? "pick-on" : ""}`} style={meal === m ? { background: MEAL_THEME[m].solid, ["--tw-ring-color" as string]: MEAL_THEME[m].solid } : undefined}>
               {MEAL_LABEL[m]}
               {n > 0 && (
                 <span className={`ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-micro font-semibold ${meal === m ? "bg-surface/25" : "bg-accent-soft text-accent-deep"}`}>
@@ -119,6 +119,9 @@ export function LogFood({
         })}
       </div>
 
+      {/* lg: finding food on the left, this meal beside it and always in view. */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:items-start xl:gap-6">
+      <div className="space-y-5 lg:sticky lg:top-3 lg:col-start-2 lg:row-start-1 lg:-m-3 lg:max-h-[calc(100dvh-1.5rem)] lg:overflow-y-auto lg:p-3">
       {/* This meal: everything added so far, with combined totals */}
       <section aria-labelledby="tray-h" className="card overflow-hidden">
         {/* Header in the meal's own colours (dinner is the night version). */}
@@ -174,14 +177,14 @@ export function LogFood({
               ))}
             </ul>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-caption text-muted">Add more below. Each food is saved as you add it.</p>
+              <p className="text-caption text-muted">Add more <span className="lg:hidden">below</span><span className="hidden lg:inline">on the left</span>. Each food is saved as you add it.</p>
               <Link href={`/dashboard?date=${date}`} className="btn-secondary min-h-10 px-4 text-small">
                 <Check size={16} strokeWidth={2.6} /> Done
               </Link>
             </div>
           </>
         ) : (
-          <p className="mt-3 text-small text-muted">Search below and add every food you had, one after another: rice, curry, a side, a drink. They all go into this meal.</p>
+          <p className="mt-3 text-small text-muted">Search <span className="lg:hidden">below</span><span className="hidden lg:inline">on the left</span> and add every food you had, one after another: rice, curry, a side, a drink. They all go into this meal.</p>
         )}
         </div>
       </section>
@@ -191,7 +194,9 @@ export function LogFood({
           <Check size={17} strokeWidth={2.6} /> {toast}
         </div>
       )}
+      </div>
 
+      <div className="space-y-5 lg:col-start-1 lg:row-start-1">
       <div className="flex gap-1 rounded-full bg-accent-soft p-1" role="tablist" aria-label="How to find food">
         {(
           [
@@ -229,6 +234,8 @@ export function LogFood({
         <Link href={`/foods/new?meal=${meal}&date=${date}`} className="btn-secondary">
           <PackagePlus size={18} strokeWidth={2.2} /> Enter a food manually
         </Link>
+      </div>
+      </div>
       </div>
     </div>
   );
@@ -483,7 +490,7 @@ function FoodSearch({
         </section>
       )}
 
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Browse by cuisine or food group">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0" role="group" aria-label="Browse by cuisine or food group">
         <button type="button" aria-pressed={group === ""} onClick={() => setGroup("")} className="pick min-h-9 shrink-0 px-3.5 text-small">
           All
         </button>
@@ -522,7 +529,7 @@ function FoodSearch({
       {results && results.length > 0 && (
         <>
           {!q && <p className="label">{groupLabel ?? "Popular in the catalogue"}</p>}
-          <ul className={`card divide-y divide-line px-2 transition-opacity ${state === "loading" ? "opacity-60" : ""}`}>
+          <ul className={`card divide-y divide-line px-2 transition-opacity 2xl:grid 2xl:grid-cols-2 2xl:gap-x-4 2xl:divide-y-0 ${state === "loading" ? "opacity-60" : ""}`}>
             {results.map((r) => {
               const p = r.per100;
               const facts = p
