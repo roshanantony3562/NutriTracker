@@ -3,13 +3,12 @@
 **Last updated:** 28 December 2026 (session 15, new look, live)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
-**Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" UI, restyled in session 15 (gym-photo landing and sign-in, teal glass shell, several matching colours, layouts for phone to large monitor; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Sessions 11 to 14 added a security audit, the move to Supabase and Vercel, realistic workout demos with an admin exercise library, a fix for saves that stayed grey, and realistic rigged characters. Latest checks (session 14):
+**Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" UI, restyled in session 15 (gym-photo landing and sign-in, teal glass shell, several matching colours, layouts for phone to large monitor; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Sessions 11 to 14 added a security audit, the move to Supabase and Vercel, realistic workout demos with an admin exercise library, a fix for saves that stayed grey, and realistic rigged characters. Session 15 gave the app its new look, a side menu and layouts for larger screens. Latest checks (session 15):
 - TypeScript and ESLint: clean; production build passes
 - 157 unit and component tests (vitest): all pass
-- On a local PostgreSQL: smoke 58, actions 61, security 92 checks, all pass
-- Headless Chrome: 19 feature checks at phone size, and the workout viewer at phone and desktop size, on the release version; the new characters were also checked on the live site at phone size
-- Not checked: a real phone, Safari, Firefox
-- Session 15 was checked the same way (section 6)
+- On a local PostgreSQL: smoke 57, actions 60, security 95 checks, all pass
+- Headless Chrome: every page from 320 to 1920 px, the side menu and the main features at 5 sizes; landing, login and sign-up on the live site
+- Not checked: signed-in pages on the live site, a real phone, Safari, Firefox (details in section 6)
 - Everything is **committed, pushed and live**: app code `ec60706` (28 Dec 2026)
 
 ---
@@ -30,7 +29,7 @@
 | Food photos | Session 9: a food shows a photo only when Gemini verified it is exactly that food (`public/food/items/`, ~76 so far); every other food shows its icon tile. Category photos are no longer used as food photos |
 | Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in the database. Exercise demos are 3D athletes (woman or man, three.js) with a 2D fallback; rebuilt in session 13 with realistic movement, Front/Side/Back views; since session 14 performed by realistic rigged characters (Microsoft Rocketbox), with the athletes made in code as the fallback. Admins can browse all 41 exercises at `/admin/workouts` |
 | Branding | Session 10: **Vital · Health & Fitness**, ribbon logo (`public/brand/vital-mark.png`), PNG icons, favicon and manifest. Internal ids (package name, `nt_session` cookie, `@nutritrack.local` demo logins, repo name) unchanged |
-| Source control | Git repo on GitHub (session 8). Sessions 9–10 pushed on 22 Dec 2026 (commit `d200a2e`). Secrets, the database, backups and screenshots are git-ignored |
+| Source control | Git repo on GitHub (session 8). Everything up to session 15 is pushed (28 Dec 2026): `main` is the live PostgreSQL version, `workout-3d-upgrade` the same app on SQLite for the user's own folder. Secrets, the database, backups and screenshots are git-ignored |
 
 ## 2. Decisions made by the user
 
@@ -171,24 +170,25 @@
 
 The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The purple/lavender description from sessions 4–6 is out of date; what stays true from it: tokens-only colours, the type scale, `PageHeader` / `DateSwitcher` / `ProgressRing` / `FoodThumb` / `EmptyState`, sidebar on desktop and bottom bar on phones.
 
-- **Look:** #F8F7F4 ground, white 22 px cards with a hairline border, #D9472B accent, #292331 ink, #77717D muted, aubergine `#3a1d3f` shell, Plus Jakarta Sans. Each food group has its own colour; real food photos in `public/food/cat/` (24 files) show next to food names.
-- **Bottom bar:** the active tab is a terracotta pill holding icon + label.
+- **Look (session 15):** clear glass cards (22 px corners) over a soft coloured light, #D9472B primary action, #1F1F22 ink, teal `#0d4f52` shell, blue `#14507f` highlight cards, teal `#0f766e` selection and links, Plus Jakarta Sans. Black only on the landing and sign-in pages. Each food group has its own colour; real food photos in `public/food/cat/` (24 files) show next to food names.
+- **Bottom bar (session 15):** a floating glass bar; one liquid drop in the open tab's colour leaps from tab to tab (`TabBar` in `AppNav.tsx`).
+- **Side menu and sidebar (session 15):** `NavMenu.tsx`, `AppNav.tsx`, drawn icons in `NavGlyphs.tsx`.
 - **Cards, each with its own composition** (`src/components/MealCard.tsx` and the pages):
-  - Meal cards: breakfast sunrise gradient + sun, lunch white with leaves and photos at the bottom, dinner a dark night card with moon and stars, snacks coral dots with a side photo; each has its own empty-state illustration and "Log {meal}" button.
+  - Meal cards: breakfast sunrise gradient + sun, lunch white with leaves and photos at the bottom, dinner an evening-blue card with moon and stars, snacks coral dots with a side photo; each has its own empty-state illustration and "Log {meal}" button.
   - Dashboard: meal progress ring + one checkpoint per meal; Calories card (big ring, bold Eaten figure, target/remaining tiles); Nutrition breakdown (protein/carbs/fat rings, fibre/water bars); recommendation card (photo with gradient, badge, score); water card that fills like a glass; weight card as a scale ruler; day summary with round nutrient badges.
-  - Suggestions: hero photo with a score ring; alternatives with round photos and rank badges. Food detail: name on the photo, floating kcal chip. Log tray: header in the meal's colours (`src/lib/mealTheme.ts`). Settings: aubergine band with decorative circles, profile photo uploader.
+  - Food detail: name on the photo, floating kcal chip. Log tray: header in the meal's colours (`src/lib/mealTheme.ts`). Settings: teal band with decorative circles, profile photo uploader.
   - Water page: a filling glass with a moving wave, glass-count chips, preset tiles (150/250/500 ml), a "Your water goal" card that explains the number, and a droplet timeline of entries.
   - Analytics: icon headers, tinted chart areas, labelled dashed target lines, the average of fully logged days, donut with the week's macro kcal in the centre, numbered "This week" insights.
 - Decorative helpers `.deco-dots`, `.deco-ticks`, `.deco-stars`, `.wave-drift`, `.tap`; all motion is off under `prefers-reduced-motion`.
 - `/hero-demo` shows the hero-ascii component added on request (signed-in only).
 - Session 8: no sparkle icons anywhere (chef's hat where an icon is needed). New entry points to the assistant: an "Assistant" item in the desktop sidebar and a chat button in the dashboard header (the header button was replaced by the floating button in session 9). The phone tab bar keeps its 5 tabs.
 - Session 9 UI changes:
-  - **Logo:** green apple mark (`LogoMark` in `src/components/Wordmark.tsx`, `public/icon.svg`).
-  - **Phone bottom bar:** frosted light-blue glass with a navy active pill (`.aqua-bar` in `globals.css`), matching the chat; hidden on `/assistant`, where the chat is full screen on phones (`AquaShell` is `fixed inset-0` below `md`, with safe-area padding).
+  - **Logo:** green apple mark (replaced by the Vital ribbon mark in session 10).
+  - **Phone bottom bar:** frosted light-blue glass with a navy active pill, matching the chat (replaced in session 15); hidden on `/assistant`, where the chat is full screen on phones (`AquaShell` is `fixed inset-0` below `md`, with safe-area padding).
   - **Floating assistant button** (`src/components/assistant/AssistantFab.tsx`): the `DropBot` alone, gently bobbing; a "Need help? Ask anything!" bubble 4 s after a page opens, then every ~45 s, for 6 s, while the bot waves. Reduced motion: no bob, the bubble only fades.
   - **Chat:** the "Ask anything" textarea has no border or outline of its own (`.aqua-input`; an unlayered `:focus-visible` rule had been beating Tailwind's `focus:outline-none`); the pill keeps a focus ring. Quick actions are one dropdown (`QuickMenu` in `AssistantChat.tsx`: Check my nutrition, Get tips, Track water, the suggested questions), keyboard and outside-tap handling, the chat blurs behind it. Camera and gallery buttons in the input (photo estimate card, §4.7).
   - **Log page:** no list until the user types or picks a cuisine/food-group chip (recent foods still show); "Ask AI" button inside the search bar (§4.7).
-  - **Dashboard "Today's summary":** a motivational sunrise card (chilli → guava → aubergine gradient, trophy badge): a headline that reacts to the day, "today's wins" tiles (meals x/4, water %, energy %), the fibre/iron/calcium badges in white, a daily "boost" line (original lines, rotating by date), and a "Fill my gaps" / "Open Gap Radar" button. No sparkle icon (removed at the user's request).
+  - **Dashboard "Today's summary":** a motivational sunrise card (burnt-orange gradient since session 15, trophy badge): a headline that reacts to the day, "today's wins" tiles (meals x/4, water %, energy %), the fibre/iron/calcium badges in white, a daily "boost" line (original lines, rotating by date), and a "Fill my gaps" / "Open Gap Radar" button. No sparkle icon (removed at the user's request).
 - **Assistant page, "aqua" theme** (session 8; only on `/assistant`): `.aqua`, `.glass`, `.droplet`, `.aqua-in`, `.aqua-dot` in `globals.css`; `src/components/assistant/AquaShell.tsx` (full-height frame, header with back / logo / "Your Nutrition Assistant" / new-chat, decorative droplets, and the `DropBot` water-drop robot avatar as an SVG). Navy user bubbles, white glass assistant bubbles, replies' "- Label: detail" bullets drawn as icon rows, a "Get tips" bubble ending in a navy link (since session 10 "Log food →" to `/log`; it used to point at the removed `/radar`), quick actions (Check my nutrition, Get tips, Track water, More; icon over label on phones; since session 9 a single dropdown in the header), "Ask anything…" pill with a round send button (since session 9 with camera and gallery buttons). The set-up and consent screens use the same frame.
 
 ### 4.6 Personalised nutrition, weight and water (session 7)
@@ -509,6 +509,11 @@ App code `ec60706`, live. Look and layout only: no change to the database, API, 
 - **Menu icons** (`NavGlyphs.tsx`): drawn for Vital, one coloured part each. The phone tab bar still uses the icon library.
 - **Smaller:** one hover style for mouse users, the "Log Breakfast" button on one line, equal side padding on the landing page.
 
+**Going back**
+- Glass theme only: in `src/app/layout.tsx` remove the `glass.css` import, the `GlassLens` import and `<GlassLens />`. Nothing else depends on them.
+- Older states, on the user's computer only (not on GitHub): `git log refs/backup/before-glass`, `before-multicolour`, `before-liquid-tabs`, `before-menu-icons`.
+- Live site: the deployment before this one is still on Vercel and can be promoted again.
+
 **Next steps**
 - Find the cause of the rare React #418 page-load error (section 7).
 - Settle the licences of the two gym photos (section 7).
@@ -641,7 +646,7 @@ App code `ec60706`, live. Look and layout only: no change to the database, API, 
 - No "Robusta banana" food exists in the catalogue (only Nendran and USDA "Bananas, raw").
 - Using the app on a phone: the PC must stay on; Windows marks the current Wi-Fi as Public (may block the phone); in production mode (`npm start`) the `secure` session cookie breaks login over plain http on the LAN until a setting is added.
 - The new component test mocks the server actions; it does not exercise Gemini.
-- `DESIGN.md` describes the current "Spice market" design; keep it in step with `globals.css`.
+- `DESIGN.md` describes the current design; keep it in step with `globals.css`.
 - Workouts (session 10):
   - The plans are general fitness guidance from rules, not a coach or medical advice; the page says so and shows cautions for limitations.
   - Calories are estimates (MET × body weight × time; 70 kg assumed when no weight is known).
