@@ -535,7 +535,7 @@ App code `ec60706`, live. Look and layout only: no change to the database, API, 
 
 ### Session 16: home cards, assistant, laptop layout, photo cropping (29 Dec 2026)
 
-App code `a1da7a2`, then `3090124` (food photos, profile banner), both live. No change to the database, sign-in or calculations; Supabase needed no migration.
+App code `a1da7a2`, `3090124` (food photos, profile banner), then `01d00d0` (Indian foods, typo-tolerant search, bug round), all live. No change to the database, sign-in or calculations; Supabase needed no migration.
 
 - **Home:** Calories and Meals share one card with the Log Food button; Water sits above the banner; Workout is above Weight. From 1024 px the columns end level. Phone order: Calories, Meals, Water, banner, Nutrition, Workout, Weight, Summary.
 - **Assistant:** the chat page uses the same colours and cards as the other pages.
@@ -552,26 +552,26 @@ App code `a1da7a2`, then `3090124` (food photos, profile banner), both live. No 
 - Weak photos: refried beans, upma, puttu, egg bhurji, egg sandwich, salsa. The egg sandwich photo is used by 100 foods, including some chicken sandwiches.
 - The browser check found every photo blocked: the sign-in guard only let `.jpg` files through. Fixed for `/food/kinds/*.webp` only, with a test.
 
-**Indian search names (on the user's computer only: not committed, not live)**
+**Indian search names (live, `01d00d0`)**
 - 1,049 shared foods got Indian names in `Food.localNames`, so "maida", "lauki" or "neymeen" find the US-named food. List: `src/data/indian-names.ts`; `npm run names:indian` previews, `-- --commit` writes. It only adds names and can be run again.
 - `rankFood` gives a USDA food less for an Indian name, so dishes stay on top ("aloo": Potato, Aloo gobi, Aloo paratha).
 - Left out because the US food is a different one: amla, bajra, makhana, rohu, pomfret, chana dal, jaggery.
-- Going live needs a code deploy **and** the script run on Supabase (a data change, no migration). Database copy from before: `D:\NutriTrack-Backups\nutritrack-before-indian-names-*.db`.
+- The script was also run on Supabase. Database copy from before: `D:\NutriTrack-Backups\nutritrack-before-indian-names-*.db`.
 
-**Typo-tolerant food search (on the user's computer only: not committed, not live)**
+**Typo-tolerant food search (live, `01d00d0`)**
 - "Bryani", "Chiken", "Porotta", "Dosai" and similar now find the food. Rules in `src/lib/catalogue/fuzzy.ts`: words match literally, by another spelling (a list plus a sound key), or by edit distance (1 error from 4 letters, 2 from 7). Order: exact, starts with, partial, other spelling, typing error.
 - The shared catalogue's names are kept in server memory for 10 minutes (`query.ts`), so a search reads only the user's own foods and one page of rows. A user's own foods never enter that shared index. No database change, no new package.
 - The Log food page shows "Did you mean", highlights the match and keeps pages it already fetched. The Ask AI search accepts other spellings but no typing errors.
 - After an import script, a running server can take up to 10 minutes to find new foods.
 
-**370 Indian foods added (on the user's computer only: not committed, not live)**
+**370 Indian foods added (live, `01d00d0`)**
 - 317 Kerala foods (65 of them in a second round) and 53 everyday ones from the rest of India: `src/data/catalogue-kerala.ts`, loaded by `npm run import:catalogue` (only adds, safe to repeat). The local database now has 13,164 foods.
 - Nutrition values are the project's own estimates for typical recipes, marked "Estimate". Calories are worked out from protein, carbs, fat and fibre. Iron and calcium are unknown.
 - The Indian Food Composition Tables bar reuse without written permission, and the Indian Nutrient Databank on GitHub states no licence, so neither was copied.
 - Photos: every new food borrows a photo of a similar food for now; a search for their own is under way.
-- Going live also needs `import:catalogue` and `names:indian -- --commit` run on Supabase. Local database copy from before: `D:\NutriTrack-Backups\nutritrack-before-kerala-foods-*.db`.
+- Also added on Supabase. Local database copy from before: `D:\NutriTrack-Backups\nutritrack-before-kerala-foods-*.db`.
 
-**Bug round: 11 fixes (on the user's computer only: not committed, not live)**
+**Bug round: 11 fixes (live, `01d00d0`)**
 - **Log food:** a slow "Show more results" no longer replaces a newer search. Drinks show ml. Small portions such as 0.1 can be saved again. "Add to Diary" on a food page keeps the day and meal (`lib/diary.ts`).
 - **Describe or speak:** uses the typo-tolerant search and reads "3 porotta with beef curry", "one and a half", "250 g rice" and up to 50 servings (`lib/engine/parse.ts`).
 - **Own foods and recipes:** Edit and Delete on the food page (`/food/[id]/edit`). Logged meals keep their values. A food used in one of the user's recipes can't be deleted first.
@@ -582,9 +582,15 @@ App code `a1da7a2`, then `3090124` (food photos, profile banner), both live. No 
 - **Not solved:** one page-load error on Home (React #418), seen once. It did not return in about 180 loads, and the cause is unknown.
 - **Known, not changed:** at 360 px the weight box in the recipe form covers part of the ingredient name.
 
+**Release `01d00d0` (29 Dec 2026, evening)**
+- Tested on PostgreSQL before the deploy: 236 unit, smoke, actions and 102 security checks, and a rehearsal of both data scripts.
+- Supabase: no migration. `import:catalogue` added 370 foods (13,164 rows in all) and `names:indian` gave 1,059 foods Indian names. The values of the 12,794 older foods are unchanged (compared by fingerprint).
+- Live check: the first search took 1.3 s, later ones 0.3 to 0.5 s; 8 loads of Home without an error. The temporary test account was deleted.
+- Backup from before: `D:\NutriTrack-Backups\supabase-before-indian-foods-2026-12-29_222531.json.gz`. It holds personal data: never commit it.
+
 **Profile banner (live, `3090124`):** a picture banner behind the profile photo in Settings, in three crops (`public/brand/profile-banner*.webp`). The numbers in the picture are examples, not the user's own.
 
-**Going back:** older deployments are still on Vercel and can be promoted again: `vital-health-fitness-l43h6cz5a` (before the food photos and banner), `vital-health-fitness-5rf9xuq18` (before session 16). On the user's computer only: `refs/backup/before-merge-1-2`, `before-assistant-restyle`, `before-laptop-layout`.
+**Going back:** older deployments are still on Vercel and can be promoted again: `vital-health-fitness-2o4bwyyqv` (before `01d00d0`), `vital-health-fitness-l43h6cz5a` (before the food photos and banner), `vital-health-fitness-5rf9xuq18` (before session 16). On the user's computer only: `refs/backup/before-merge-1-2`, `before-assistant-restyle`, `before-laptop-layout`.
 
 **Next steps**
 - Replace the weak and borrowed food photos, egg sandwich first.
