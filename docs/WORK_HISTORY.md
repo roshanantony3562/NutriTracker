@@ -1,15 +1,15 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 28 December 2026 (session 15, new look, live)
+**Last updated:** 29 December 2026 (session 16, page updates, live)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
-**Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" UI, restyled in session 15 (gym-photo landing and sign-in, teal glass shell, several matching colours, layouts for phone to large monitor; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Sessions 11 to 14 added a security audit, the move to Supabase and Vercel, realistic workout demos with an admin exercise library, a fix for saves that stayed grey, and realistic rigged characters. Session 15 gave the app its new look, a side menu and layouts for larger screens. Latest checks (session 15):
+**Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" UI, restyled in session 15 (gym-photo landing and sign-in, teal glass shell, several matching colours, layouts for phone to large monitor; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Sessions 11 to 14 added a security audit, the move to Supabase and Vercel, realistic workout demos with an admin exercise library, a fix for saves that stayed grey, and realistic rigged characters. Session 15 gave the app its new look, a side menu and layouts for larger screens. Session 16 rearranged the home cards, restyled the assistant, tidied the laptop layouts, and added photo cropping and the navigation jump on laptops. Latest checks (session 16):
 - TypeScript and ESLint: clean; production build passes
-- 157 unit and component tests (vitest): all pass
+- 164 unit and component tests (vitest): all pass
 - On a local PostgreSQL: smoke 57, actions 60, security 95 checks, all pass
-- Headless Chrome: every page from 320 to 1920 px, the side menu and the main features at 5 sizes; landing, login and sign-up on the live site
+- Headless Chrome on the release build: photo cropping and the navigation jump at phone and laptop sizes; landing, login and sign-up answer on the live site
 - Not checked: signed-in pages on the live site, a real phone, Safari, Firefox (details in section 6)
-- Everything is **committed, pushed and live**: app code `ec60706` (28 Dec 2026)
+- Everything is **committed, pushed and live**: app code `a1da7a2` (29 Dec 2026). Food photos are still in progress (session 16)
 
 ---
 
@@ -26,8 +26,8 @@
 | Personalisation | Body profile + weight history (`/body`, `/weight`); targets from Mifflin-St Jeor with safety floors; personal water goal (30 ml/kg + activity); profile photo |
 | Catalogue | 12,794 foods in the DB: 57 seeded + 84 curated Indian foods (estimates) + 12,651 imported USDA foods (SR Legacy = verified source, FNDDS = estimate); 22 browse groups |
 | AI assistant | Optional, `/assistant` (session 8): Google Gemini via `@google/genai` on the server, default model `gemini-3.5-flash-lite`. Off without `GEMINI_API_KEY`; per user, only after AI consent. The Gap → Swap engine stays local and deterministic. Session 9: food photo recognition in the chat, "Ask AI" in the Log search, floating assistant button on every app page |
-| Food photos | Session 9: a food shows a photo only when Gemini verified it is exactly that food (`public/food/items/`, ~76 so far); every other food shows its icon tile. Category photos are no longer used as food photos |
-| Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in the database. Exercise demos are 3D athletes (woman or man, three.js) with a 2D fallback; rebuilt in session 13 with realistic movement, Front/Side/Back views; since session 14 performed by realistic rigged characters (Microsoft Rocketbox), with the athletes made in code as the fallback. Admins can browse all 41 exercises at `/admin/workouts` |
+| Food photos | Session 9: a food shows a photo only when Gemini verified it is exactly that food. 76 checked photos are in `public/food/items/`, but only 3 are linked in the app (see session 16); every other food shows its icon tile. Category photos are no longer used as food photos |
+| Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in the database. Exercise demos are 3D athletes (woman or man, following the body profile's sex since session 16; three.js) with a 2D fallback; rebuilt in session 13 with realistic movement, Front/Side/Back views; since session 14 performed by realistic rigged characters (Microsoft Rocketbox), with the athletes made in code as the fallback. Admins can browse all 41 exercises at `/admin/workouts` |
 | Branding | Session 10: **Vital · Health & Fitness**, ribbon logo (`public/brand/vital-mark.png`), PNG icons, favicon and manifest. Internal ids (package name, `nt_session` cookie, `@nutritrack.local` demo logins, repo name) unchanged |
 | Source control | Git repo on GitHub (session 8). Everything up to session 15 is pushed (28 Dec 2026): `main` is the live PostgreSQL version, `workout-3d-upgrade` the same app on SQLite for the user's own folder. Secrets, the database, backups and screenshots are git-ignored |
 
@@ -67,6 +67,10 @@
 | Glass theme (session 15) | A trial the user may undo. It is all in `src/app/glass.css` and `GlassLens.tsx`; remove the lines marked in `src/app/layout.tsx` to switch it off. |
 | Icons (session 15) | No AI-looking icons on the landing page or in the menu: drawn glyphs instead of the icon library. |
 | Navigation (session 15) | A hamburger side menu, and a liquid-glass jump between the phone tabs. |
+| Demo figure (session 16) | No switch: male users see the man, female users the woman. Without either answer the woman is shown. |
+| Home cards (session 16) | Calories and Meals are one card. The user may undo this. |
+| Laptop layout (session 16) | Tidy at every laptop size; the phone version must not change. |
+| Food photos (session 16) | Wikimedia photos without credits, so only CC0 and public-domain files. Versions of the same food may share a photo; foods without a good photo keep the icon. |
 
 ## 3. Setup
 
@@ -519,7 +523,34 @@ App code `ec60706`, live. Look and layout only: no change to the database, API, 
 - Settle the licences of the two gym photos (section 7).
 - Try the tab animation and the glass on a real phone.
 
+### Session 16: home cards, assistant, laptop layout, photo cropping (29 Dec 2026)
+
+App code `a1da7a2`, live. No change to the database, sign-in or calculations; Supabase needed no migration.
+
+- **Home:** Calories and Meals share one card with the Log Food button; Water sits above the banner; Workout is above Weight. From 1024 px the columns end level. Phone order: Calories, Meals, Water, banner, Nutrition, Workout, Weight, Summary.
+- **Assistant:** the chat page uses the same colours and cards as the other pages.
+- **Navigation:** the amber glass drop now leaps in the hamburger menu and in the laptop sidebar, full and slim (`SideList` in `AppNav.tsx`). Off with reduced motion.
+- **Laptop layout:** the shorter column follows the scroll on the workout, body and weight pages (`FollowScroll.tsx`); Settings is levelled. Phone and tablet screenshots were identical before and after.
+- **Workout:** the demo figure follows the sex in the body profile (`getDemoCharacter`). The switch, its cookie and `actions/demoCharacter.ts` are gone. The "This week" card has drawn icons (`WeekGlyphs.tsx`).
+- **Profile photo:** one upload button instead of three, then a crop window: drag, slider, pinch, wheel or arrow keys (`PhotoCropper.tsx`, `lib/crop.ts`). It sends a square of at most 512 px. The same file can be picked again after a failed try.
+- **Smaller:** hand cursor on every Log out button, one password eye in Edge on the sign-in forms, "Designed and developed by Roshan Antony" in the landing footer.
+- **Supabase keep-alive:** a Windows scheduled task on the user's PC, "Vital Supabase keep-alive", makes one read-only query a day (12:00, after sign-in, and after a missed run) so the free project isn't paused. It lives in `%LOCALAPPDATA%\VitalKeepAlive`, not in this repository, and can't run while the PC is off.
+
+**Food photos (in progress, nothing in the app yet)**
+- Search paused with 67 of 119 everyday foods checked and 47 with possible CC0 or public-domain photos. No picture has been reviewed or chosen yet. The work is on the user's computer in `vital-photo-search`, next to the project folder.
+- Then: 146 shared photos, whose draft rules match about 4,950 of the 12,792 built-in foods.
+- Wikimedia refuses fast requests: one at a time. Unsplash blocks automatic downloads. The Gemini key's free plan allows no image generation.
+- `foodPhotos.ts` links only 3 foods, although 76 checked photos are in `public/food/items`. Most of those need a credit, so they stay off.
+
+**Going back:** the previous live deployment (`vital-health-fitness-5rf9xuq18`) is still on Vercel and can be promoted again. On the user's computer only: `refs/backup/before-merge-1-2`, `before-assistant-restyle`, `before-laptop-layout`.
+
+**Next steps**
+- Finish the food photos: search, look at every picture, add the good ones.
+- Optional: a daily Vercel job for the keep-alive, so it also works while the PC is off.
+
 ## 6. Verification
+
+**Session 16 (release version, on a local PostgreSQL holding a copy of the local data):** unit 164/164, smoke 57, actions 60, security 95, tsc, ESLint and production build pass. Headless Chrome on that build: photo picking, a broken file, zoom, pinch, moving and saving, and the navigation jump at 390, 1100 and 1366 px. Before the release, on the local version: home, workout, body, weight and settings at laptop sizes without sideways scrolling. **Live site after the deploy:** landing, login and sign-up load with the new code, signed-out visitors are sent to the login page, and the database has every migration the code expects. Not checked: signed-in pages on the live site, a real AI question or food photo in the restyled chat, a real phone, Safari, Firefox.
 
 **Session 15 (release version, on a local PostgreSQL holding a copy of the local data):** unit 157/157, smoke 57, actions 60, security 95, tsc, ESLint and production build pass. Headless Chrome: every page from 320 to 1920 px without sideways scrolling, the side menu at 5 sizes, 274 random tab taps, and the main features at 5 sizes. **Live site after the deploy:** landing, login and sign-up load with the new design, a wrong password is refused (so the app reaches Supabase), signed-out visitors are sent to the login page. Not checked: signed-in pages on the live site, a real phone, Safari, Firefox.
 
@@ -641,7 +672,6 @@ App code `ec60706`, live. Look and layout only: no change to the database, API, 
 - Some text is under 4.5:1 contrast: white on the light-blue water buttons, the orange "kcal over" text and white on the chilli buttons.
 - Backups of the live database are not set up yet; check what the Supabase plan includes.
 - The database connection is encrypted, but the server's certificate isn't verified yet.
-- A profile photo refused for being over 4 MB can't be picked again until another file is chosen.
 - Food photos (session 9): only foods with a Gemini-verified photo show one; the other ~12,650 foods show the icon placeholder. Gemini Flash-Lite alone accepted wrong photos, so the audit step and the human review file exist; still look at new acceptances before a demo. To add or redo foods: `npm run photos:audit` (add a wrong photo's title to `scripts/food-photos.review.json` to reject it). `public/food/CREDITS.md` does not yet list the per-food photos (they are credited in `public/food/items/provenance.json`). The audit run was still going at the end of session 9.
 - No "Robusta banana" food exists in the catalogue (only Nendran and USDA "Bananas, raw").
 - Using the app on a phone: the PC must stay on; Windows marks the current Wi-Fi as Public (may block the phone); in production mode (`npm start`) the `secure` session cookie breaks login over plain http on the LAN until a setting is added.
