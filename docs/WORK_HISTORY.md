@@ -1,15 +1,15 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 29 December 2026 (session 16, page updates, live)
+**Last updated:** 29 December 2026 (session 16, page updates, food photos and profile banner, live)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
 **Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" UI, restyled in session 15 (gym-photo landing and sign-in, teal glass shell, several matching colours, layouts for phone to large monitor; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Sessions 11 to 14 added a security audit, the move to Supabase and Vercel, realistic workout demos with an admin exercise library, a fix for saves that stayed grey, and realistic rigged characters. Session 15 gave the app its new look, a side menu and layouts for larger screens. Session 16 rearranged the home cards, restyled the assistant, tidied the laptop layouts, and added photo cropping and the navigation jump on laptops. Latest checks (session 16):
 - TypeScript and ESLint: clean; production build passes
-- 164 unit and component tests (vitest): all pass
+- 176 unit and component tests (vitest): all pass
 - On a local PostgreSQL: smoke 57, actions 60, security 95 checks, all pass
 - Headless Chrome on the release build: photo cropping and the navigation jump at phone and laptop sizes; landing, login and sign-up answer on the live site
 - Not checked: signed-in pages on the live site, a real phone, Safari, Firefox (details in section 6)
-- Everything is **committed, pushed and live**: app code `a1da7a2` (29 Dec 2026). Food photos are still in progress (session 16)
+- Everything is **committed, pushed and live**: app code `3090124` (29 Dec 2026), with the food photos and the profile banner
 
 ---
 
@@ -26,10 +26,10 @@
 | Personalisation | Body profile + weight history (`/body`, `/weight`); targets from Mifflin-St Jeor with safety floors; personal water goal (30 ml/kg + activity); profile photo |
 | Catalogue | 12,794 foods in the DB: 57 seeded + 84 curated Indian foods (estimates) + 12,651 imported USDA foods (SR Legacy = verified source, FNDDS = estimate); 22 browse groups |
 | AI assistant | Optional, `/assistant` (session 8): Google Gemini via `@google/genai` on the server, default model `gemini-3.5-flash-lite`. Off without `GEMINI_API_KEY`; per user, only after AI consent. The Gap → Swap engine stays local and deterministic. Session 9: food photo recognition in the chat, "Ask AI" in the Log search, floating assistant button on every app page |
-| Food photos | Session 9: a food shows a photo only when Gemini verified it is exactly that food. 76 checked photos are in `public/food/items/`, but only 3 are linked in the app (see session 16); every other food shows its icon tile. Category photos are no longer used as food photos |
+| Food photos | Session 16, live: every built-in food shows a photo, chosen from its name. 447 kinds of food share 428 pictures in `public/food/kinds/`, all CC0 or public domain, so no credit is needed. Similar foods share one photo (section 4.8) |
 | Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in the database. Exercise demos are 3D athletes (woman or man, following the body profile's sex since session 16; three.js) with a 2D fallback; rebuilt in session 13 with realistic movement, Front/Side/Back views; since session 14 performed by realistic rigged characters (Microsoft Rocketbox), with the athletes made in code as the fallback. Admins can browse all 41 exercises at `/admin/workouts` |
 | Branding | Session 10: **Vital · Health & Fitness**, ribbon logo (`public/brand/vital-mark.png`), PNG icons, favicon and manifest. Internal ids (package name, `nt_session` cookie, `@nutritrack.local` demo logins, repo name) unchanged |
-| Source control | Git repo on GitHub (session 8). Everything up to session 15 is pushed (28 Dec 2026): `main` is the live PostgreSQL version, `workout-3d-upgrade` the same app on SQLite for the user's own folder. Secrets, the database, backups and screenshots are git-ignored |
+| Source control | Git repo on GitHub (session 8). Everything up to session 16 is pushed (29 Dec 2026): `main` is the live PostgreSQL version, `workout-3d-upgrade` the same app on SQLite for the user's own folder. Secrets, the database, backups and screenshots are git-ignored |
 
 ## 2. Decisions made by the user
 
@@ -215,7 +215,17 @@ The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The 
 - **Ask AI in the Log search** (session 9): `interpretFoodText` (gemini.ts) splits free text ("2 dosa, coconut chutney and a chaya") into foods with quantity, portion and alternative search names (JSON schema, zod-checked). Each food is then matched in the **local catalogue** with `rankedFoods` (up to 3 matches with default serving and kcal), so nutrients never come from the AI. Tapping a match opens the serving picker with the quantity filled in. Only the typed text is sent. Without a key the button is hidden; without consent it links to Privacy & data.
 - **Food photo recognition** (session 9): camera (`capture="environment"`) and gallery buttons in the chat input. The browser shrinks the photo to ≤1280 px JPEG (original sent if it can't decode, e.g. HEIC) and keeps a 320 px preview. `analyzeFoodImage` checks the real type from the file's bytes (JPEG/PNG/WebP/HEIC) and the 5 MB cap, then `analyzeFoodPhoto` (Gemini Vision, JSON schema) returns up to 6 foods with portion, grams, kcal, protein, carbs, fat and fibre for the visible serving, a confidence level and a note; unclear or non-food photos return `recognized: false` and the chat gives tips. The card (`src/components/assistant/PhotoEstimate.tsx`) shows the photo, confidence, each food, a nutrient breakdown, amount (½× – 2×), meal and per-food tick boxes, and an estimate disclaimer. `logPhotoEstimate` saves the confirmed foods to today's log (`foodId` null, `estimated: true`, idempotent client keys); the log row's Edit explains these can only be deleted. A text summary stays in the chat history for follow-up questions. The consent screen now lists photos. Only the photo is sent to Google.
 
-### 4.8 Food photos verified by Gemini (session 9; paused at 98 of 140 foods)
+### 4.8 Food photos
+
+**Current (session 16):** `foodPhoto(name, kind, category)` in `src/components/ui.tsx` asks `src/lib/catalogue/foodKinds.ts` which kind of food a name is, and shows `public/food/kinds/<kind>.webp` (640×480).
+
+- `foodKinds.ts` is generated by `emit.py` in the user's `vital-photo-search` folder, next to the project. Order: exact Indian dish names, rules for the start of the name, rules for anywhere in the name, then the food group.
+- Packaged products and recipes use only their name, never the food group. No match shows the icon tile.
+- `public/food/kinds/sources.json` records the source page and licence of every file. `foodKinds.test.ts` checks that every kind has a file and every file a credit-free licence.
+- The sign-in guard (`src/middleware.ts`) lets only `/food/kinds/<name>.webp` through, so the image optimiser can read the photos.
+- Some dishes borrow a close photo because no free one was found (list in session 16).
+
+**Earlier version (session 9), no longer used by the app.** `foodPhotos.ts`, `public/food/items/` and `npm run photos:audit` are still in the repository:
 
 - **Problem found:** `FoodThumb` showed one of 20 category photos for every food, so most foods showed a different food (every fruit the same apples-and-bananas photo, every curry an egg curry).
 - **Display now:** `foodPhoto(name, kind)` in `src/components/ui.tsx` looks the food up in `src/lib/catalogue/foodPhotos.ts` (generated; key = `foodPhotoKey(name)`). No verified photo → the existing icon tile. `CATEGORY_PHOTO` was removed. The dashboard's decorative banners (sadya, "Start strong!" etc.) are not tied to a food and stay. Nutrient data and food rows are untouched.
@@ -525,7 +535,7 @@ App code `ec60706`, live. Look and layout only: no change to the database, API, 
 
 ### Session 16: home cards, assistant, laptop layout, photo cropping (29 Dec 2026)
 
-App code `a1da7a2`, live. No change to the database, sign-in or calculations; Supabase needed no migration.
+App code `a1da7a2`, then `3090124` (food photos, profile banner), both live. No change to the database, sign-in or calculations; Supabase needed no migration.
 
 - **Home:** Calories and Meals share one card with the Log Food button; Water sits above the banner; Workout is above Weight. From 1024 px the columns end level. Phone order: Calories, Meals, Water, banner, Nutrition, Workout, Weight, Summary.
 - **Assistant:** the chat page uses the same colours and cards as the other pages.
@@ -536,19 +546,23 @@ App code `a1da7a2`, live. No change to the database, sign-in or calculations; Su
 - **Smaller:** hand cursor on every Log out button, one password eye in Edge on the sign-in forms, "Designed and developed by Roshan Antony" in the landing footer.
 - **Supabase keep-alive:** a Windows scheduled task on the user's PC, "Vital Supabase keep-alive", makes one read-only query a day (12:00, after sign-in, and after a missed run) so the free project isn't paused. It lives in `%LOCALAPPDATA%\VitalKeepAlive`, not in this repository, and can't run while the PC is off.
 
-**Food photos (in progress, nothing in the app yet)**
-- Search paused with 67 of 119 everyday foods checked and 47 with possible CC0 or public-domain photos. No picture has been reviewed or chosen yet. The work is on the user's computer in `vital-photo-search`, next to the project folder.
-- Then: 146 shared photos, whose draft rules match about 4,950 of the 12,792 built-in foods.
-- Wikimedia refuses fast requests: one at a time. Unsplash blocks automatic downloads. The Gemini key's free plan allows no image generation.
-- `foodPhotos.ts` links only 3 foods, although 76 checked photos are in `public/food/items`. Most of those need a credit, so they stay off.
+**Food photos (live, `3090124`)**
+- Every one of the 12,792 built-in foods has a photo: 447 kinds, 428 files, about 18 MB. Every picture was looked at. Sources: Wikimedia Commons and Openverse, CC0 or public domain only.
+- Borrowed photos (close, not the exact dish): achappam (flower-shaped cookie), paneer tikka (paneer butter masala), paneer bhurji (matar paneer), curd rice (ven pongal), lemon rice (tamarind rice), erissery (kalan), kappa and fish curry (fish moilee), meen pollichathu (fried fish), ela ada and kozhukatta (modak), pathiri (tortillas), tomato chutney (tomato sauce), beans thoran (broccoli thoran), parippu vada (batata vada), sukhiyan (ulundu vada), besan chilla (thin pancakes), palada pradhaman (suji kheer), duck and prawn roast (Thai curries), kadala and koottu curry (pindi chana), soya pulao (black chickpea pulao), black chickpeas (white ones), jeera rice (shares ghee rice), mango lassi (lassi jug), milk powder (glasses of milk), lard (coconut oil jar). Beetroot thoran, olan, ragi porridge and soya chunks curry show the main ingredient.
+- Weak photos: refried beans, upma, puttu, egg bhurji, egg sandwich, salsa. The egg sandwich photo is used by 100 foods, including some chicken sandwiches.
+- The browser check found every photo blocked: the sign-in guard only let `.jpg` files through. Fixed for `/food/kinds/*.webp` only, with a test.
 
-**Going back:** the previous live deployment (`vital-health-fitness-5rf9xuq18`) is still on Vercel and can be promoted again. On the user's computer only: `refs/backup/before-merge-1-2`, `before-assistant-restyle`, `before-laptop-layout`.
+**Profile banner (live, `3090124`):** a picture banner behind the profile photo in Settings, in three crops (`public/brand/profile-banner*.webp`). The numbers in the picture are examples, not the user's own.
+
+**Going back:** older deployments are still on Vercel and can be promoted again: `vital-health-fitness-l43h6cz5a` (before the food photos and banner), `vital-health-fitness-5rf9xuq18` (before session 16). On the user's computer only: `refs/backup/before-merge-1-2`, `before-assistant-restyle`, `before-laptop-layout`.
 
 **Next steps**
-- Finish the food photos: search, look at every picture, add the good ones.
+- Replace the weak and borrowed food photos, egg sandwich first.
 - Optional: a daily Vercel job for the keep-alive, so it also works while the PC is off.
 
 ## 6. Verification
+
+**Session 16, food photos and profile banner (release version, on a local PostgreSQL holding a copy of the local data):** unit 176/176, smoke 57, actions 60, security 95, tsc, ESLint and production build pass. Headless Chrome: Home, Log food and a food page at 390 and 1366 px, Settings at 390, 820, 1366 and 1920 px, no broken photos or sideways scrolling. **Live site after the deploy:** all 428 food photos and the 3 banner pictures load, every one of the 12,794 foods in the live database has a photo, a wrong password is refused (so the app reaches Supabase), signed-out visitors are sent to the login page, and Supabase needs no migration. Not checked: signed-in pages on the live site, a real phone, Safari, Firefox.
 
 **Session 16 (release version, on a local PostgreSQL holding a copy of the local data):** unit 164/164, smoke 57, actions 60, security 95, tsc, ESLint and production build pass. Headless Chrome on that build: photo picking, a broken file, zoom, pinch, moving and saving, and the navigation jump at 390, 1100 and 1366 px. Before the release, on the local version: home, workout, body, weight and settings at laptop sizes without sideways scrolling. **Live site after the deploy:** landing, login and sign-up load with the new code, signed-out visitors are sent to the login page, and the database has every migration the code expects. Not checked: signed-in pages on the live site, a real AI question or food photo in the restyled chat, a real phone, Safari, Firefox.
 
@@ -672,7 +686,7 @@ App code `a1da7a2`, live. No change to the database, sign-in or calculations; Su
 - Some text is under 4.5:1 contrast: white on the light-blue water buttons, the orange "kcal over" text and white on the chilli buttons.
 - Backups of the live database are not set up yet; check what the Supabase plan includes.
 - The database connection is encrypted, but the server's certificate isn't verified yet.
-- Food photos (session 9): only foods with a Gemini-verified photo show one; the other ~12,650 foods show the icon placeholder. Gemini Flash-Lite alone accepted wrong photos, so the audit step and the human review file exist; still look at new acceptances before a demo. To add or redo foods: `npm run photos:audit` (add a wrong photo's title to `scripts/food-photos.review.json` to reject it). `public/food/CREDITS.md` does not yet list the per-food photos (they are credited in `public/food/items/provenance.json`). The audit run was still going at the end of session 9.
+- Food photos: chosen by rules from the name, so an unusual user-added food can get a wrong or no photo. Similar foods share one, and some dishes borrow a close one (session 16).
 - No "Robusta banana" food exists in the catalogue (only Nendran and USDA "Bananas, raw").
 - Using the app on a phone: the PC must stay on; Windows marks the current Wi-Fi as Public (may block the phone); in production mode (`npm start`) the `secure` session cookie breaks login over plain http on the LAN until a setting is added.
 - The new component test mocks the server actions; it does not exercise Gemini.
