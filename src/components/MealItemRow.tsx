@@ -15,6 +15,7 @@ interface Item {
   servingLabel: string;
   servingQty: number;
   grams: number;
+  unit?: string;
   energyKcal: number | null;
   proteinG: number | null;
   estimated: boolean;
@@ -27,10 +28,10 @@ interface Serving {
   grams: number;
 }
 
-export function MealItemRow({ item }: { item: Item }) {
+export function MealItemRow({ item, date, meal }: { item: Item; date: string; meal: string }) {
   const [editing, setEditing] = useState(false);
   const [servings, setServings] = useState<Serving[] | null>(null);
-  const [unit, setUnit] = useState("g");
+  const [unit, setUnit] = useState(item.unit ?? "g");
   const [loading, setLoading] = useState(false);
   const [servingId, setServingId] = useState("");
   const [qty, setQty] = useState(String(item.servingQty));
@@ -74,7 +75,7 @@ export function MealItemRow({ item }: { item: Item }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-body font-medium text-ink">
             {item.foodId ? (
-              <Link href={`/food/${item.foodId}`} className="hover:underline">
+              <Link href={`/food/${item.foodId}?date=${date}&meal=${meal}`} className="hover:underline">
                 {item.foodName}
               </Link>
             ) : (
@@ -82,7 +83,7 @@ export function MealItemRow({ item }: { item: Item }) {
             )}
           </p>
           <p className="text-small text-muted">
-            {item.servingQty} × {item.servingLabel} · {Math.round(item.grams)} g ·{" "}
+            {item.servingQty} × {item.servingLabel} · {Math.round(item.grams)} {item.unit ?? "g"} ·{" "}
             {item.energyKcal === null ? "energy unknown" : `${Math.round(item.energyKcal)} kcal`} ·{" "}
             {item.proteinG === null ? "protein unknown" : `${Math.round(item.proteinG * 10) / 10} g protein`}
             {item.estimated && (
@@ -115,6 +116,8 @@ export function MealItemRow({ item }: { item: Item }) {
       {editing && loading && <p className="mt-1 text-small text-muted">Loading serving options…</p>}
       {editing && servings && (
         <form
+          // Any amount the picker accepts (0.1 of a serving) can be saved again; the button checks the range.
+          noValidate
           className="mt-2 flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();

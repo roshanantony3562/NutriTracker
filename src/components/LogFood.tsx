@@ -7,6 +7,7 @@ import { aiFoodSearch, type AiFoodItem } from "@/app/actions/assistant";
 import { addLogItem } from "@/app/actions/meals";
 import { MealItemRow } from "@/components/MealItemRow";
 import { FoodThumb, fmt } from "@/components/ui";
+import { highlightParts } from "@/lib/catalogue/highlight";
 import { BROWSE_GROUPS, categoryLabel } from "@/lib/catalogue/taxonomy";
 import { newClientKey } from "@/lib/clientKey";
 import { MEAL_THEME } from "@/lib/mealTheme";
@@ -27,10 +28,37 @@ interface SearchResult {
   per100: { energyKcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null; unit: string } | null;
 }
 
+interface SearchPage {
+  results: SearchResult[];
+  hasMore: boolean;
+  didYouMean: string[];
+  highlight: string[];
+}
+
+/** Food text with the letters that matched the search picked out. */
+function Matched({ text, terms }: { text: string; terms: string[] }) {
+  return highlightParts(text, terms).map((p, i) =>
+    p.hit ? (
+      <mark key={i} className="rounded-[3px] bg-accent-soft text-accent-deep">
+        {p.text}
+      </mark>
+    ) : (
+      p.text
+    ),
+  );
+}
+
+/** Two regional names for the result line, the ones that matched the search first. */
+function shownLocalNames(names: string[], terms: string[]): string {
+  const hit = (n: string) => highlightParts(n, terms).some((p) => p.hit);
+  return [...names.filter(hit), ...names.filter((n) => !hit(n))].slice(0, 2).join(" · ");
+}
+
 interface Phrase {
   phrase: string;
   quantity: number;
   quantityStated: boolean;
+  amount: { value: number; unit: "g" | "ml" } | null;
   matches: { id: string; name: string; confidence: number }[];
 }
 
@@ -44,6 +72,8 @@ export interface TrayItem {
   servingLabel: string;
   servingQty: number;
   grams: number;
+  /** "g" or "ml". */
+  unit?: string;
   energyKcal: number | null;
   proteinG: number | null;
   estimated: boolean;
@@ -81,7 +111,7 @@ export function LogFood({
 }) {
   const [meal, setMeal] = useState<MealType>(initialMeal);
   const [tab, setTab] = useState<Tab>("search");
-  const [selected, setSelected] = useState<{ id: string; qty: number } | null>(initialFoodId ? { id: initialFoodId, qty: 1 } : null);
+  const [selected, setSelected] = useState<{ id: string; qty: number; grams?: number } | null>(initialFoodId ? { id: initialFoodId, qty: 1 } : null);
   const [toast, setToast] = useState<string | null>(null);
 
   // The toast clears itself so a later add is announced again.
@@ -173,7 +203,7 @@ export function LogFood({
             </ul>
             <ul className="mt-2 divide-y divide-line">
               {tray.items.map((it) => (
-                <MealItemRow key={it.id} item={it} />
+                <MealItemRow key={it.id} item={it} date={date} meal={meal} />
               ))}
             </ul>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -220,15 +250,15 @@ export function LogFood({
         ))}
       </div>
 
-      {selected && <ServingPicker foodId={selected.id} initialQty={selected.qty} date={date} mealType={meal} onDone={added} onCancel={() => setSelected(null)} />}
+      {selected && <ServingPicker foodId={selected.id} initialQty={selected.qty} initialGrams={selected.grams} date={date} mealType={meal} onDone={added} onCancel={() => setSelected(null)} />}
       {/* Search stays mounted while the picker is open, so the query and results survive each add. */}
       <div hidden={Boolean(selected) || tab !== "search"}>
         <FoodSearch date={date} meal={meal} ai={ai} onPick={(id, qty = 1) => setSelected({ id, qty })} onQuickAdded={(m) => setToast(m)} recent={recent} />
       </div>
-      {!selected && tab === "describe" && <Describe onPick={(id, qty) => setSelected({ id, qty })} />}
+      {!selected && tab === "describe" && <Describe onPick={(id, qty, grams) => setSelected({ id, qty, grams })} />}
 
       <div className="grid gap-2 sm:grid-cols-2">
-        <Link href="/recipes/new" className="btn-secondary">
+        <Link href={`/recipes/new?meal=${meal}&date=${date}`} className="btn-secondary">
           <ChefHat size={18} strokeWidth={2.2} /> Build a recipe
         </Link>
         <Link href={`/foods/new?meal=${meal}&date=${date}`} className="btn-secondary">
@@ -284,17 +314,38 @@ function FoodSearch({
   const [group, setGroup] = useState<string>("");
   const [results, setResults] = useState<SearchResult[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [didYouMean, setDidYouMean] = useState<string[]>([]);
+  const [highlight, setHighlight] = useState<string[]>([]);
+  /** First pages already fetched, so deleting a letter or switching back asks nothing again. */
+  const pages = useRef(new Map<string, SearchPage>());
+  /** The search on screen now, so a slow "Show more" for an earlier search is dropped. */
+  const current = useRef("");
   const [state, setState] = useState<"idle" | "loading" | "more" | "error">("idle");
   const [adding, setAdding] = useState<Record<string, "pending" | "done" | string>>({});
 
-  const url = (offset: number) => `/api/foods/search?q=${encodeURIComponent(q)}&group=${encodeURIComponent(group)}&offset=${offset}`;
+  const url = (offset: number) => `/api/foods/search?q=${encodeURIComponent(q.trim())}&group=${encodeURIComponent(group)}&offset=${offset}`;
 
   useEffect(() => {
+    current.current = url(0);
     // Nothing typed and no group picked: show no list (just recent foods), not the whole catalogue.
     if (!q.trim() && !group) {
       setResults(null);
       setHasMore(false);
+      setDidYouMean([]);
+      setHighlight([]);
       setState("idle");
+      return;
+    }
+    const show = (page: SearchPage) => {
+      setResults(page.results);
+      setHasMore(page.hasMore);
+      setDidYouMean(page.didYouMean);
+      setHighlight(page.highlight);
+      setState("idle");
+    };
+    const known = pages.current.get(url(0));
+    if (known) {
+      show(known);
       return;
     }
     const ctrl = new AbortController();
@@ -303,10 +354,10 @@ function FoodSearch({
       try {
         const res = await fetch(url(0), { signal: ctrl.signal });
         if (!res.ok) throw new Error();
-        const data = (await res.json()) as { results: SearchResult[]; hasMore: boolean };
-        setResults(data.results);
-        setHasMore(data.hasMore);
-        setState("idle");
+        const data = (await res.json()) as SearchPage;
+        if (pages.current.size >= 40) pages.current.clear();
+        pages.current.set(url(0), data);
+        show(data);
       } catch (e) {
         if ((e as Error).name !== "AbortError") setState("error");
       }
@@ -320,16 +371,19 @@ function FoodSearch({
 
   async function loadMore() {
     if (!results) return;
+    const asked = url(0);
     setState("more");
     try {
       const res = await fetch(url(results.length));
       if (!res.ok) throw new Error();
-      const data = (await res.json()) as { results: SearchResult[]; hasMore: boolean };
+      const data = (await res.json()) as SearchPage;
+      if (current.current !== asked) return;
+      setHighlight((h) => [...new Set([...h, ...data.highlight])]);
       setResults([...results, ...data.results.filter((r) => !results.some((x) => x.id === r.id))]);
       setHasMore(data.hasMore);
       setState("idle");
     } catch {
-      setState("error");
+      if (current.current === asked) setState("error");
     }
   }
 
@@ -520,7 +574,7 @@ function FoodSearch({
       {results && results.length === 0 && state !== "loading" && (
         <div className="card p-5 text-sm text-muted">
           No match for “{q}”{groupLabel ? ` in ${groupLabel}` : ""}. Try a shorter word or a regional name, or{" "}
-          <Link href="/foods/new" className="font-semibold text-accent underline">
+          <Link href={`/foods/new?meal=${meal}&date=${date}`} className="font-semibold text-accent underline">
             enter the food manually
           </Link>
           .
@@ -529,6 +583,20 @@ function FoodSearch({
       {results && results.length > 0 && (
         <>
           {!q && <p className="label">{groupLabel ?? "Popular in the catalogue"}</p>}
+          {didYouMean.length > 0 && (
+            <p role="status" className="px-1 text-small text-muted">
+              Did you mean{" "}
+              {didYouMean.map((s, i) => (
+                <span key={s}>
+                  {i > 0 && " or "}
+                  <button type="button" onClick={() => setQ(s)} className="py-1 font-semibold text-accent-deep underline underline-offset-2">
+                    {s}
+                  </button>
+                </span>
+              ))}
+              ? Showing the closest matches.
+            </p>
+          )}
           <ul className={`card divide-y divide-line px-2 transition-opacity 2xl:grid 2xl:grid-cols-2 2xl:gap-x-4 2xl:divide-y-0 ${state === "loading" ? "opacity-60" : ""}`}>
             {results.map((r) => {
               const p = r.per100;
@@ -548,10 +616,18 @@ function FoodSearch({
                   <button type="button" onClick={() => onPick(r.id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-accent-soft/60">
                     <FoodThumb category={r.category} kind={r.kind} name={r.name} size={44} />
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-ui font-semibold leading-snug text-ink">{r.name}</span>
+                      <span className="line-clamp-2 text-ui font-semibold leading-snug text-ink">
+                        <Matched text={r.name} terms={highlight} />
+                      </span>
                       <span className="block truncate text-caption text-muted">{facts}</span>
                       <span className="block truncate text-micro text-muted/90">
-                        {[categoryLabel(r.category), r.localNames.slice(0, 2).join(" · ") || null, r.sourceTag].filter(Boolean).join(" · ")}
+                        {categoryLabel(r.category)} ·{" "}
+                        {r.localNames.length > 0 && (
+                          <>
+                            <Matched text={shownLocalNames(r.localNames, highlight)} terms={highlight} /> ·{" "}
+                          </>
+                        )}
+                        {r.sourceTag}
                       </span>
                       {st && st !== "pending" && st !== "done" && (
                         <span role="alert" className="block text-micro text-danger">
@@ -598,7 +674,7 @@ type SpeechRec = {
   onend: (() => void) | null;
 };
 
-function Describe({ onPick }: { onPick: (id: string, qty: number) => void }) {
+function Describe({ onPick }: { onPick: (id: string, qty: number, grams?: number) => void }) {
   const [text, setText] = useState("");
   const [phrases, setPhrases] = useState<Phrase[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -682,7 +758,7 @@ function Describe({ onPick }: { onPick: (id: string, qty: number) => void }) {
               <p className="text-sm">
                 “{p.phrase}”{" "}
                 <span className="text-xs text-muted">
-                  {p.quantityStated ? `· quantity ${p.quantity} (check the serving size)` : "· quantity not stated, defaulting to 1"}
+                  {p.amount ? `· ${p.amount.value} ${p.amount.unit}` : p.quantityStated ? `· quantity ${p.quantity} (check the serving size)` : "· no usable quantity, using 1"}
                 </span>
               </p>
               {p.matches.length === 0 ? (
@@ -690,7 +766,7 @@ function Describe({ onPick }: { onPick: (id: string, qty: number) => void }) {
               ) : (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {p.matches.map((m) => (
-                    <button key={m.id} type="button" className="pick min-h-9 px-3.5 text-small" onClick={() => onPick(m.id, p.quantity)}>
+                    <button key={m.id} type="button" className="pick min-h-9 px-3.5 text-small" onClick={() => onPick(m.id, p.quantity, p.amount?.value)}>
                       {m.name} <span className="ml-1 opacity-70">({Math.round(m.confidence * 100)}%)</span>
                     </button>
                   ))}

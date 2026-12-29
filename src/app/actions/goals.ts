@@ -7,18 +7,25 @@ import { prisma } from "@/lib/db";
 import { GENERAL_REFERENCE } from "@/lib/nutrition/reference";
 import type { FormState } from "./auth";
 
-const opt = (max: number) =>
-  z.preprocess((v) => (v === "" || v === null || v === undefined ? null : v), z.coerce.number().min(0).max(max).nullable());
+/** A number within a range, with an error a person can act on. */
+const between = (label: string, min: number, max: number, unit: string) => {
+  const message = `${label} must be between ${min.toLocaleString("en-IN")} and ${max.toLocaleString("en-IN")} ${unit}`;
+  return z.coerce.number({ message }).min(min, message).max(max, message);
+};
+const optional = (label: string, max: number) => z.preprocess((v) => (v === "" || v === null || v === undefined ? null : v), between(label, 0, max, "mg").nullable());
 
 const goalSchema = z.object({
-  energyKcal: z.coerce.number().min(1000, "Energy targets below 1000 kcal aren't supported here — please seek professional guidance").max(5000),
-  proteinG: z.coerce.number().min(10).max(300),
-  carbsG: z.coerce.number().min(20).max(800),
-  fatG: z.coerce.number().min(10).max(250),
-  fibreG: z.coerce.number().min(5).max(100),
-  ironMg: opt(100),
-  calciumMg: opt(3000),
-  waterMl: z.coerce.number().int().min(500).max(6000),
+  energyKcal: z.coerce
+    .number({ message: "Enter your energy target in kcal" })
+    .min(1000, "Energy targets below 1000 kcal aren't supported here — please seek professional guidance")
+    .max(5000, "Energy must be at most 5,000 kcal"),
+  proteinG: between("Protein", 10, 300, "g"),
+  carbsG: between("Carbohydrates", 20, 800, "g"),
+  fatG: between("Fat", 10, 250, "g"),
+  fibreG: between("Fibre", 5, 100, "g"),
+  ironMg: optional("Iron", 100),
+  calciumMg: optional("Calcium", 3000),
+  waterMl: between("Water", 500, 6000, "ml").int("Enter water in whole millilitres"),
 });
 
 /** Goals change ONLY through this explicit user action — never automatically. */

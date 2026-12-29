@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { SEED_FOODS } from "@/data/catalogue";
-import { EXTRA_FOODS } from "@/data/catalogue-extra";
+import { EXTRA_FOODS as FIRST_EXTRA } from "@/data/catalogue-extra";
+import { KERALA_FOODS } from "@/data/catalogue-kerala";
 import { aggregateNutrients, isPartial, scaleNutrients } from "../nutrition/calc";
 import { emptyNutrients, type NutrientValues } from "../nutrition/types";
-import { type RankInput, groupWhere, rankFood, searchTokens, sourceTag, tokensWhere } from "./search";
+import { type RankInput, groupWhere, inGroup, rankFood, searchTokens, sourceTag } from "./search";
 import { BROWSE_GROUPS, inferCuisine, inferDiet } from "./taxonomy";
 
 describe("browse groups", () => {
@@ -22,18 +23,17 @@ describe("browse groups", () => {
   });
 });
 
-describe("searchTokens / tokensWhere", () => {
+describe("searchTokens / inGroup", () => {
   it("lower-cases, strips punctuation and stop words", () => {
     expect(searchTokens("Chicken Curry, with Rice!")).toEqual(["chicken", "curry", "rice"]);
     expect(searchTokens("  ")).toEqual([]);
     expect(searchTokens("crème brûlée")).toEqual(["creme", "brulee"]);
   });
-  it("requires every word to match somewhere (AND of ORs)", () => {
-    const w = tokensWhere(["kerala", "fish"]) as { AND: { OR: unknown[] }[] };
-    expect(w.AND).toHaveLength(2);
-    expect(w.AND[0].OR).toContainEqual({ name: { contains: "kerala" } });
-    expect(w.AND[0].OR).toContainEqual({ region: { contains: "kerala" } });
-    expect(w.AND[1].OR).toContainEqual({ localNames: { contains: "fish" } });
+  it("restricts foods in memory exactly like the database filter", () => {
+    expect(inGroup({ region: "kerala", category: "curry" }, "kerala")).toBe(true);
+    expect(inGroup({ region: null, category: "curry" }, "kerala")).toBe(false);
+    expect(inGroup({ region: "kerala", category: "fruit" }, "fruits")).toBe(true);
+    expect(inGroup({ region: null, category: "curry" }, null)).toBe(true);
   });
 });
 
@@ -59,6 +59,13 @@ describe("rankFood", () => {
     expect(order.indexOf("Kerala matta rice (cooked)")).toBeLessThan(order.indexOf("Cereals ready-to-eat, rice, crisped"));
     expect(order.indexOf("Kerala matta rice (cooked)")).toBeLessThanOrEqual(1); // name-prefix match may lead
   });
+  it("puts Indian dishes above the many USDA rows that share an Indian name", () => {
+    const potato = { ...usda("Potato, NFS"), localNames: ["Aloo"] };
+    expect(rank("aloo", [potato, curated("Aloo gobi"), curated("Potato", ["Aloo"])])).toEqual(["Potato", "Aloo gobi", "Potato, NFS"]);
+    // An Indian name still beats a USDA food that only contains the word.
+    expect(rank("maida", [usda("Bread, made with maida"), { ...usda("Wheat flour, white, all-purpose, bleached"), localNames: ["Maida"] }])[0]).toContain("all-purpose");
+  });
+
   it("ranks the user's own food high", () => {
     expect(rank("oats", [usda("Oats"), { name: "Oats with my nuts", localNames: [], sourceId: null, mine: true }])[0]).toBe("Oats with my nuts");
   });
@@ -108,6 +115,7 @@ describe("inferCuisine", () => {
 });
 
 describe("curated catalogue data", () => {
+  const EXTRA_FOODS = [...FIRST_EXTRA, ...KERALA_FOODS];
   const all = [...SEED_FOODS, ...EXTRA_FOODS];
   it("has unique keys and names", () => {
     expect(new Set(all.map((f) => f.key)).size).toBe(all.length);
@@ -125,7 +133,9 @@ describe("curated catalogue data", () => {
     for (const f of EXTRA_FOODS) {
       const [kcal, p, c, fat] = f.per100;
       if (kcal < 30) continue; // drinks with near-zero energy: ratios are meaningless
-      const atwater = 4 * p + 4 * c + 9 * fat;
+      // Fibre gives 2 to 4 kcal per g, depending on the food: compare with the nearest value in that range.
+      const full = 4 * p + 4 * c + 9 * fat;
+      const atwater = Math.min(full, Math.max(kcal, full - 2 * (f.per100[4] ?? 0)));
       expect(Math.abs(atwater - kcal) / kcal, `${f.name}: ${kcal} kcal vs ${Math.round(atwater)} from macros`).toBeLessThan(0.25);
     }
   });
@@ -139,6 +149,16 @@ describe("curated catalogue data", () => {
     for (const f of EXTRA_FOODS) {
       if (f.ingredients.some((i) => /\b(milk|curd|ghee|paneer|butter|cream|khoa|chhena)\b/i.test(i) && !/coconut milk|peanut/i.test(i))) expect(f.allergens, f.name).toContain("milk");
     }
+  });
+  it.each([
+    ["sesame", /sesame|gingelly/i],
+    ["wheat", /maida|\bwheat\b|puff pastry|parotta|\bbun\b|noodles|vermicelli|soy sauce|malt/i],
+    ["peanut", /peanut|groundnut/i],
+    ["tree nut", /cashew|almond|pistachio/i],
+    ["fish", /\bfish\b|sardine|mackerel|anchovy|tuna|shark|rohu/i],
+    ["crustacean", /prawn|crab/i],
+  ])("the Kerala foods list the %s allergen when an ingredient has it", (allergen, re) => {
+    for (const f of KERALA_FOODS) if (f.ingredients.some((i) => re.test(i))) expect(f.allergens, f.name).toContain(allergen);
   });
 });
 

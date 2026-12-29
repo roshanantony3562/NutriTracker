@@ -30,8 +30,8 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
 
   // Category + kind for the thumbnails next to recent chips and logged items (one query).
   const thumbIds = [...new Set([...recentPicked.map((r) => r.foodId!), ...day.meals.flatMap((m) => m.items.map((i) => i.foodId).filter((x): x is string => !!x))])];
-  const thumbRows = thumbIds.length ? await prisma.food.findMany({ where: { id: { in: thumbIds } }, select: { id: true, category: true, kind: true } }) : [];
-  const thumb = new Map(thumbRows.map((f) => [f.id, { category: f.category, kind: f.kind }]));
+  const thumbRows = thumbIds.length ? await prisma.food.findMany({ where: { id: { in: thumbIds } }, select: { id: true, category: true, kind: true, nutrients: { select: { referenceUnit: true } } } }) : [];
+  const thumb = new Map(thumbRows.map((f) => [f.id, { category: f.category, kind: f.kind, unit: f.nutrients?.referenceUnit }]));
 
   const recent = recentPicked.map((r) => ({ id: r.foodId!, name: r.foodName, category: thumb.get(r.foodId!)?.category ?? "", kind: thumb.get(r.foodId!)?.kind }));
 
@@ -52,6 +52,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
             servingLabel: i.servingLabel,
             servingQty: i.servingQty,
             grams: i.grams,
+            unit: i.foodId ? thumb.get(i.foodId)?.unit : undefined,
             energyKcal: i.energyKcal,
             proteinG: i.proteinG,
             estimated: i.estimated,

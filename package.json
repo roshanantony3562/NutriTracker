@@ -16,6 +16,7 @@
     "test:actions": "tsx --env-file=.env scripts/actions-test.ts",
     "import:usda": "tsx --env-file=.env scripts/import-usda.ts",
     "import:catalogue": "tsx --env-file=.env scripts/import-catalogue.ts",
+    "names:indian": "tsx --env-file=.env scripts/indian-names.ts",
     "photos:audit": "tsx --env-file=.env scripts/food-photos.ts",
     "setup": "prisma migrate deploy && prisma generate && tsx prisma/seed.ts"
   },
