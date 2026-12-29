@@ -31,6 +31,7 @@ export function ServingPicker({
   date,
   mealType,
   initialQty = 1,
+  initialGrams,
   onDone,
   onCancel,
 }: {
@@ -38,6 +39,8 @@ export function ServingPicker({
   date: string;
   mealType: MealType;
   initialQty?: number;
+  /** An amount said in g or ml ("250 g rice"): fills in the 100 g serving. */
+  initialGrams?: number;
   onDone?: (msg: string) => void;
   onCancel?: () => void;
 }) {
@@ -60,13 +63,16 @@ export function ServingPicker({
       .then((d: FoodDetail) => {
         if (!alive) return;
         setFood(d);
-        setServingId(d.servings[0]?.id ?? "");
+        const hundred = initialGrams ? d.servings.find((s) => s.grams === 100) : undefined;
+        const first = hundred ?? d.servings[0];
+        setServingId(first?.id ?? "");
+        if (initialGrams && first) setQty(String(Math.round((initialGrams / first.grams) * 100) / 100));
       })
       .catch(() => alive && setLoadError("Couldn't load this food. Check your connection and try again."));
     return () => {
       alive = false;
     };
-  }, [foodId]);
+  }, [foodId, initialGrams]);
 
   const serving = food?.servings.find((s) => s.id === servingId);
   const q = Number(qty);
@@ -87,7 +93,7 @@ export function ServingPicker({
           <p className="text-title font-semibold leading-snug text-ink">{food.name}</p>
           {food.localNames.length > 0 && <p className="truncate text-small text-muted">Also called {food.localNames.join(", ")}</p>}
         </div>
-        <Link href={`/food/${food.id}`} className="shrink-0 text-small font-semibold text-accent hover:underline">
+        <Link href={`/food/${food.id}?date=${date}&meal=${mealType}`} className="shrink-0 text-small font-semibold text-accent hover:underline">
           Details
         </Link>
       </div>

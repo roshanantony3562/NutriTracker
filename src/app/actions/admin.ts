@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { forgetSearchIndex } from "@/lib/catalogue/query";
 import { prisma } from "@/lib/db";
 import { isId } from "@/lib/ids";
 import type { FormState } from "./auth";
@@ -41,6 +42,7 @@ export async function adminUpdateFood(_: FormState, formData: FormData): Promise
       nutrients: { upsert: { create: { ...nutrients, source }, update: { ...nutrients, source } } },
     },
   });
+  forgetSearchIndex();
   revalidatePath("/admin");
   return { ok: "Saved. Existing user logs keep their original snapshot values." };
 }

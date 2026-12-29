@@ -96,7 +96,7 @@ export function Reminders({ reminders }: { reminders: Reminder[] }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">
-        Reminders are local browser notifications and only fire while Vital is open in a tab (MVP). They respect pause and quiet periods.
+        Reminders are local browser notifications and only fire while Vital is open in a tab. They respect pause and quiet periods.
       </p>
       {perm === "default" && (
         <button type="button" className="btn-secondary" onClick={async () => setPerm(await Notification.requestPermission())}>

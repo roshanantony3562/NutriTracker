@@ -14,7 +14,7 @@ import {
   toAssistantError,
 } from "@/lib/ai/gemini";
 import { requireUser } from "@/lib/auth";
-import { rankedFoods } from "@/lib/catalogue/query";
+import { searchFoods } from "@/lib/catalogue/query";
 import { todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { sniffImage } from "@/lib/image";
@@ -121,7 +121,8 @@ export async function aiFoodSearch(text: string): Promise<{ ok: true; items: AiF
       // The plain name first, then Gemini's alternatives (regional names, spellings), until 3 foods are found.
       for (const term of [guess.name, ...guess.searchTerms]) {
         if (matches.length >= 3) break;
-        for (const f of (await rankedFoods(g.user.id, term.slice(0, 60))).slice(0, 3)) {
+        // Gemini already corrects typing errors; guessing again here could turn an unknown dish into a wrong one.
+        for (const f of (await searchFoods(g.user.id, term.slice(0, 60), { limit: 3, fuzzy: false })).rows) {
           if (matches.length >= 3 || seen.has(f.id)) continue;
           seen.add(f.id);
           const s = f.servings[0];

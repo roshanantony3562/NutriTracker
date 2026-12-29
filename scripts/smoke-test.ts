@@ -102,6 +102,12 @@ async function main() {
   check("search 'idiyappam' finds the curated Kerala dish first", (await search("idiyappam")).results[0]?.name.startsWith("Idiyappam"));
   check("search 'noolappam' (regional name) finds idiyappam", (await search("noolappam")).results.some((r) => r.name.startsWith("Idiyappam")));
   check("multi-word 'chicken curry' ranks name matches for both words first", (await search("chicken curry")).results.slice(0, 3).every((r) => /chicken/i.test(r.name) && /curry/i.test(r.name)));
+  for (const [typed, expected] of [["Bryani", /biryani/i], ["Biriyani", /biryani/i], ["Chiken", /chicken/i], ["Porotta", /parotta/i], ["Idly", /^idli/i], ["Dosai", /dosa/i], ["Chapathi", /chapat/i], ["Fried Rice", /rice/i]] as const) {
+    const found = (await search(typed)).results;
+    check(`search '${typed}' finds the food whatever the spelling`, found.length > 0 && expected.test(found[0].name), found[0]?.name);
+  }
+  check("a misspelt search offers the right spelling", ((await search("bryani")) as unknown as { didYouMean: string[] }).didYouMean[0] === "biryani");
+  check("a search for something that is not food finds nothing", (await search("xyzabc")).results.length === 0);
   const handPicked = new Set((await prisma.food.findMany({ where: { OR: [{ sourceId: null }, { sourceId: { startsWith: "curated:" } }], createdById: null }, select: { name: true } })).map((f) => f.name));
   check("plain 'rice' ranks hand-curated dishes above bulk imports (≥ 2 of top 5)", (await search("rice")).results.slice(0, 5).filter((r) => handPicked.has(r.name)).length >= 2);
   const browse = async (group: string, q = "") =>

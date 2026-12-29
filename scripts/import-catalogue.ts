@@ -1,5 +1,5 @@
 /**
- * Add the curated catalogue extension (src/data/catalogue-extra.ts) to the local database.
+ * Add the curated catalogue extension (src/data/catalogue-extra.ts and catalogue-kerala.ts) to the local database.
  *
  *   npm run import:catalogue
  *
@@ -9,6 +9,9 @@
 import { PrismaClient } from "@prisma/client";
 import { CATALOGUE_SOURCE } from "../src/data/catalogue";
 import { EXTRA_FOODS } from "../src/data/catalogue-extra";
+import { KERALA_FOODS } from "../src/data/catalogue-kerala";
+
+const FOODS = [...EXTRA_FOODS, ...KERALA_FOODS];
 
 const prisma = new PrismaClient();
 
@@ -17,7 +20,7 @@ async function main() {
   const ids = new Set(existing.map((f) => f.sourceId).filter(Boolean));
   const names = new Set(existing.filter((f) => !f.sourceId?.startsWith("usda")).map((f) => f.name.toLowerCase()));
   let added = 0;
-  for (const f of EXTRA_FOODS) {
+  for (const f of FOODS) {
     const sourceId = `curated:${f.key}`;
     if (ids.has(sourceId) || names.has(f.name.toLowerCase())) continue;
     const [energyKcal, proteinG, carbsG, fatG, fibreG, ironMg, calciumMg] = f.per100;
@@ -45,7 +48,7 @@ async function main() {
     });
     added++;
   }
-  console.log(`Curated extension: ${EXTRA_FOODS.length} defined, ${added} added, ${EXTRA_FOODS.length - added} already present.`);
+  console.log(`Curated extension: ${FOODS.length} defined, ${added} added, ${FOODS.length - added} already present.`);
 }
 
 main()

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createRecipe } from "@/app/actions/foods";
+import { createRecipe, updateRecipe } from "@/app/actions/foods";
 import { FoodThumb } from "@/components/ui";
 import { MEAL_LABEL, MEAL_TYPES, type MealType } from "@/lib/nutrition/types";
 import { useSaving } from "@/components/saving";
@@ -77,15 +77,27 @@ function IngredientSearch({ onAdd }: { onAdd: (i: Hit) => void }) {
   );
 }
 
-export function RecipeBuilder() {
+export interface RecipeValues {
+  id: string;
+  name: string;
+  servings: number;
+  yieldGrams: number | null;
+  prepMinutes: number | null;
+  notes: string;
+  meals: MealType[];
+  ingredients: Ing[];
+}
+
+/** `back` = the day and meal being logged ("?date=…&meal=…"), kept for the food page. With `edit` it changes a saved recipe. */
+export function RecipeBuilder({ back = "", edit }: { back?: string; edit?: RecipeValues }) {
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [servings, setServings] = useState("2");
-  const [yieldGrams, setYield] = useState("");
-  const [prep, setPrep] = useState("");
-  const [notes, setNotes] = useState("");
-  const [meals, setMeals] = useState<MealType[]>(["lunch", "dinner"]);
-  const [ings, setIngs] = useState<Ing[]>([]);
+  const [name, setName] = useState(edit?.name ?? "");
+  const [servings, setServings] = useState(String(edit?.servings ?? 2));
+  const [yieldGrams, setYield] = useState(String(edit?.yieldGrams ?? ""));
+  const [prep, setPrep] = useState(String(edit?.prepMinutes ?? ""));
+  const [notes, setNotes] = useState(edit?.notes ?? "");
+  const [meals, setMeals] = useState<MealType[]>(edit?.meals ?? ["lunch", "dinner"]);
+  const [ings, setIngs] = useState<Ing[]>(edit?.ingredients ?? []);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useSaving();
 
@@ -96,7 +108,7 @@ export function RecipeBuilder() {
         e.preventDefault();
         setError(null);
         start(async () => {
-          const r = await createRecipe({
+          const recipe = {
             name,
             servings: Number(servings),
             yieldGrams: yieldGrams || null,
@@ -104,9 +116,10 @@ export function RecipeBuilder() {
             notes,
             mealTypes: meals,
             ingredients: ings.map((i) => ({ foodId: i.foodId, grams: Number(i.grams) })),
-          });
+          };
+          const r = await (edit ? updateRecipe(edit.id, recipe) : createRecipe(recipe)).catch(() => ({ ok: false as const, error: "Couldn't reach the server. Try again.", foodId: undefined }));
           if (!r.ok) setError(r.error);
-          else router.push(`/food/${r.foodId}`);
+          else router.push(`/food/${r.foodId}${back}`);
         });
       }}
     >
@@ -167,7 +180,9 @@ export function RecipeBuilder() {
               <input
                 id={`g-${i.foodId}`}
                 type="number"
-                min={1}
+                min={0.1}
+                step="any"
+                required
                 className="input w-24 py-1.5"
                 value={i.grams}
                 onChange={(e) => setIngs((cur) => cur.map((c, j) => (j === idx ? { ...c, grams: e.target.value } : c)))}
@@ -194,7 +209,7 @@ export function RecipeBuilder() {
         </p>
       )}
       <button className="btn-primary w-full lg:w-auto lg:min-w-52" disabled={pending || ings.length === 0 || !name.trim()}>
-        {pending ? "Calculating…" : "Save recipe"}
+        {pending ? "Calculating…" : edit ? "Save changes" : "Save recipe"}
       </button>
       <p className="text-xs text-muted">Nutrition is calculated from catalogue ingredient estimates. Review the breakdown on the next screen.</p>
     </form>

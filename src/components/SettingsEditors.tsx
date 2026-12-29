@@ -148,7 +148,9 @@ export function FoodPrefsEditor({ dietPattern, wellnessGoal, availableIngredient
   );
 }
 
-const COMMON_ALLERGENS = ["milk", "egg", "peanut", "tree nut", "gluten", "wheat", "soy", "fish", "crustacean", "sesame"];
+const COMMON_ALLERGENS = ["milk", "egg", "peanut", "tree nut", "gluten", "wheat", "soy", "fish", "crustacean", "mollusc", "sesame"];
+/** Words people know better than the allergen's name. */
+const ALLERGEN_HINT: Record<string, string> = { crustacean: "crustacean (prawn, crab)", mollusc: "mollusc (squid, mussels)" };
 
 export function RestrictionsEditor({ dislikes, allergies }: { dislikes: string; allergies: string }) {
   const [allergyText, setAllergyText] = useState(allergies);
@@ -164,7 +166,7 @@ export function RestrictionsEditor({ dislikes, allergies }: { dislikes: string; 
         <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Common allergens">
           {COMMON_ALLERGENS.map((a) => (
             <button key={a} type="button" aria-pressed={list.includes(a)} onClick={() => toggle(a)} className="pick min-h-9 px-3.5 text-small">
-              {a}
+              {ALLERGEN_HINT[a] ?? a}
             </button>
           ))}
         </div>

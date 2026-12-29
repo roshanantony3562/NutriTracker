@@ -62,9 +62,9 @@ export function TodayWorkout({ session, dateLabel, character }: { session: Sessi
         <div className="relative flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-spice px-3 py-1 text-caption font-bold text-spice-ink">Today · {dateLabel}</span>
           <span className="rounded-full bg-white/12 px-3 py-1 text-caption font-semibold text-white ring-1 ring-white/15">{rest ? "Rest day" : INTENSITY[session.intensity] ?? "Moderate"}</span>
-          {session.status === "completed" && remaining === 0 && (
+          {session.status === "completed" && (
             <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-3 py-1 text-caption font-bold text-success">
-              <Check size={14} strokeWidth={2.8} aria-hidden /> Complete
+              <Check size={14} strokeWidth={2.8} aria-hidden /> {remaining === 0 ? "Complete" : "Finished"}
             </span>
           )}
         </div>
@@ -86,7 +86,9 @@ export function TodayWorkout({ session, dateLabel, character }: { session: Sessi
                 ? "Recovery is when you get stronger. An optional few minutes of gentle mobility if you feel like it."
                 : remaining === 0
                   ? "Everything done. Nice work."
-                  : `${remaining} exercise${remaining === 1 ? "" : "s"} to go${session.status === "planned" ? "" : `, ${clock(live)} so far`}.`}
+                  : session.status === "completed"
+                    ? `Finished for today with ${done} of ${total} done. You can still continue.`
+                    : `${remaining} exercise${remaining === 1 ? "" : "s"} to go${session.status === "planned" ? "" : `, ${clock(live)} so far`}.`}
             </p>
           </div>
         </div>

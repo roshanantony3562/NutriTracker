@@ -291,7 +291,7 @@ function Legend() {
 
 function Record({ s, today, active }: { s: SessionLite; today: string; active: boolean }) {
   const done = isWorkoutDone(s);
-  const status = s.kind === "rest" ? "Recovery" : done ? "Completed" : s.done > 0 ? "Partly done" : s.date === today ? "Not started" : "Missed";
+  const status = s.kind === "rest" ? "Recovery" : done ? "Completed" : s.done > 0 ? "Partly done" : s.status === "completed" ? "Finished early" : s.date === today ? "Not started" : "Missed";
   const tone = s.kind === "rest" ? "bg-accent-soft text-accent-deep" : done ? "bg-success-soft text-success" : s.done > 0 ? "bg-spice-soft text-[#8a5a00]" : "bg-line text-muted";
   return (
     <li>

@@ -34,15 +34,18 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
   const [state, action, pending] = useActionState<FormState, FormData>(mode === "login" ? login : signup, undefined);
   useNudge(pending);
   const [show, setShow] = useState(false);
+  // Kept in state: React empties a form after its action runs, also when the action returns an error.
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   return (
     <form action={action} className="space-y-4" noValidate>
       {mode === "signup" && (
         <Field id="name" icon={User} label={<>Name <span className="font-normal text-muted">(optional)</span></>}>
-          <input id="name" name="name" className="input pl-11" autoComplete="nickname" maxLength={60} placeholder="What should we call you?" />
+          <input id="name" name="name" value={name} onChange={(e) => setName(e.target.value)} className="input pl-11" autoComplete="nickname" maxLength={60} placeholder="What should we call you?" />
         </Field>
       )}
       <Field id="email" icon={Mail} label="Email address">
-        <input id="email" name="email" type="email" required className="input pl-11" autoComplete="email" placeholder="you@example.com" />
+        <input id="email" name="email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" required className="input pl-11" autoComplete="email" placeholder="you@example.com" />
       </Field>
       <div>
         <Field id="password" icon={Lock} label="Password">

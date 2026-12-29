@@ -3,6 +3,10 @@ import { aggregateNutrients } from "../nutrition/calc";
 import { emptyNutrients, type NutrientValues } from "../nutrition/types";
 import { analyseGaps, assessCompleteness, type Targets } from "./gaps";
 import { nextMealType } from "./mealType";
+import { SEED_FOODS } from "@/data/catalogue";
+import { EXTRA_FOODS } from "@/data/catalogue-extra";
+import { KERALA_FOODS } from "@/data/catalogue-kerala";
+import { buildEntries, buildVocabulary, searchEntries } from "../catalogue/fuzzy";
 import { parseMealText } from "./parse";
 import { weeklySummary } from "./weekly";
 
@@ -78,27 +82,51 @@ describe("nextMealType", () => {
 });
 
 describe("parseMealText", () => {
-  const foods = [
-    { id: "1", name: "Idli", localNames: ["Iddali"] },
-    { id: "2", name: "Sambar", localNames: [] },
-    { id: "3", name: "Puttu (rice)", localNames: ["Puttu"] },
-    { id: "4", name: "Kadala curry (black chickpea)", localNames: ["Kadala curry"] },
-  ];
+  const entries = buildEntries(
+    [...SEED_FOODS, ...EXTRA_FOODS, ...KERALA_FOODS]
+      .filter((f) => f.kind !== "ingredient")
+      .map((f) => ({ id: f.key, name: f.name, localNames: f.local ?? [], category: f.category, region: f.region ?? null, kind: f.kind ?? "food", sourceId: `curated:${f.key}` })),
+  );
+  const vocab = buildVocabulary(entries);
+  const parse = (text: string) =>
+    parseMealText(text, (q) => {
+      const { hits, didYouMean } = searchEntries(entries, vocab, q);
+      return { foods: hits.map((h) => h.food), corrected: didYouMean[0] };
+    });
+  const read = (text: string) => parse(text).map((p) => `${p.amount ? p.amount.value + p.amount.unit : p.quantity} ${p.matches[0]?.name}`);
+
   it("splits phrases and reads quantities", () => {
-    const r = parseMealText("2 idlis and sambar", foods);
-    expect(r).toHaveLength(2);
-    expect(r[0].quantity).toBe(2);
-    expect(r[0].matches[0].id).toBe("1");
-    expect(r[1].matches[0].id).toBe("2");
-    expect(r[1].quantityStated).toBe(false);
+    expect(read("2 idlis and sambar")).toEqual(["2 Idli", "1 Sambar"]);
+    expect(parse("2 idlis and sambar")[1].quantityStated).toBe(false);
+    expect(read("one puttu, kadala curry")).toEqual(["1 Puttu (rice)", "1 Kadala curry (black chickpea)"]);
   });
-  it("matches regional names", () => {
-    const r = parseMealText("one puttu, kadala curry", foods);
-    expect(r[0].matches[0].id).toBe("3");
-    expect(r[1].matches[0].id).toBe("4");
+  it("reads halves without splitting on their 'and'", () => {
+    expect(read("one and a half cup rice")).toEqual(["1.5 White rice (cooked)"]);
+    expect(read("two and half dosa")).toEqual(["2.5 Plain Dosa"]);
+    expect(read("half a dosa")).toEqual(["0.5 Plain Dosa"]);
+    expect(read("1½ chapathi")).toEqual(["1.5 Chapati"]);
+  });
+  it("reads amounts in grams and millilitres", () => {
+    expect(read("250 g rice, 200ml milk")).toEqual(["250g White rice (cooked)", "200ml Milk (toned)"]);
+    expect(parse("90 kg rice")[0].amount).toBeNull();
+  });
+  it("accepts up to 50 servings", () => {
+    expect(read("25 idli")).toEqual(["25 Idli"]);
+    expect(parse("60 idli")[0]).toMatchObject({ quantity: 1, quantityStated: false });
+  });
+  it("finds both foods around 'with', but keeps dishes that contain it", () => {
+    expect(read("3 porotta with chicken curry")).toEqual(["3 Kerala Parotta", "1 Chicken curry"]);
+    expect(read("kappa and fish curry")).toEqual(["1 Kappa and fish curry"]);
+    expect(read("tea with milk")).toEqual(["1 Tea with milk & sugar"]);
+  });
+  it("corrects spelling, and never calls a guess certain", () => {
+    const [p] = parse("bryani");
+    expect(p.matches[0].name).toMatch(/biryani/i);
+    expect(p.matches[0].confidence).toBeLessThan(1);
   });
   it("returns no match rather than guessing", () => {
-    expect(parseMealText("pizza", foods)[0].matches).toEqual([]);
+    expect(parse("xyzabc")[0].matches).toEqual([]);
+    expect(parse(" , and ")).toEqual([]);
   });
 });
 

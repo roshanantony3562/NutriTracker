@@ -39,7 +39,7 @@ const actionId = (name: string) => {
 };
 const cookieOf = (token?: string): Record<string, string> => (token ? { cookie: `nt_session=${token}` } : {});
 
-function parseAction(text: string): { ok?: boolean | string; error?: string } | null {
+function parseAction(text: string): { ok?: boolean | string; error?: string; foodId?: string } | null {
   const line = text.split("\n").find((l) => l.startsWith("1:"));
   try {
     return line ? JSON.parse(line.slice(2)) : null;
@@ -215,6 +215,31 @@ async function main() {
     const useB = await call(A.token, "addLogItem", [{ date, mealType: "lunch", foodId: bFood.id, servingId: bFood.servings[0].id, quantity: 1 }]);
     const recB = await call(A.token, "createRecipe", [{ name: "steal", servings: 1, ingredients: [{ foodId: bFood.id, grams: 100 }] }]);
     check("B's private food can't be logged or used in A's recipe", useB.result?.ok === false && recB.result?.ok === false);
+    const manual = { name: "HACKED", type: "dish", diet: "vegan", servingSizeG: "100", unit: "g", energyKcal: "100" };
+    const recipe = { name: "HACKED", servings: 1, mealTypes: ["lunch"], ingredients: [{ foodId: shared.id, grams: 100 }] };
+    for (const [whose, id] of [["B's private food", bFood.id], ["a shared catalogue food", shared.id]] as const) {
+      const was = await prisma.food.findUniqueOrThrow({ where: { id } });
+      const tries = [await call(A.token, "updateManualProduct", [id, manual]), await call(A.token, "updateRecipe", [id, recipe]), await call(A.token, "deleteOwnFood", [id])];
+      const now = await prisma.food.findUnique({ where: { id } });
+      check(`A can't edit or delete ${whose}`, tries.every((t) => t.result?.ok === false) && now?.name === was.name && now.source === was.source, JSON.stringify(tries.map((t) => t.result)));
+    }
+    await call(A.token, "deleteOwnFood", [{ not: "x" }]);
+    check("a filter object instead of an id deletes no food", !!(await prisma.food.findUnique({ where: { id: bFood.id } })));
+    check("A can't open the edit page of B's food", !(await (await get(`/food/${bFood.id}/edit`, A.token)).text()).includes(bFood.name));
+    // Positive control: the same calls work on A's own food, and the diary keeps what was logged.
+    const mine = (await call(A.token, "saveManualProduct", [{ ...manual, name: "Mine" }])).result?.foodId as string;
+    const mineServing = await prisma.foodServing.findFirstOrThrow({ where: { foodId: mine } });
+    await call(A.token, "addLogItem", [{ date, mealType: "lunch", foodId: mine, servingId: mineServing.id, quantity: 1 }]);
+    const upd = await call(A.token, "updateManualProduct", [mine, { ...manual, name: "Mine 2", energyKcal: "200" }]);
+    const changed = await prisma.food.findUnique({ where: { id: mine }, include: { nutrients: true } });
+    const inUse = await call(A.token, "createRecipe", [{ ...recipe, ingredients: [{ foodId: mine, grams: 50 }] }]);
+    const blocked = await call(A.token, "deleteOwnFood", [mine]);
+    const recipeGone = await call(A.token, "deleteOwnFood", [inUse.result?.foodId]);
+    const gone = await call(A.token, "deleteOwnFood", [mine]);
+    const kept = await prisma.mealLogItem.findFirst({ where: { mealLog: { userId: A.user.id }, foodName: "Mine" } });
+    check("control: A can edit and delete their own food", upd.result?.ok === true && changed?.name === "Mine 2" && changed.nutrients?.energyKcal === 200 && recipeGone.result?.ok === true && gone.result?.ok === true && !(await prisma.food.findUnique({ where: { id: mine } })), JSON.stringify([upd.result, recipeGone.result, gone.result]));
+    check("an ingredient of A's recipe can't be deleted first", blocked.result?.ok === false, JSON.stringify(blocked.result));
+    check("meals logged with a deleted food keep their values", kept?.energyKcal === 100 && kept.foodId === null);
     check("A's photo request never returns B's photo", (await get("/api/avatar", A.token)).status === 404);
     const exp = await (await get("/api/export", A.token)).text();
     check("A's export has none of B's data", !exp.includes("B lunch") && !exp.includes("B only") && !exp.includes(B.user.id) && !exp.includes(B.user.email));

@@ -88,7 +88,7 @@ export async function addLogItem(input: z.input<typeof addSchema>): Promise<Acti
 const updateSchema = z.object({
   itemId: z.string().min(1),
   servingId: z.string().min(1),
-  quantity: z.coerce.number().positive("Quantity must be more than 0").max(50),
+  quantity: z.coerce.number().positive("Quantity must be more than 0").max(50, "Quantity looks too large"),
 });
 
 export async function updateLogItem(input: z.input<typeof updateSchema>): Promise<ActionResult> {

@@ -552,6 +552,36 @@ App code `a1da7a2`, then `3090124` (food photos, profile banner), both live. No 
 - Weak photos: refried beans, upma, puttu, egg bhurji, egg sandwich, salsa. The egg sandwich photo is used by 100 foods, including some chicken sandwiches.
 - The browser check found every photo blocked: the sign-in guard only let `.jpg` files through. Fixed for `/food/kinds/*.webp` only, with a test.
 
+**Indian search names (on the user's computer only: not committed, not live)**
+- 1,049 shared foods got Indian names in `Food.localNames`, so "maida", "lauki" or "neymeen" find the US-named food. List: `src/data/indian-names.ts`; `npm run names:indian` previews, `-- --commit` writes. It only adds names and can be run again.
+- `rankFood` gives a USDA food less for an Indian name, so dishes stay on top ("aloo": Potato, Aloo gobi, Aloo paratha).
+- Left out because the US food is a different one: amla, bajra, makhana, rohu, pomfret, chana dal, jaggery.
+- Going live needs a code deploy **and** the script run on Supabase (a data change, no migration). Database copy from before: `D:\NutriTrack-Backups\nutritrack-before-indian-names-*.db`.
+
+**Typo-tolerant food search (on the user's computer only: not committed, not live)**
+- "Bryani", "Chiken", "Porotta", "Dosai" and similar now find the food. Rules in `src/lib/catalogue/fuzzy.ts`: words match literally, by another spelling (a list plus a sound key), or by edit distance (1 error from 4 letters, 2 from 7). Order: exact, starts with, partial, other spelling, typing error.
+- The shared catalogue's names are kept in server memory for 10 minutes (`query.ts`), so a search reads only the user's own foods and one page of rows. A user's own foods never enter that shared index. No database change, no new package.
+- The Log food page shows "Did you mean", highlights the match and keeps pages it already fetched. The Ask AI search accepts other spellings but no typing errors.
+- After an import script, a running server can take up to 10 minutes to find new foods.
+
+**370 Indian foods added (on the user's computer only: not committed, not live)**
+- 317 Kerala foods (65 of them in a second round) and 53 everyday ones from the rest of India: `src/data/catalogue-kerala.ts`, loaded by `npm run import:catalogue` (only adds, safe to repeat). The local database now has 13,164 foods.
+- Nutrition values are the project's own estimates for typical recipes, marked "Estimate". Calories are worked out from protein, carbs, fat and fibre. Iron and calcium are unknown.
+- The Indian Food Composition Tables bar reuse without written permission, and the Indian Nutrient Databank on GitHub states no licence, so neither was copied.
+- Photos: every new food borrows a photo of a similar food for now; a search for their own is under way.
+- Going live also needs `import:catalogue` and `names:indian -- --commit` run on Supabase. Local database copy from before: `D:\NutriTrack-Backups\nutritrack-before-kerala-foods-*.db`.
+
+**Bug round: 11 fixes (on the user's computer only: not committed, not live)**
+- **Log food:** a slow "Show more results" no longer replaces a newer search. Drinks show ml. Small portions such as 0.1 can be saved again. "Add to Diary" on a food page keeps the day and meal (`lib/diary.ts`).
+- **Describe or speak:** uses the typo-tolerant search and reads "3 porotta with beef curry", "one and a half", "250 g rice" and up to 50 servings (`lib/engine/parse.ts`).
+- **Own foods and recipes:** Edit and Delete on the food page (`/food/[id]/edit`). Logged meals keep their values. A food used in one of the user's recipes can't be deleted first.
+- **Impossible values** are refused, such as 5,000 kcal in 10 g (`lib/nutrition/plausible.ts`).
+- **Workout:** "Finish" with exercises left closes the player and shows "Finished early" in History. The streak rule is unchanged.
+- **Forms:** name and email stay after a sign-up or login error, clearer messages, "mollusc" added to the allergens, "(MVP)" removed.
+- No database change. Checks: 236 unit, smoke, actions, 102 security, and each fix tried in a browser on a copy of the database.
+- **Not solved:** one page-load error on Home (React #418), seen once. It did not return in about 180 loads, and the cause is unknown.
+- **Known, not changed:** at 360 px the weight box in the recipe form covers part of the ingredient name.
+
 **Profile banner (live, `3090124`):** a picture banner behind the profile photo in Settings, in three crops (`public/brand/profile-banner*.webp`). The numbers in the picture are examples, not the user's own.
 
 **Going back:** older deployments are still on Vercel and can be promoted again: `vital-health-fitness-l43h6cz5a` (before the food photos and banner), `vital-health-fitness-5rf9xuq18` (before session 16). On the user's computer only: `refs/backup/before-merge-1-2`, `before-assistant-restyle`, `before-laptop-layout`.

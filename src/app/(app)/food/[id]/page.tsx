@@ -1,18 +1,21 @@
 import { CircleAlert, CircleCheck, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { OwnFoodActions } from "@/components/OwnFoodActions";
 import { ReportFood } from "@/components/ReportFood";
 import { FoodThumb, NUTRIENT_STYLE, PageHeader, SectionHead, SourceBadge, fmt } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { visibleFoodsWhere } from "@/lib/data";
 import { prisma } from "@/lib/db";
+import { diaryQuery } from "@/lib/diary";
 import { parseList, parseNullableList } from "@/lib/json";
 import { pickNutrients, scaleNutrients } from "@/lib/nutrition/calc";
 import { DIET_LABEL, MEAL_LABEL, NUTRIENT_KEYS, NUTRIENT_META, type NutrientKey, isDiet, isMealType } from "@/lib/nutrition/types";
 
-export default async function FoodPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function FoodPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ date?: string; meal?: string }> }) {
   const user = await requireUser();
   const { id } = await params;
+  const diary = diaryQuery(await searchParams);
   const food = await prisma.food.findFirst({
     where: { AND: [{ id }, visibleFoodsWhere(user.id)] },
     include: {
@@ -59,7 +62,7 @@ export default async function FoodPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Food Details" back="/log" />
+      <PageHeader title="Food Details" back={`/log${diary}`} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
         <section className="card overflow-hidden lg:self-start">
@@ -104,9 +107,10 @@ export default async function FoodPage({ params }: { params: Promise<{ id: strin
             </ul>
             <p className="hint">Per 100 {unit}. &ldquo;?&rdquo; means unknown, not zero.</p>
             <div className="mt-5 flex flex-col gap-2">
-              <Link href={`/log?food=${food.id}`} className="btn-primary w-full">
+              <Link href={`/log${diary ? `${diary}&` : "?"}food=${food.id}`} className="btn-primary w-full">
                 <Plus size={18} strokeWidth={2.6} /> Add to Diary
               </Link>
+              {food.createdById === user.id && <OwnFoodActions id={food.id} name={food.name} diary={diary} />}
               {!food.createdById && (
                 <div className="flex justify-center">
                   <ReportFood foodId={food.id} />

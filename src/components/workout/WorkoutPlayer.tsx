@@ -41,7 +41,10 @@ export function WorkoutPlayer({ session, startAt, onClose }: { session: SessionD
   const [pending, start] = useSaving();
   const [, setNow] = useState(0);
   const workSec = useRef(0); // seconds spent on the current exercise (for "duration" tracking)
-  const finished = session.status === "completed" && items.every((x) => x.status !== "pending");
+  /** "Finish" was pressed, perhaps with exercises left. Opening the player again continues the workout. */
+  const [ended, setEnded] = useState(false);
+  const allHandled = items.every((x) => x.status !== "pending");
+  const finished = ended || (session.status === "completed" && allHandled);
 
   const run = useCallback(
     (fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) => {
@@ -183,8 +186,10 @@ export function WorkoutPlayer({ session, startAt, onClose }: { session: SessionD
           <span className="flex h-24 w-24 items-center justify-center rounded-full bg-spice text-spice-ink shadow-[0_18px_40px_-18px_rgb(244_180_26/0.9)]">
             <Trophy size={44} strokeWidth={2} aria-hidden />
           </span>
-          <h2 className="mt-6 text-[1.75rem] font-extrabold tracking-[-0.02em] text-white">Workout complete</h2>
-          <p className="mt-1 text-ui text-on-accent-muted">Saved to your history. Great work showing up today.</p>
+          <h2 className="mt-6 text-[1.75rem] font-extrabold tracking-[-0.02em] text-white">{allHandled ? "Workout complete" : "Workout finished"}</h2>
+          <p className="mt-1 text-ui text-on-accent-muted">
+            {allHandled ? "Saved to your history. Great work showing up today." : `Saved to your history with ${doneCount} of ${items.length} exercises done. You can continue it later today.`}
+          </p>
           <dl className="mt-6 grid w-full max-w-sm grid-cols-3 gap-2">
             <Stat label="Exercises" value={`${doneCount}/${items.length}`} />
             <Stat label="Active time" value={clock(elapsed)} />
@@ -359,7 +364,7 @@ export function WorkoutPlayer({ session, startAt, onClose }: { session: SessionD
           )}
           <FootBtn
             onClick={() => {
-              if (window.confirm(doneCount < items.length ? `Finish now? ${items.length - doneCount} exercise(s) aren't done; your progress so far is saved.` : "Finish workout?")) run(() => finishWorkout(session.id));
+              if (window.confirm(doneCount < items.length ? `Finish now? ${items.length - doneCount} exercise(s) aren't done; your progress so far is saved.` : "Finish workout?")) run(() => finishWorkout(session.id), () => setEnded(true));
             }}
             disabled={pending}
             label="Finish"
