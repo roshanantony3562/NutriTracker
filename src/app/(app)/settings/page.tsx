@@ -80,11 +80,14 @@ export default async function SettingsPage() {
       {/* ---------- Profile overview ---------- */}
       <section className="rise card relative overflow-hidden lg:flex lg:flex-col">
         <MenuButton className="on-black absolute right-3 top-3 z-10 bg-black/50 text-white md:hidden" />
-        <div className="relative h-24 overflow-hidden bg-accent-night lg:h-auto lg:min-h-24 lg:flex-1" aria-hidden>
-          <span className="absolute -left-8 -top-10 h-28 w-28 rounded-full bg-spice/90" />
-          <span className="absolute left-16 top-10 h-10 w-10 rounded-full border-[6px] border-white/15" />
-          <span className="absolute -right-6 -bottom-12 h-32 w-32 rounded-full bg-cta/80" />
-          <span className="deco-dots absolute right-24 top-2 h-16 w-28 text-white/20" />
+        <div className="relative aspect-[8/3] max-h-60 w-full overflow-hidden bg-spice-soft lg:aspect-auto lg:max-h-none lg:min-h-30 lg:flex-1" aria-hidden>
+          {/* One drawing per shape: on phones the menu button covers a corner, on laptops the card is nearly square. */}
+          <picture>
+            <source media="(min-width: 96rem)" srcSet="/brand/profile-banner.webp" />
+            <source media="(min-width: 64rem)" srcSet="/brand/profile-banner-tall.webp" />
+            <source media="(min-width: 48rem)" srcSet="/brand/profile-banner.webp" />
+            <img src="/brand/profile-banner-phone.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+          </picture>
         </div>
         <div className="relative -mt-12 flex flex-col items-center px-5 pb-5 text-center">
           <AvatarUploader src={photo} initials={initials} name={name} />
