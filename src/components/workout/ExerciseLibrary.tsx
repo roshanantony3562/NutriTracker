@@ -7,7 +7,6 @@ import { DIFFICULTY_LABEL } from "@/lib/workout/format";
 import type { Character } from "@/lib/workout/render";
 import { EQUIPMENT_LABEL } from "@/lib/workout/types";
 import { CharacterProvider, useCharacter } from "./CharacterContext";
-import { CharacterSwitch } from "./CharacterSwitch";
 import { ExerciseSheet } from "./ExerciseSheet";
 import { FigureStill } from "./Figure3D";
 
@@ -78,12 +77,9 @@ export function ExerciseLibrary({ character }: { character: Character }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-ui text-muted" role="status">
-            {filtered ? `${shown.length} of ${EXERCISES.length} exercises` : `${EXERCISES.length} exercises`}
-          </p>
-          <CharacterSwitch value={character} />
-        </div>
+        <p className="text-ui text-muted" role="status">
+          {filtered ? `${shown.length} of ${EXERCISES.length} exercises` : `${EXERCISES.length} exercises`}
+        </p>
 
         {shown.length === 0 ? (
           <div className="card p-6 text-center text-ui text-muted">

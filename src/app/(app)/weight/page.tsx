@@ -1,6 +1,7 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus, Scale, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { deleteWeightEntry } from "@/app/actions/body";
+import { FollowScroll } from "@/components/FollowScroll";
 import { ActionButton } from "@/components/ActionButton";
 import { WeightChart } from "@/components/WeightChart";
 import { WeightLogForm } from "@/components/WeightLogForm";
@@ -130,7 +131,7 @@ export default async function WeightPage() {
               </section>
             </div>
 
-            <div className="order-first space-y-6 lg:sticky lg:top-6 lg:order-last">
+            <FollowScroll className="order-first space-y-6 lg:order-last">
               <section className="card p-5" aria-labelledby="log-h">
                 <SectionHead id="log-h">Log your weight</SectionHead>
                 <WeightLogForm today={todayIso()} lastKg={current} />
@@ -144,7 +145,7 @@ export default async function WeightPage() {
               <Link href="/body" className="btn-secondary w-full">
                 Body information & targets
               </Link>
-            </div>
+            </FollowScroll>
           </div>
         </>
       )}

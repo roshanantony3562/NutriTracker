@@ -1,69 +1,56 @@
 "use client";
 
-import { Camera, LoaderCircle, Trash2 } from "lucide-react";
+import { Camera, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { removeAvatar, uploadAvatar } from "@/app/actions/avatar";
+import { PhotoCropper } from "@/components/PhotoCropper";
 import { useSaving } from "@/components/saving";
 
-/**
- * Shrink a picked photo in the browser before upload (big phone photos are several MB).
- * The server still decodes and re-encodes whatever arrives. Falls back to the original file
- * when the browser can't decode it.
- */
-async function shrink(file: File): Promise<Blob> {
-  try {
-    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const side = Math.min(bmp.width, bmp.height);
-    const out = Math.min(512, side);
-    const canvas = document.createElement("canvas");
-    canvas.width = out;
-    canvas.height = out;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, out, out);
-    ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
-    bmp.close();
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.9));
-    return blob ?? file;
-  } catch {
-    return file;
-  }
-}
-
+/** Profile photo with one upload button. A picked photo is cropped first (PhotoCropper), then saved. */
 export function AvatarUploader({ src, initials, name }: { src: string | null; initials: string; name: string }) {
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const [picked, setPicked] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useSaving();
   const shown = preview ?? src;
 
+  // Free the memory of local photos once they are no longer shown.
+  useEffect(() => () => void (picked && URL.revokeObjectURL(picked)), [picked]);
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
+
   const pick = (file: File | undefined) => {
+    if (input.current) input.current.value = ""; // so the same file can be picked again
     if (!file) return;
     setMsg(null);
     if (!file.type.startsWith("image/")) {
       setMsg({ ok: false, text: "Choose an image file (JPG, PNG or WebP)" });
       return;
     }
+    setPicked(URL.createObjectURL(file));
+  };
+
+  const save = (photo: Blob) =>
     start(async () => {
-      const blob = await shrink(file);
-      const local = URL.createObjectURL(blob);
-      setPreview(local);
+      setMsg(null);
       const fd = new FormData();
-      fd.append("photo", blob, "photo.jpg");
-      const r = await uploadAvatar(fd);
-      if (r.ok) {
+      fd.append("photo", photo, "photo.jpg");
+      try {
+        const r = await uploadAvatar(fd);
+        if (!r.ok) {
+          setMsg({ ok: false, text: r.error });
+          return;
+        }
+        setPreview(URL.createObjectURL(photo));
+        setPicked(null);
         setMsg({ ok: true, text: r.message ?? "Saved" });
         router.refresh();
-      } else {
-        setPreview(null);
-        setMsg({ ok: false, text: r.error });
+      } catch {
+        setMsg({ ok: false, text: "Couldn't save. Check your connection." });
       }
-      if (input.current) input.current.value = "";
     });
-  };
 
   const remove = () =>
     start(async () => {
@@ -76,54 +63,32 @@ export function AvatarUploader({ src, initials, name }: { src: string | null; in
 
   return (
     <div className="flex flex-col items-center">
-      <div className="relative">
-        <button
-          type="button"
-          onClick={() => input.current?.click()}
-          disabled={pending}
-          className="group relative block h-24 w-24 overflow-hidden rounded-full bg-accent ring-4 ring-surface shadow-[0_12px_24px_-14px_rgb(28_28_31/0.6)] focus-visible:outline-none focus-visible:ring-accent"
-          aria-label={shown ? "Change profile photo" : "Add a profile photo"}
-        >
-          {shown ? (
-            // eslint-disable-next-line @next/next/no-img-element -- private, same-origin photo (or a local preview)
-            <img src={shown} alt={`${name}'s profile photo`} className="h-full w-full object-cover" />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center text-h1 font-semibold text-accent-ink">{initials || "?"}</span>
-          )}
-          <span className="absolute inset-0 flex items-center justify-center bg-[#121214]/45 text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden>
-            <Camera size={24} strokeWidth={2.2} />
+      <div className="h-24 w-24 overflow-hidden rounded-full bg-accent ring-4 ring-surface shadow-[0_12px_24px_-14px_rgb(28_28_31/0.6)]">
+        {shown ? (
+          // eslint-disable-next-line @next/next/no-img-element -- private, same-origin photo (or a local preview)
+          <img src={shown} alt={`${name}'s profile photo`} className="h-full w-full object-cover" />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-h1 font-semibold text-accent-ink" aria-hidden>
+            {initials || "?"}
           </span>
-          {pending && (
-            <span className="absolute inset-0 flex items-center justify-center bg-[#121214]/55 text-white" aria-hidden>
-              <LoaderCircle size={26} className="animate-spin" />
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => input.current?.click()}
-          disabled={pending}
-          className="absolute -bottom-0.5 -right-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-cta text-white ring-4 ring-surface transition hover:brightness-110 active:scale-95"
-          aria-label={shown ? "Upload a new profile photo" : "Upload a profile photo"}
-        >
-          <Camera size={16} strokeWidth={2.4} aria-hidden />
-        </button>
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => pick(e.target.files?.[0])} />
+        )}
       </div>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => pick(e.target.files?.[0])} />
 
-      <div className="mt-2 flex items-center gap-3 text-caption font-semibold">
-        <button type="button" onClick={() => input.current?.click()} disabled={pending} className="text-accent hover:underline">
-          {shown ? "Change photo" : "Upload photo"}
+      <div className="mt-2 flex items-center gap-2">
+        <button type="button" onClick={() => input.current?.click()} disabled={pending} className="btn-secondary min-h-10 cursor-pointer px-3.5 py-1.5 text-ui">
+          <Camera size={16} strokeWidth={2.4} aria-hidden /> {shown ? "Change photo" : "Upload photo"}
         </button>
         {shown && (
-          <button type="button" onClick={remove} disabled={pending} className="inline-flex items-center gap-1 text-danger hover:underline">
+          <button type="button" onClick={remove} disabled={pending} className="inline-flex min-h-10 cursor-pointer items-center gap-1 px-2 text-caption font-semibold text-danger hover:underline">
             <Trash2 size={13} strokeWidth={2.4} aria-hidden /> Remove
           </button>
         )}
       </div>
       <p role="status" aria-live="polite" className={`min-h-4 text-caption ${msg?.ok === false ? "text-danger" : "text-success"}`}>
-        {msg?.text}
+        {picked ? null : msg?.text}
       </p>
+      {picked && <PhotoCropper url={picked} saving={pending} error={msg?.ok === false ? msg.text : null} onCancel={() => { setPicked(null); setMsg(null); }} onSave={save} />}
     </div>
   );
 }

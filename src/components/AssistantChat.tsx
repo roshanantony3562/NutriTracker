@@ -139,7 +139,7 @@ function Reply({ text }: { text: string }) {
           </ul>
         ) : (
           // A closing question after a list sits below a hairline, as an invitation.
-          <p key={i} className={`text-body leading-snug ${hasList && i === blocks.length - 1 && i > 0 && /\?$/.test(b.text) ? "border-t border-[#9fbbe6]/50 pt-3" : ""}`}>
+          <p key={i} className={`text-body leading-snug ${hasList && i === blocks.length - 1 && i > 0 && /\?$/.test(b.text) ? "border-t border-line pt-3" : ""}`}>
             {b.text}
           </p>
         ),
@@ -170,8 +170,8 @@ function UserBubble({ m }: { m: Message }) {
   return (
     <div className="aqua-in flex items-center justify-end gap-2.5 pl-10">
       <p
-        className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-[26px] rounded-br-lg px-5 py-3.5 text-body leading-snug shadow-[0_16px_28px_-16px_rgb(16_41_79/0.8)] ${
-          m.failed ? "bg-[#fde8ec] text-[#a3223c] ring-1 ring-[#e5a3b0]" : "bg-[var(--aqua-navy)] text-white"
+        className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-[26px] rounded-br-lg px-5 py-3.5 text-body leading-snug shadow-[0_14px_24px_-16px_rgb(13_79_82/0.8)] ${
+          m.failed ? "bg-danger-soft text-danger ring-1 ring-danger/30" : "bg-[var(--aqua-navy)] text-white"
         }`}
       >
         <span className="sr-only">You: </span>
@@ -181,13 +181,13 @@ function UserBubble({ m }: { m: Message }) {
         )}
         {m.text}
         {m.failed && (
-          <span role="alert" className="mt-1.5 block border-t border-[#e5a3b0] pt-1.5 text-caption leading-snug">
+          <span role="alert" className="mt-1.5 block border-t border-danger/30 pt-1.5 text-caption leading-snug">
             <span className="font-semibold">Not answered</span>
             {m.reason && <span className="mt-0.5 block font-medium">{m.reason}</span>}
           </span>
         )}
       </p>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--aqua-navy)] text-white shadow-[0_8px_16px_-8px_rgb(16_41_79/0.8)]" aria-hidden>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--aqua-navy)] text-white shadow-[0_8px_16px_-8px_rgb(13_79_82/0.8)]" aria-hidden>
         <User size={20} strokeWidth={2.2} />
       </span>
     </div>
@@ -212,11 +212,11 @@ function IdeasBubble({ ideas, onAsk, busy }: { ideas: AiSuggestion[]; onAsk: (q:
           </IconRow>
         ))}
       </ul>
-      <div className="mt-4 border-t border-[#9fbbe6]/50 pt-3.5 text-center">
+      <div className="mt-4 border-t border-line pt-3.5 text-center">
         <p className="text-body leading-snug">Ready to add one of these?</p>
         <Link
           href="/log"
-          className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--aqua-navy)] px-6 text-body font-semibold text-white shadow-[0_14px_24px_-14px_rgb(16_41_79/0.9)] transition hover:bg-[var(--aqua-navy-hover)]"
+          className="btn-primary mt-3 min-h-12 px-6"
         >
           <Utensils size={18} strokeWidth={2.3} aria-hidden /> Log food <ArrowRight size={16} strokeWidth={2.4} aria-hidden />
         </Link>
@@ -286,10 +286,10 @@ function QuickMenu({
     fn();
   };
   const item =
-    "flex min-h-11 w-full touch-manipulation items-center gap-3 rounded-xl px-3 text-left text-ui font-medium text-[var(--aqua-ink)] transition hover:bg-white/80 focus-visible:bg-white/80 active:bg-[#dce8fa] disabled:opacity-50";
+    "flex min-h-11 w-full touch-manipulation items-center gap-3 rounded-xl px-3 text-left text-ui font-medium text-[var(--aqua-ink)] transition hover:bg-[#e4f1ee] focus-visible:bg-[#e4f1ee] active:bg-accent-soft disabled:opacity-50";
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} className="md:relative">
       <button
         ref={btnRef}
         type="button"
@@ -299,9 +299,10 @@ function QuickMenu({
         aria-controls="quick-menu"
         aria-label="Quick actions"
         title="Quick actions"
-        className="glass flex h-12 shrink-0 touch-manipulation items-center gap-1 rounded-full pl-3.5 pr-2.5 text-[var(--aqua-ink)] transition hover:bg-white/80 active:bg-white"
+        className="flex h-11 shrink-0 touch-manipulation items-center gap-2 rounded-full bg-surface pl-3.5 pr-3 text-ui font-semibold text-ink shadow-card transition hover:text-accent"
       >
-        <Lightbulb size={20} strokeWidth={2.2} className="text-[var(--aqua-blue)]" />
+        <Lightbulb size={18} strokeWidth={2.2} className="text-accent" />
+        Quick actions
         <ChevronDown size={17} strokeWidth={2.4} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
 
@@ -312,10 +313,10 @@ function QuickMenu({
           role="menu"
           aria-label="Quick actions"
           onKeyDown={onMenuKey}
-          className="glass aqua-in no-scrollbar absolute right-0 top-full z-30 mt-2 max-h-[min(70dvh,28rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-[22px] p-2 !bg-white/90"
+          className="glass aqua-in no-scrollbar absolute inset-x-0 top-full z-30 mx-auto mt-2 max-h-[min(70dvh,28rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-[22px] p-2 !bg-white/90 md:left-auto md:mx-0"
         >
           {busy && (
-            <p role="status" className="mb-1 rounded-xl bg-[#e3edfb] px-3 py-2 text-small font-medium text-[var(--aqua-muted)]">
+            <p role="status" className="mb-1 rounded-xl bg-warn-soft px-3 py-2 text-small font-medium text-[var(--aqua-muted)]">
               Wait for the current reply to finish, then pick an action.
             </p>
           )}
@@ -329,7 +330,7 @@ function QuickMenu({
             <Droplet size={19} strokeWidth={2.2} className="shrink-0 fill-[var(--water)]/70 text-[var(--water)]" aria-hidden /> Track water
           </Link>
 
-          <p className="mt-1.5 border-t border-[#9fbbe6]/50 px-3 pb-1 pt-2.5 text-caption font-semibold uppercase tracking-[0.06em] text-[var(--aqua-muted)]" role="presentation">
+          <p className="mt-1.5 border-t border-line px-3 pb-1 pt-2.5 text-caption font-semibold uppercase tracking-[0.06em] text-[var(--aqua-muted)]" role="presentation">
             Ask a question
           </p>
           {questions.map((q) => (
@@ -349,7 +350,7 @@ function QuickMenu({
 /* ------------------------------------------------------------------ */
 
 /**
- * The Vital Assistant: Gemini chat plus contextual ideas, in the water-glass theme.
+ * The Vital Assistant: Gemini chat plus contextual ideas, in the look of the other pages.
  * The conversation lives in this tab (sessionStorage) and is sent with each message,
  * so the server keeps no chat history.
  */
@@ -490,9 +491,9 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
       disabled={busy || messages.length === 0}
       aria-label="Start a new chat"
       title="New chat"
-      className="glass flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[var(--aqua-ink)] transition hover:bg-white/80 disabled:opacity-40"
+      className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-surface px-3.5 text-ui font-semibold text-ink shadow-card transition hover:text-accent disabled:text-muted"
     >
-      <RotateCcw size={21} strokeWidth={2.2} />
+      <RotateCcw size={17} strokeWidth={2.3} aria-hidden /> New chat
     </button>
   );
 
@@ -562,7 +563,7 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
       {/* ---------- Quick actions + input ---------- */}
       <div aria-hidden={menuOpen || undefined} className={`${menuOpen ? blurred : unblurred} mx-auto w-full max-w-3xl space-y-3 xl:max-w-4xl px-4 pb-4 pt-1 sm:px-6`}>
         {error && (
-          <p role="alert" className="glass rounded-2xl px-4 py-2.5 text-small font-medium text-[#a3223c]">
+          <p role="alert" className="glass rounded-2xl px-4 py-2.5 text-small font-medium text-danger">
             {error}
           </p>
         )}
@@ -607,7 +608,7 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
             disabled={busy}
             aria-label="Take a food photo"
             title="Take a food photo"
-            className="flex h-12 w-11 shrink-0 items-center justify-center rounded-full text-[var(--aqua-navy)] transition hover:bg-white/70 disabled:opacity-50 sm:w-12"
+            className="flex h-12 w-11 shrink-0 items-center justify-center rounded-full text-[var(--aqua-navy)] transition hover:bg-accent-soft disabled:opacity-50 sm:w-12"
           >
             <Camera size={22} strokeWidth={2.1} />
           </button>
@@ -617,7 +618,7 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
             disabled={busy}
             aria-label="Upload a food photo from the gallery"
             title="Upload a food photo"
-            className="-ml-1 flex h-12 w-11 shrink-0 items-center justify-center rounded-full text-[var(--aqua-navy)] transition hover:bg-white/70 disabled:opacity-50 sm:ml-0 sm:w-12"
+            className="-ml-1 flex h-12 w-11 shrink-0 items-center justify-center rounded-full text-[var(--aqua-navy)] transition hover:bg-accent-soft disabled:opacity-50 sm:ml-0 sm:w-12"
           >
             <ImagePlus size={22} strokeWidth={2.1} />
           </button>
@@ -644,7 +645,7 @@ export function AssistantChat({ storageKey, firstName }: { storageKey: string; f
             type="submit"
             disabled={busy || !draft.trim()}
             aria-label="Send"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--aqua-navy)] text-white shadow-[0_10px_18px_-10px_rgb(16_41_79/0.9)] transition hover:bg-[var(--aqua-navy-hover)] disabled:opacity-60"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cta text-white shadow-[0_10px_18px_-10px_rgb(169_44_21/0.9)] transition hover:bg-cta-deep disabled:opacity-50"
           >
             <Send size={20} strokeWidth={2.2} className="-ml-0.5" />
           </button>

@@ -10,9 +10,9 @@ export function DashboardWorkoutCard({ session, style, character = "female" }: {
   if (!session) {
     const demo = getExercise("bodyweight-squat")!;
     return (
-      <section aria-labelledby="wk-h" className="rise card overflow-hidden" style={style}>
-        <div className="relative flex items-center gap-4 bg-board px-5 py-4">
-          <span className="flex h-20 w-24 shrink-0 items-center justify-center rounded-2xl bg-white">
+      <section aria-labelledby="wk-h" className="rise card overflow-hidden lg:flex lg:flex-1 lg:flex-col" style={style}>
+        <div className="relative flex items-center gap-4 bg-board px-5 py-4 lg:flex-1">
+          <span className="flex h-20 w-24 shrink-0 items-center justify-center rounded-2xl bg-white 2xl:h-32 2xl:w-32">
             <FigureStill slug={demo.slug} character={character} className="h-full w-full" />
           </span>
           <div className="min-w-0">
@@ -40,9 +40,9 @@ export function DashboardWorkoutCard({ session, style, character = "female" }: {
   const share = total ? done / total : 0;
 
   return (
-    <section aria-labelledby="wk-h" className="rise card overflow-hidden" style={style}>
-      <div className="relative flex items-center gap-4 bg-board px-5 py-4">
-        <span className="flex h-20 w-24 shrink-0 items-center justify-center rounded-2xl bg-white">
+    <section aria-labelledby="wk-h" className="rise card overflow-hidden lg:flex lg:flex-1 lg:flex-col" style={style}>
+      <div className="relative flex items-center gap-4 bg-board px-5 py-4 lg:flex-1">
+        <span className="flex h-20 w-24 shrink-0 items-center justify-center rounded-2xl bg-white 2xl:h-32 2xl:w-32">
           {rest ? <Moon size={34} strokeWidth={1.8} className="text-accent" aria-hidden /> : lead ? <FigureStill slug={lead.slug} character={character} className="h-full w-full" /> : <Dumbbell size={30} aria-hidden />}
         </span>
         <div className="min-w-0">

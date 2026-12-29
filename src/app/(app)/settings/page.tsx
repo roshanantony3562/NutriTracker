@@ -75,12 +75,12 @@ export default async function SettingsPage() {
     <div className="space-y-6 pt-6 md:pt-8">
       <h1 className="sr-only">Profile and settings</h1>
 
-      {/* lg: who you are on the left, every setting beside it. */}
-      <div className="space-y-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+      {/* lg: who you are and Log out on the left, every setting beside them; both sides end level. */}
+      <div className="space-y-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[1fr_auto] lg:gap-x-6 lg:gap-y-3 lg:space-y-0">
       {/* ---------- Profile overview ---------- */}
-      <section className="rise card relative overflow-hidden">
+      <section className="rise card relative overflow-hidden lg:flex lg:flex-col">
         <MenuButton className="on-black absolute right-3 top-3 z-10 bg-black/50 text-white md:hidden" />
-        <div className="relative h-24 overflow-hidden bg-accent-night" aria-hidden>
+        <div className="relative h-24 overflow-hidden bg-accent-night lg:h-auto lg:min-h-24 lg:flex-1" aria-hidden>
           <span className="absolute -left-8 -top-10 h-28 w-28 rounded-full bg-spice/90" />
           <span className="absolute left-16 top-10 h-10 w-10 rounded-full border-[6px] border-white/15" />
           <span className="absolute -right-6 -bottom-12 h-32 w-32 rounded-full bg-cta/80" />
@@ -105,8 +105,8 @@ export default async function SettingsPage() {
       </section>
 
       {/* ---------- Settings cards ---------- */}
-      <nav aria-label="Settings">
-        <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+      <nav aria-label="Settings" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:h-full lg:auto-rows-fr lg:max-2xl:[&>li:last-child:nth-child(odd)]:col-span-2 2xl:grid-cols-3 2xl:[&>li:last-child:nth-child(3n+1)]:col-span-3">
           {cards.map((c, i) => {
             const I = c.icon;
             return (
@@ -141,13 +141,14 @@ export default async function SettingsPage() {
           )}
         </ul>
       </nav>
-      </div>
 
-      <form action={logout}>
-        <button className="btn-danger w-full sm:w-auto">
+      <form action={logout} className="lg:col-start-1 lg:row-start-2">
+        <button className="cursor-pointer btn-danger w-full sm:w-auto lg:w-full">
           <LogOut size={18} strokeWidth={2.2} /> Log out
         </button>
       </form>
+      </div>
+
       <p className="text-caption leading-snug text-muted">{SAFETY_NOTICE}</p>
     </div>
   );

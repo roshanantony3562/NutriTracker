@@ -3,7 +3,7 @@
 import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { NAV_COOKIE } from "@/lib/nav";
+import { DRAWER_JUMP_MS, NAV_COOKIE } from "@/lib/nav";
 
 const DRAWER_ID = "nav-drawer";
 
@@ -27,9 +27,14 @@ export function MenuButton({ className = "" }: { className?: string }) {
 export function NavDrawer({ brand, children }: { brand: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const path = usePathname();
+  const leap = useRef<ReturnType<typeof setTimeout> | null>(null);
   const close = () => ref.current?.close();
 
-  useEffect(() => ref.current?.close(), [path]);
+  // A new page closes the menu, unless the glass drop is still on its way to it (see onClick).
+  useEffect(() => {
+    if (!leap.current) ref.current?.close();
+  }, [path]);
+  useEffect(() => () => clearTimeout(leap.current ?? undefined), []);
   // The big-screen layout has the sidebar instead: don't leave the page blocked if the window grows.
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 80rem)");
@@ -44,7 +49,19 @@ export function NavDrawer({ brand, children }: { brand: React.ReactNode; childre
       id={DRAWER_ID}
       aria-label="Menu"
       // A tap on the backdrop, or on any link (also the page you are already on), closes it.
-      onClick={(e) => (e.target === ref.current || (e.target as HTMLElement).closest("a")) && close()}
+      // For another page in the list it first lets the glass drop land there (SideList in AppNav.tsx).
+      onClick={(e) => {
+        const link = (e.target as HTMLElement).closest("a");
+        if (e.target !== ref.current && !link) return;
+        const jumps = link?.closest("nav") && !link.hasAttribute("aria-current") && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+        if (!jumps || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return close();
+        clearTimeout(leap.current ?? undefined);
+        leap.current = setTimeout(close, DRAWER_JUMP_MS + 90); // a moment to see it settled
+      }}
+      onClose={() => {
+        clearTimeout(leap.current ?? undefined);
+        leap.current = null;
+      }}
       className="nav-drawer on-black fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(19rem,86vw)] max-w-none bg-accent-night text-on-accent-muted md:left-0 md:right-auto"
     >
       <div className="flex min-h-full flex-col px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))]">

@@ -138,7 +138,7 @@ export function PhotoCard({ analysis, thumb, logged, onLogged }: { analysis: Pho
       <div className="flex items-center gap-3">
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element -- local data URL preview
-          <img src={thumb} alt="Your food photo" className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-[0_8px_16px_-10px_rgb(16_41_79/0.7)]" />
+          <img src={thumb} alt="Your food photo" className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-[0_8px_16px_-10px_rgb(28_28_31/0.5)]" />
         ) : (
           <span className="glass flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-[var(--aqua-blue)]" aria-hidden>
             <ScanSearch size={26} strokeWidth={2} />
@@ -226,20 +226,20 @@ export function PhotoCard({ analysis, thumb, logged, onLogged }: { analysis: Pho
             type="button"
             onClick={add}
             disabled={pending || count === 0}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--aqua-navy)] px-6 text-body font-semibold text-white shadow-[0_14px_24px_-14px_rgb(16_41_79/0.9)] transition hover:bg-[var(--aqua-navy-hover)] disabled:opacity-60"
+            className="btn-primary min-h-12 w-full px-6"
           >
             {pending ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : <NotebookPen size={18} strokeWidth={2.2} aria-hidden />}
             {pending ? "Adding…" : `Add ${count === 1 ? "it" : `${count} foods`} to today's ${MEAL_LABEL[meal].toLowerCase()}`}
           </button>
           {error && (
-            <p role="alert" className="text-small font-medium text-[#a3223c]">
+            <p role="alert" className="text-small font-medium text-danger">
               {error}
             </p>
           )}
         </>
       )}
 
-      <p className="border-t border-[#9fbbe6]/50 pt-3 text-caption leading-snug text-[var(--aqua-muted)]">
+      <p className="border-t border-line pt-3 text-caption leading-snug text-[var(--aqua-muted)]">
         These values are AI estimates from a photo, not measurements. Hidden oil, ghee, coconut and portion size can change them a lot.
         {analysis.note ? ` ${analysis.note}` : ""} Entries are saved as estimates; you can edit or delete them in your log.
       </p>

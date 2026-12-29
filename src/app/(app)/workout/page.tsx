@@ -1,8 +1,11 @@
-import { ArrowRight, Check, ChevronRight, Dumbbell, Flame, Info, Moon, Settings2, ShieldAlert, TrendingUp, Trophy, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Flame, Info, Settings2, ShieldAlert, TrendingUp, Trophy } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { FollowScroll } from "@/components/FollowScroll";
+import { DumbbellGlyph } from "@/components/LandingGlyphs";
 import { PageHeader, SectionHead } from "@/components/ui";
 import { TodayWorkout } from "@/components/workout/TodayWorkout";
+import { BedGlyph, MedalGlyph, MissedGlyph } from "@/components/workout/WeekGlyphs";
 import { requireUser } from "@/lib/auth";
 import { addDays, formatDay, shortWeekday, todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -64,7 +67,7 @@ export default async function WorkoutPage() {
           )}
         </div>
 
-        <div className="space-y-5">
+        <FollowScroll className="space-y-5">
           {/* ---------- This week ---------- */}
           <section aria-labelledby="week-h" className="card p-5">
             <SectionHead id="week-h" action={<Link href="/workout/history">History →</Link>}>
@@ -123,7 +126,7 @@ export default async function WorkoutPage() {
           <p className="px-1 text-caption leading-snug text-muted">
             General fitness guidance, not medical advice. Calorie figures are estimates from exercise type, time and body weight. Stop any exercise that causes pain, dizziness or chest discomfort.
           </p>
-        </div>
+        </FollowScroll>
       </div>
     </div>
   );
@@ -139,20 +142,20 @@ function DayDot({ date, today, s }: { date: string; today: string; s?: SessionLi
   else if (s && past) state = "missed";
   else if (s) state = "upcoming";
   const label = { done: "workout done", partial: "workout started", missed: "workout missed", rest: "rest day", upcoming: "workout planned", none: "no plan" }[state];
-  const cls = {
-    done: "bg-success text-white",
-    partial: "bg-spice-soft text-spice-ink ring-2 ring-spice",
-    missed: "bg-line text-muted",
-    rest: "bg-accent-soft text-accent",
-    upcoming: "bg-surface text-accent-deep ring-1 ring-line-strong",
-    none: "bg-bg text-line-strong",
+  // Drawn glyphs without a circle round them; only a day with something done gets a tint, and today a ring.
+  const look = {
+    done: { tile: "bg-success-soft text-success", glyph: <MedalGlyph className="h-7 w-7" detail="var(--spice)" /> },
+    partial: { tile: "bg-spice-soft text-spice-ink", glyph: <DumbbellGlyph className="h-7 w-7" detail="var(--cta)" /> },
+    missed: { tile: "text-muted/60", glyph: <MissedGlyph className="h-6 w-6" detail="var(--danger)" /> },
+    rest: { tile: "text-[#1b5a96]", glyph: <BedGlyph className="h-7 w-7" detail="#8fc1ec" /> },
+    upcoming: { tile: "text-accent-deep", glyph: <DumbbellGlyph className="h-7 w-7" /> },
+    none: { tile: "text-line-strong", glyph: <span className="h-1 w-3 rounded-full bg-current" aria-hidden /> },
   }[state];
-  const Icon = state === "done" ? Check : state === "missed" ? X : state === "rest" ? Moon : state === "none" ? null : Dumbbell;
   return (
     <li className="flex flex-col items-center gap-1.5">
       <span className={`text-micro font-semibold ${isToday ? "text-cta" : "text-muted"}`}>{shortWeekday(date).slice(0, 2)}</span>
-      <span className={`flex h-10 w-10 items-center justify-center rounded-full ${cls} ${isToday ? "outline outline-2 outline-offset-2 outline-cta" : ""}`} title={label}>
-        {Icon ? <Icon size={state === "done" ? 18 : 16} strokeWidth={2.5} aria-hidden /> : <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />}
+      <span className={`flex h-10 w-full max-w-11 items-center justify-center rounded-xl ${look.tile} ${isToday ? "ring-2 ring-cta" : ""}`} title={label}>
+        {look.glyph}
         <span className="sr-only">
           {formatDay(date)}: {label}
           {isToday ? " (today)" : ""}

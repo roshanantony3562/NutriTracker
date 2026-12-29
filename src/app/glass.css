@@ -137,6 +137,20 @@ main [role="dialog"].bg-surface {
   box-shadow: var(--lens-rim), 0 18px 34px -16px rgb(20 20 22 / 0.5);
 }
 
+/* Assistant: bubbles, icon wells and the input are the same glass as the cards; from tablets up the chat sits in one card. */
+.aqua .glass {
+  background: rgb(255 255 255 / 0.72);
+  border-color: rgb(255 255 255 / 0.8);
+  box-shadow: var(--lens-rim), var(--lens-drop);
+}
+@media (min-width: 48rem) {
+  .chat-panel {
+    border: 1px solid rgb(255 255 255 / 0.75);
+    background: linear-gradient(155deg, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0.36) 45%, rgb(255 255 255 / 0.5) 100%);
+    box-shadow: var(--lens-rim), var(--lens-drop);
+  }
+}
+
 /* Login, sign-up: more of the photo shows through. Landing: the example card gets the same edge. */
 .card-night {
   --accent-soft: rgb(255 255 255 / 0.1);

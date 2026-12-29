@@ -230,34 +230,65 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <DateSwitcher date={date} basePath="/dashboard" marked={loggedDays.map((d) => d.date)} />
       </div>
 
-      {/* Four stacks. Phones: one column, in this order. lg: two columns, the shorter stacks filling in under the
-          longer ones (the 1fr row takes up the difference). 2xl: three columns. */}
+      {/* Four stacks. Phones: one column, in this order. lg: two columns; 2xl: three. The 1fr row takes up the difference
+          between the columns, and one card in each stack stretches into it (lg:flex-1), so all columns end level. */}
       <div className="grid gap-5 lg:grid-cols-[1.05fr_1fr] lg:grid-rows-[auto_1fr_auto] 2xl:grid-cols-[1.3fr_1fr_1fr] 2xl:grid-rows-[auto_1fr] 2xl:gap-6">
-        <div className="space-y-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          {/* ---------- Log food (primary action) ---------- */}
-          <Link
-            href={`/log?date=${date}&meal=${next}`}
-            className="rise flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full text-lead font-bold text-white shadow-[0_12px_24px_-12px_rgb(217_71_43/0.75)] transition duration-150 hover:brightness-[1.04] active:scale-[0.99]"
-            style={{ background: "linear-gradient(180deg, #f2672a 0%, #d9472b 100%)", ["--i" as string]: 1 }}
-          >
-            <Plus size={22} strokeWidth={2.8} aria-hidden /> Log Food
-          </Link>
-
-          {/* ---------- Meal progress ---------- */}
-          <section
-            aria-labelledby="progress-h"
-            className="rise flex items-center gap-4 rounded-[24px] border border-[#f5dccb] bg-[#fdf0e6] p-4 sm:p-5"
-            style={{ ["--i" as string]: 2 }}
-          >
-            <ProgressRing value={loggedCount / 4} size={88} stroke={9} color="#1f8a3e" track="#ffffff" label={`${loggedCount} of 4 meals logged`}>
-              <span className="text-title font-bold tracking-[-0.02em] text-ink tabular-nums">{Math.round((loggedCount / 4) * 100)}%</span>
-            </ProgressRing>
-            <span className="h-16 w-px shrink-0 bg-[#efd2bf]" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <h2 id="progress-h" className="text-ui font-semibold leading-snug text-ink">
-                  {isToday ? "Today's meal progress" : "Meal progress"}
-                </h2>
+        <div className="space-y-5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col 2xl:space-y-6">
+          {/* ---------- Calorie summary: big ring, bold numbers ---------- */}
+          <section aria-labelledby="kcal-h" className="rise card relative overflow-hidden p-5" style={{ ["--i" as string]: 1 }}>
+            <span className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-kcal-soft" aria-hidden />
+            <span className="pointer-events-none absolute -right-4 top-16 h-16 w-16 rounded-full border-[10px] border-kcal-soft" aria-hidden />
+            <div className="relative flex flex-wrap items-center justify-between gap-2">
+              <h2 id="kcal-h" className="flex items-center gap-2 text-title font-bold text-ink">
+                <span className="well h-8 w-8 bg-kcal text-white" aria-hidden>
+                  <Flame size={16} strokeWidth={2.4} />
+                </span>
+                Calories
+              </h2>
+              <Link
+                href={day.basis === "personalised" || !body.profile ? "/body" : "/goals"}
+                className={`tag max-w-full ${day.basis === "personalised" ? "bg-spice-soft text-spice-ink" : "bg-white text-muted ring-1 ring-line"} hover:brightness-95`}
+              >
+                <Target size={13} strokeWidth={2.6} aria-hidden />
+                <span className="truncate">Targets {BASIS_LABEL[day.basis]}</span>
+              </Link>
+            </div>
+            <div className="relative mt-3 flex flex-col items-center gap-1.5 min-[360px]:flex-row min-[360px]:gap-3 sm:gap-4">
+              <ProgressRing
+                value={energyPct}
+                size={112}
+                stroke={12}
+                label={energy !== null && energyTarget ? `${Math.round(energy)} of ${Math.round(energyTarget)} kcal eaten` : "No calories logged yet"}
+              >
+                <span className="text-[1.5rem] font-extrabold leading-none tracking-[-0.04em] text-ink">{left === null ? "—" : Math.abs(left).toLocaleString("en-IN")}</span>
+                <span className={`mt-0.5 text-caption font-medium leading-tight ${left !== null && left < 0 ? "text-kcal" : "text-muted"}`}>
+                  {left !== null && left < 0 ? "kcal over" : "kcal left"}
+                </span>
+              </ProgressRing>
+              <dl className="grid w-full min-w-0 flex-1 grid-cols-[auto_auto] gap-2 sm:grid-cols-2">
+                <div className="col-span-2">
+                  <dt className="text-small text-muted">Eaten</dt>
+                  <dd className="text-[2rem] font-extrabold leading-none tracking-[-0.04em] text-ink tabular-nums">
+                    {energy === null ? "?" : `${isPartial(agg.coverage.energyKcal) ? "≥" : ""}${fmt(energy, "energyKcal")}`}
+                    <span className="ml-1 text-ui font-semibold tracking-normal text-muted">kcal</span>
+                  </dd>
+                </div>
+                <div className="rounded-2xl bg-bg px-3 py-1.5">
+                  <dt className="text-caption text-muted">Target</dt>
+                  <dd className="text-lead font-bold text-ink tabular-nums">{energyTarget ? fmt(energyTarget, "energyKcal") : "—"}</dd>
+                </div>
+                <div className="rounded-2xl bg-kcal-soft px-3 py-1.5">
+                  <dt className="text-caption text-muted">{left !== null && left < 0 ? "Over by" : "Remaining"}</dt>
+                  <dd className="text-lead font-bold text-ink tabular-nums">{left === null ? "—" : Math.abs(left).toLocaleString("en-IN")}</dd>
+                </div>
+              </dl>
+            </div>
+            {/* Meal progress (one checkpoint per meal) and the button to log the next one, as one card */}
+            <section aria-labelledby="progress-h" className="relative mt-3 rounded-[22px] border border-[#f5dccb] bg-[#fdf0e6] px-3 pb-3 pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 id="progress-h" className="min-w-0 truncate text-small font-semibold text-ink">
+                  Meal progress <span className="font-bold tabular-nums">{loggedCount}/4</span>
+                </h3>
                 {status && (
                   <span className={`tag shrink-0 ${status.good ? "bg-success-soft text-success" : "bg-warn-soft text-warn"}`}>
                     {status.good ? <Check size={13} strokeWidth={3} aria-hidden /> : <Clock size={13} strokeWidth={2.6} aria-hidden />}
@@ -265,41 +296,38 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-small text-muted">
-                {loggedCount} {loggedCount === 1 ? "meal" : "meals"} logged · {4 - loggedCount} remaining
-                {isToday && loggedCount < 4 ? ` · ${nextLabel.toLowerCase()} is next` : ""}
-              </p>
-              {/* Checkpoints: one per meal, icon + check above its coloured segment */}
-              <ol className="mt-3 grid grid-cols-4 gap-1.5">
+              <ol className="mt-1.5 grid grid-cols-4 gap-2">
                 {day.meals.map((m) => {
                   const done = m.items.length > 0;
                   const MI = MEAL_ICON[m.mealType];
                   return (
-                    <li key={m.mealType} className="flex min-w-0 flex-col items-center gap-1.5">
+                    <li key={m.mealType} className="flex justify-center">
                       <span
-                        className="relative flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-300"
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors duration-300"
                         style={done ? { background: MEAL_TONE[m.mealType].bar, color: "#fff" } : { background: "#fff", color: "#b5aaa3", boxShadow: "inset 0 0 0 1.5px #ece3dc" }}
                       >
-                        <MI size={14} strokeWidth={2.4} aria-hidden />
-                        {done && (
-                          <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-success text-white ring-2 ring-[#fdf0e6]" aria-hidden>
-                            <Check size={8} strokeWidth={4} />
-                          </span>
-                        )}
+                        <MI size={13} strokeWidth={2.4} aria-hidden />
                         <span className="sr-only">
                           {MEAL_LABEL[m.mealType]}: {done ? "logged" : "not logged"}
                         </span>
                       </span>
-                      <span className="h-2 w-full rounded-full transition-colors duration-300" style={{ background: done ? MEAL_TONE[m.mealType].bar : "#ece3dc" }} aria-hidden />
                     </li>
                   );
                 })}
               </ol>
-            </div>
+              {/* Log food (primary action) */}
+              <Link
+                href={`/log?date=${date}&meal=${next}`}
+                className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2.5 rounded-full text-lead font-bold text-white shadow-[0_12px_24px_-12px_rgb(217_71_43/0.75)] transition duration-150 hover:brightness-[1.04] active:scale-[0.99]"
+                style={{ background: "linear-gradient(180deg, #f2672a 0%, #d9472b 100%)" }}
+              >
+                <Plus size={22} strokeWidth={2.8} aria-hidden /> Log Food
+              </Link>
+            </section>
           </section>
 
           {/* ---------- Meals ---------- */}
-          <section aria-labelledby="meals-h" className="rise" style={{ ["--i" as string]: 3 }}>
+          <section aria-labelledby="meals-h" className="rise lg:flex lg:flex-1 lg:flex-col" style={{ ["--i" as string]: 3 }}>
             <div className="mb-3 flex items-baseline justify-between gap-3">
               <h2 id="meals-h" className="text-heading font-bold tracking-[-0.02em] text-ink">
                 Meals
@@ -307,7 +335,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               <p className="text-ui font-medium text-muted">{loggedCount} of 4 logged</p>
             </div>
 
-            <ul className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:flex-1 lg:auto-rows-fr">
               {day.meals.map((m) => {
                 const kcal = m.agg.totals.energyKcal;
                 const canRepeat = m.items.length === 0 && yesterdayMeals.some((y) => y.mealType === m.mealType);
@@ -330,6 +358,42 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 );
               })}
             </ul>
+          </section>
+
+        </div>
+
+        <div className="space-y-5 lg:col-start-1 lg:row-start-3 lg:flex lg:flex-col 2xl:col-start-3 2xl:row-start-2 2xl:space-y-6">
+          {/* ---------- Water: the card fills like a glass ---------- */}
+          <section aria-labelledby="water-h" className="rise card relative min-h-[11rem] overflow-hidden p-5 lg:flex-1" style={{ ["--i" as string]: 4 }}>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 transition-[height] duration-700" style={{ height: `${Math.max(waterPct, 8)}%` }} aria-hidden>
+              <svg className="wave-drift absolute -top-3 left-0 h-4 w-[200%]" viewBox="0 0 400 16" preserveAspectRatio="none">
+                <path d="M0 8 Q 25 0 50 8 T 100 8 T 150 8 T 200 8 T 250 8 T 300 8 T 350 8 T 400 8 V16 H0 Z" fill="#d6e8fd" />
+              </svg>
+              <span className="absolute inset-0 bg-[#d6e8fd]" />
+            </div>
+            <div className="relative flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="water-h" className="flex items-center gap-1.5 text-ui font-semibold text-water-ink">
+                  <Droplets size={17} strokeWidth={2.3} aria-hidden /> Water
+                </h2>
+                <p className="mt-1 text-[2.25rem] font-extrabold leading-none tracking-[-0.04em] text-ink tabular-nums">
+                  {L(day.waterTotal)}
+                  <span className="ml-1 text-ui font-semibold tracking-normal text-muted">/ {L(day.waterMl)} L</span>
+                </p>
+                <p className="mt-1 text-small font-medium text-water-ink">{Math.round(waterPct)}% of today&apos;s goal</p>
+              </div>
+              <ActionButton
+                action={addWater.bind(null, { date, ml: 250 })}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-water px-4 text-small font-bold text-white shadow-[0_8px_16px_-8px_rgb(58_142_240/0.8)] transition hover:brightness-105 active:scale-95"
+                pendingLabel="Adding…"
+                ariaLabel="Add a 250 ml glass of water"
+              >
+                <Plus size={16} strokeWidth={2.8} /> 250 ml
+              </ActionButton>
+            </div>
+            <Link href={`/water?date=${date}`} className="relative mt-5 inline-flex items-center gap-1 rounded-full bg-white/80 px-3 py-1.5 text-small font-semibold text-water-ink backdrop-blur hover:bg-white">
+              Water tracker <ArrowRight size={14} strokeWidth={2.4} />
+            </Link>
           </section>
 
           {/* ---------- Encouragement → log the next meal ---------- */}
@@ -355,71 +419,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           )}
         </div>
 
-        <div className="space-y-5 lg:col-start-2 lg:row-start-1 2xl:row-span-2">
-          {/* ---------- Calorie summary: big ring, bold numbers ---------- */}
-          <section aria-labelledby="kcal-h" className="rise card relative overflow-hidden p-5" style={{ ["--i" as string]: 1 }}>
-            <span className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-kcal-soft" aria-hidden />
-            <span className="pointer-events-none absolute -right-4 top-16 h-16 w-16 rounded-full border-[10px] border-kcal-soft" aria-hidden />
-            <div className="relative flex flex-wrap items-center justify-between gap-2">
-              <h2 id="kcal-h" className="flex items-center gap-2 text-title font-bold text-ink">
-                <span className="well h-8 w-8 bg-kcal text-white" aria-hidden>
-                  <Flame size={16} strokeWidth={2.4} />
-                </span>
-                Calories
-              </h2>
-              <Link
-                href={day.basis === "personalised" || !body.profile ? "/body" : "/goals"}
-                className={`tag max-w-full ${day.basis === "personalised" ? "bg-spice-soft text-spice-ink" : "bg-white text-muted ring-1 ring-line"} hover:brightness-95`}
-              >
-                <Target size={13} strokeWidth={2.6} aria-hidden />
-                <span className="truncate">Targets {BASIS_LABEL[day.basis]}</span>
-              </Link>
-            </div>
-            <div className="relative mt-4 flex flex-col items-center gap-5 xs:flex-row">
-              <ProgressRing
-                value={energyPct}
-                size={150}
-                stroke={16}
-                label={energy !== null && energyTarget ? `${Math.round(energy)} of ${Math.round(energyTarget)} kcal eaten` : "No calories logged yet"}
-              >
-                <span className="text-[2.125rem] font-extrabold leading-none tracking-[-0.04em] text-ink">{left === null ? "—" : Math.abs(left).toLocaleString("en-IN")}</span>
-                <span className={`mt-1 text-caption font-medium leading-tight ${left !== null && left < 0 ? "text-kcal" : "text-muted"}`}>
-                  {left !== null && left < 0 ? "kcal over" : "kcal left"}
-                </span>
-              </ProgressRing>
-              <dl className="grid w-full flex-1 grid-cols-2 gap-2 xs:grid-cols-1">
-                <div className="col-span-2 xs:col-span-1">
-                  <dt className="text-small text-muted">Eaten</dt>
-                  <dd className="text-[2.5rem] font-extrabold leading-none tracking-[-0.04em] text-ink tabular-nums">
-                    {energy === null ? "?" : `${isPartial(agg.coverage.energyKcal) ? "≥" : ""}${fmt(energy, "energyKcal")}`}
-                    <span className="ml-1 text-ui font-semibold tracking-normal text-muted">kcal</span>
-                  </dd>
-                </div>
-                <div className="rounded-2xl bg-bg px-3 py-2">
-                  <dt className="text-caption text-muted">Daily target</dt>
-                  <dd className="text-lead font-bold text-ink tabular-nums">{energyTarget ? fmt(energyTarget, "energyKcal") : "—"}</dd>
-                </div>
-                <div className="rounded-2xl bg-kcal-soft px-3 py-2">
-                  <dt className="text-caption text-muted">{left !== null && left < 0 ? "Over by" : "Remaining"}</dt>
-                  <dd className="text-lead font-bold text-ink tabular-nums">{left === null ? "—" : Math.abs(left).toLocaleString("en-IN")}</dd>
-                </div>
-              </dl>
-            </div>
-          </section>
-
+        <div className="space-y-5 lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col 2xl:row-span-2 2xl:space-y-6">
           {/* ---------- Nutrition breakdown: three macro rings + fibre and water bars ---------- */}
-          <section aria-labelledby="macro-h" className="rise card p-5" style={{ ["--i" as string]: 2 }}>
+          <section aria-labelledby="macro-h" className="rise card p-5 lg:flex lg:flex-1 lg:flex-col" style={{ ["--i" as string]: 2 }}>
             <h2 id="macro-h" className="text-title font-bold text-ink">
               Nutrition breakdown
             </h2>
-            <ul className="mt-4 grid grid-cols-3 gap-2">
+            <ul className="mt-4 grid grid-cols-3 gap-2 lg:flex-1">
               {(["proteinG", "carbsG", "fatG"] as NutrientKey[]).map((k) => {
                 const v = agg.itemCount ? agg.totals[k] : 0;
                 const t = targets[k] ?? null;
                 const st = NUTRIENT_STYLE[k];
                 const NI = st.icon;
                 return (
-                  <li key={k} className="flex min-w-0 flex-col items-center rounded-[20px] px-1 pb-3 pt-3" style={{ background: st.tint }}>
+                  <li key={k} className="flex min-w-0 flex-col items-center rounded-[20px] px-1 pb-3 pt-3 lg:justify-center" style={{ background: st.tint }}>
                     <ProgressRing value={v !== null && t ? v / t : 0} size={68} stroke={7} color={st.color} track="#ffffff" label={`${st.short}: ${v === null ? "unknown" : fmt(v, k)} of ${t ? fmt(t, k) : "—"} g`}>
                       <NI size={20} strokeWidth={2.3} style={{ color: st.color }} aria-hidden />
                     </ProgressRing>
@@ -479,42 +492,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {/* ---------- Today's workout (replaces the old next-meal suggestion card) ---------- */}
           {isToday && <DashboardWorkoutCard session={workout} character={character} style={{ ["--i" as string]: 3 }} />}
 
-        </div>
-
-        <div className="space-y-5 md:grid md:grid-cols-2 md:gap-5 md:space-y-0 lg:col-start-1 lg:row-start-3 lg:block lg:space-y-5 2xl:col-start-3 2xl:row-start-1">
-          {/* ---------- Water: the card fills like a glass ---------- */}
-          <section aria-labelledby="water-h" className="rise card relative min-h-[11rem] overflow-hidden p-5" style={{ ["--i" as string]: 4 }}>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 transition-[height] duration-700" style={{ height: `${Math.max(waterPct, 8)}%` }} aria-hidden>
-              <svg className="wave-drift absolute -top-3 left-0 h-4 w-[200%]" viewBox="0 0 400 16" preserveAspectRatio="none">
-                <path d="M0 8 Q 25 0 50 8 T 100 8 T 150 8 T 200 8 T 250 8 T 300 8 T 350 8 T 400 8 V16 H0 Z" fill="#d6e8fd" />
-              </svg>
-              <span className="absolute inset-0 bg-[#d6e8fd]" />
-            </div>
-            <div className="relative flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 id="water-h" className="flex items-center gap-1.5 text-ui font-semibold text-water-ink">
-                  <Droplets size={17} strokeWidth={2.3} aria-hidden /> Water
-                </h2>
-                <p className="mt-1 text-[2.25rem] font-extrabold leading-none tracking-[-0.04em] text-ink tabular-nums">
-                  {L(day.waterTotal)}
-                  <span className="ml-1 text-ui font-semibold tracking-normal text-muted">/ {L(day.waterMl)} L</span>
-                </p>
-                <p className="mt-1 text-small font-medium text-water-ink">{Math.round(waterPct)}% of today&apos;s goal</p>
-              </div>
-              <ActionButton
-                action={addWater.bind(null, { date, ml: 250 })}
-                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-water px-4 text-small font-bold text-white shadow-[0_8px_16px_-8px_rgb(58_142_240/0.8)] transition hover:brightness-105 active:scale-95"
-                pendingLabel="Adding…"
-                ariaLabel="Add a 250 ml glass of water"
-              >
-                <Plus size={16} strokeWidth={2.8} /> 250 ml
-              </ActionButton>
-            </div>
-            <Link href={`/water?date=${date}`} className="relative mt-5 inline-flex items-center gap-1 rounded-full bg-white/80 px-3 py-1.5 text-small font-semibold text-water-ink backdrop-blur hover:bg-white">
-              Water tracker <ArrowRight size={14} strokeWidth={2.4} />
-            </Link>
-          </section>
-
           {/* ---------- Weight: a scale ruler ---------- */}
           {body.profile && body.weightKg !== null && (
             <Link
@@ -547,11 +524,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
         </div>
 
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2 2xl:col-start-3 2xl:row-span-1">
+
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2 2xl:col-start-3 2xl:row-span-1 2xl:row-start-1">
           {/* ---------- Day summary: a motivational sunrise card ---------- */}
           <section
             aria-labelledby="sum-h"
-            className="rise relative overflow-hidden rounded-[24px] p-5 text-white shadow-[0_22px_40px_-24px_rgb(110_30_18/0.85)] sm:p-6"
+            className="rise relative overflow-hidden rounded-[24px] p-5 text-white lg:flex lg:h-full lg:flex-col shadow-[0_22px_40px_-24px_rgb(110_30_18/0.85)] sm:p-6"
             style={{ ["--i" as string]: 6, background: "linear-gradient(140deg, #b8330f 0%, #a83a0a 50%, #8a4a08 100%)" }}
           >
             {/* Decor: a rising sun glow, sparkles, a soft ring. */}
@@ -559,7 +537,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <span className="deco-stars pointer-events-none absolute inset-0 opacity-70" aria-hidden />
             <span className="pointer-events-none absolute -bottom-20 -left-16 h-44 w-44 rounded-full border-[18px] border-white/10" aria-hidden />
 
-            <div className="relative">
+            <div className="relative lg:flex lg:flex-1 lg:flex-col lg:justify-between">
               <div className="flex items-start justify-between gap-3">
                 <p id="sum-h" className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-caption font-bold uppercase tracking-[0.08em] text-white">
                   {isToday ? "Today's summary" : "Day summary"}

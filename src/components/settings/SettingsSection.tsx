@@ -79,7 +79,7 @@ export async function SettingsSection({ section: s }: { section: Section }) {
             <h2 className="text-title font-semibold">Sign out</h2>
             <p className="text-small text-muted">Ends your session on this device.</p>
             <form action={logout}>
-              <button className="btn-secondary">
+              <button className="cursor-pointer btn-secondary">
                 <LogOut size={18} strokeWidth={2.2} /> Log out
               </button>
             </form>

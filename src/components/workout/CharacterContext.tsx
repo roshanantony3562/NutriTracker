@@ -3,7 +3,7 @@
 import { createContext, useContext } from "react";
 import type { Character } from "@/lib/workout/render";
 
-/** Which demo athlete (female / male) the exercise figures show; set once on the Workout page. */
+/** Which demo athlete (female / male) the exercise figures show; from the body profile (getDemoCharacter). */
 const CharacterContext = createContext<Character>("female");
 
 export const CharacterProvider = CharacterContext.Provider;
