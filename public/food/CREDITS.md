@@ -2,6 +2,8 @@
 
 All photos are from Wikimedia Commons under the licences listed, resized and stored locally so the app works offline. Category photos are illustrative of a food group, not the exact dish. Per-file provenance is also in `provenance.json`.
 
+The food photos in `kinds/` are CC0 or public domain and need no credit; their source pages are in `kinds/sources.json`.
+
 | File | Source | Author | Licence |
 |---|---|---|---|
 | `hero.jpg` | [Coconut puttu, kadala curry and steamed banana](https://commons.wikimedia.org/wiki/File:Coconut_puttu,_kadala_curry_and_steamed_banana.jpg) (Wikimedia Commons), resized to 960 px | Deepak Kumaran | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |

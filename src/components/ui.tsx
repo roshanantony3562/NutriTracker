@@ -32,8 +32,7 @@ import Image from "next/image";
 import { DatePicker } from "./DatePicker";
 import Link from "next/link";
 import { MenuButton } from "@/components/NavMenu";
-import { foodPhotoKey } from "@/lib/catalogue/foodPhotoKey";
-import { FOOD_PHOTO } from "@/lib/catalogue/foodPhotos";
+import { foodKindPhoto } from "@/lib/catalogue/foodKinds";
 import { addDays, formatDay, todayIso } from "@/lib/dates";
 import type { Completeness, GapStatus } from "@/lib/engine/gaps";
 import { round } from "@/lib/nutrition/calc";
@@ -70,16 +69,16 @@ export function NutrientIcon({ k, size = 40 }: { k: NutrientKey; size?: number }
 }
 
 /* ------------------------------------------------------------------ */
-/* Food thumbnails: a verified photo of this exact food, else an icon.  */
+/* Food thumbnails: a photo of this type of food, else an icon.         */
 /* ------------------------------------------------------------------ */
 
 /**
- * A food's own photo, only when Gemini verified the photo shows exactly this food and variety
- * (scripts/food-photos.ts → src/lib/catalogue/foodPhotos.ts, credits in public/food/items/).
- * Category photos are never used for a food: a look-alike would show the wrong food.
+ * Photo for a food, chosen by its name (src/lib/catalogue/foodKinds.ts). Named Indian dishes mostly have their own;
+ * similar catalogue foods share one, e.g. every cut of raw beef. All photos are free of credit (CC0 / public domain).
  */
-export function foodPhoto(name: string, kind?: string): string | undefined {
-  return kind === "product" ? undefined : FOOD_PHOTO[foodPhotoKey(name)];
+export function foodPhoto(name: string, kind?: string, category?: string): string | undefined {
+  // Packaged products and recipes: only when the name itself says what it is, never by food group.
+  return foodKindPhoto(name, kind === "product" || kind === "recipe" ? undefined : category);
 }
 
 /*
@@ -146,7 +145,7 @@ export function FoodThumb({
   /** Load eagerly (use for the largest image above the fold). */
   priority?: boolean;
 }) {
-  const photo = foodPhoto(name, kind);
+  const photo = foodPhoto(name, kind, category);
   const box = banner ? { className: "relative flex h-44 w-full shrink-0 items-center justify-center overflow-hidden", style: {} } : { className: `relative flex shrink-0 items-center justify-center overflow-hidden ${rounded}`, style: { width: size, height: size } };
   if (photo) {
     // Small thumbs wear their food group's colour as a ring; the photo itself is never tinted.

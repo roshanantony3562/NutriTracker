@@ -38,8 +38,9 @@ Rules: flat colour only, no gradients; photos are never tinted; colour carries m
 ## Imagery
 
 - 20 food-group photos in `public/food/cat/<category>.jpg` (500 px) plus `hero.jpg` and `sadya.jpg` (960 px), all from Wikimedia Commons under CC/PD licences. Credits are in `public/food/CREDITS.md`, provenance in `public/food/provenance.json`.
-- `FoodThumb` shows the group photo with a 2–3 px ring in the group colour; products and recipes fall back to icon tiles.
-- Photos are illustrative of the food group, not the exact dish.
+- `FoodThumb` shows a photo of the kind of food (`public/food/kinds/`, 640×480 WebP, CC0 or public domain) with a 2–3 px ring in the group colour; a food that matches no kind falls back to an icon tile.
+- Food photos show the type of food, not always the exact dish or cut.
+- Settings has a picture banner behind the profile photo (`public/brand/profile-banner*.webp`).
 
 ## Components
 

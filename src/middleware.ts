@@ -52,5 +52,5 @@ export async function middleware(req: NextRequest) {
 
 // Only real static files skip this. "/food/<id>" is a page, so just the image files under /food/ are left out.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|food/[^?]*\\.jpg$|brand/|favicon\\.ico$|favicon-32\\.png$|icon-192\\.png$|icon-512\\.png$|icon-maskable-512\\.png$|apple-touch-icon\\.png$|manifest\\.webmanifest$).*)"],
+  matcher: ["/((?!_next/static|_next/image|food/[^?]*\\.jpg$|food/kinds/[a-z0-9-]+\\.webp$|brand/|favicon\\.ico$|favicon-32\\.png$|icon-192\\.png$|icon-512\\.png$|icon-maskable-512\\.png$|apple-touch-icon\\.png$|manifest\\.webmanifest$).*)"],
 };
