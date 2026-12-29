@@ -52,7 +52,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
             type={show ? "text" : "password"}
             required
             minLength={mode === "signup" ? 8 : undefined}
-            className="input px-11"
+            className="own-eye input px-11"
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
           />
           <button

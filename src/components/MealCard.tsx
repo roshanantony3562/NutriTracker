@@ -278,8 +278,10 @@ export function MealCard({
           <div className="mt-auto w-full space-y-1 pt-3">
             <Link
               href={href}
-              // Breakfast has the longest label: on ~360px phones it would wrap and squeeze the icon without this.
-              className={`relative z-10 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-2 text-ui font-semibold shadow-[0_8px_16px_-10px_rgb(28_28_31/0.6)] transition duration-150 hover:brightness-110 active:scale-[0.98] ${mealType === "breakfast" ? "whitespace-nowrap [&>svg]:shrink-0" : ""}`}
+              // Breakfast has the longest label: slightly smaller text and icon keep the space beside it equal to the other meals'.
+              className={`relative z-10 flex min-h-11 w-full items-center justify-center rounded-full px-2 font-semibold shadow-[0_8px_16px_-10px_rgb(28_28_31/0.6)] transition duration-150 hover:brightness-110 active:scale-[0.98] ${
+                mealType === "breakfast" ? "gap-1 whitespace-nowrap text-[0.75rem] @min-[8.75rem]:text-[0.8125rem] [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0" : "gap-1.5 text-ui"
+              }`}
               style={{ background: s.button.bg, color: s.button.fg }}
             >
               <Plus size={18} strokeWidth={2.6} aria-hidden /> Log {label}

@@ -1,13 +1,12 @@
 // Server-side only (database access); imported by server components and actions.
 import { Prisma } from "@prisma/client";
-import { cookies } from "next/headers";
 import { addDays, todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { parseJson } from "@/lib/json";
 import { isActivity, isSex } from "@/lib/nutrition/personal";
 import { goalFromWeightGoal, generateWeek, profileFingerprint, type WorkoutProfile, weekStartOf } from "./engine";
 import { EXERCISES, getExercise } from "./exercises";
-import { type Character, isCharacter } from "./render";
+import type { Character } from "./render";
 import { type SessionLite, progressStepFrom } from "./stats";
 import { type Equipment, type Experience, type FitnessGoal, type Limitation, isEquipment, isExperience, isFitnessGoal, isLimitation } from "./types";
 
@@ -357,15 +356,11 @@ export async function getTodayWorkout(userId: string): Promise<SessionDTO | null
   return getSessionByDate(userId, todayIso());
 }
 
-export const DEMO_COOKIE = "vital_demo";
-
 /**
- * Which demo athlete the exercise figures show: the user's own pick (cookie, set by the switch on
- * /workout), else the body profile's sex, else the female figure.
+ * Which demo athlete the exercise figures show: it follows the sex in the user's body profile. The female figure
+ * is the default when that isn't filled in, or is "Prefer not to say".
  */
 export async function getDemoCharacter(userId: string): Promise<Character> {
-  const picked = (await cookies()).get(DEMO_COOKIE)?.value;
-  if (isCharacter(picked)) return picked;
   const body = await prisma.bodyProfile.findUnique({ where: { userId }, select: { sex: true } });
   return body?.sex === "male" ? "male" : "female";
 }

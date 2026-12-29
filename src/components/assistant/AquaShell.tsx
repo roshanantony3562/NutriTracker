@@ -1,6 +1,6 @@
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { LogoMark } from "@/components/Wordmark";
+import { MenuButton } from "@/components/NavMenu";
 
 /** The assistant's face: a water drop with a visor, happy eyes and a curry-leaf sprout. */
 export function DropBot({ size = 44, waving = false }: { size?: number; waving?: boolean }) {
@@ -41,39 +41,24 @@ export function DropBot({ size = 44, waving = false }: { size?: number; waving?:
 }
 
 /**
- * The assistant's full-height water-themed frame: header (back, logo, title, an action slot),
- * decorative droplets, and the content area. Full screen on phones (the tab bar is hidden on the
- * assistant, so the chat gets the whole height); a rounded panel on desktop.
+ * The assistant's full-height frame, in the look of the other pages: the same header as PageHeader (back, title, menu)
+ * with the chat's own actions, over the app background. Full screen on phones (the tab bar is hidden on the
+ * assistant, so the chat gets the whole height); on larger screens the chat sits in one glass card.
  */
 export function AquaShell({ action, children }: { action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="aqua fixed inset-0 z-50 isolate flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:relative md:pt-0 md:inset-auto md:z-auto md:-mb-22 md:mt-6 md:h-[calc(100dvh-4.5rem)] md:min-h-[30rem] md:rounded-[28px] md:pb-0 md:shadow-[0_24px_50px_-30px_rgb(30_60_120/0.55)]">
-      {/* Droplets: a large wet bubble breaking in at the top right, smaller beads elsewhere. */}
-      <span className="droplet -right-16 -top-20 h-56 w-56 opacity-80" aria-hidden />
-      <span className="droplet -right-6 top-24 h-12 w-12" aria-hidden />
-      <span className="droplet right-[22%] top-20 h-5 w-5" aria-hidden />
-      <span className="droplet -left-14 top-[42%] h-40 w-40 opacity-60" aria-hidden />
-      <span className="droplet left-5 top-[30%] h-4 w-4" aria-hidden />
-      <span className="droplet -bottom-16 -right-10 h-44 w-44 opacity-70" aria-hidden />
-      <span className="droplet bottom-36 right-8 h-6 w-6" aria-hidden />
-      <span className="droplet bottom-28 left-[12%] h-3.5 w-3.5" aria-hidden />
-
-      {/* Above the content (z-20 vs z-10): the header's quick-actions dropdown overlaps the chat and must receive taps. */}
-      <header className="relative z-20 flex items-center gap-3 px-4 pb-2 pt-4 sm:px-6 md:pt-5">
-        <Link href="/dashboard" aria-label="Back to home" className="glass flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[var(--aqua-ink)] transition hover:bg-white/80 md:hidden">
-          <ArrowLeft size={22} strokeWidth={2.2} />
+    <div className="aqua fixed inset-0 z-50 isolate flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:relative md:inset-auto md:z-auto md:-mb-22 md:h-[calc(100dvh-1.5rem)] md:min-h-[30rem] md:overflow-visible md:pt-0 md:pb-0">
+      {/* Above the content (z-20 vs z-10): the quick-actions dropdown overlaps the chat and must receive taps. */}
+      <header className="relative z-20 flex flex-wrap items-center gap-y-2 px-4 pb-1 pt-4 md:gap-3 md:px-0 md:pb-5 md:pt-8">
+        <Link href="/dashboard" aria-label="Back to home" className="flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-accent-soft md:hidden">
+          <ChevronLeft size={24} strokeWidth={2.2} />
         </Link>
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <LogoMark size={40} className="shrink-0 rounded-xl shadow-[0_6px_14px_-8px_rgb(30_60_120/0.6)]" />
-          <div className="min-w-0 leading-tight">
-            <h1 className="truncate text-heading font-bold tracking-[-0.02em] text-[var(--aqua-ink)]">Vital Assistant</h1>
-            <p className="truncate text-ui font-medium text-[var(--aqua-blue)]">Your Nutrition Assistant</p>
-          </div>
-        </div>
-        {action}
+        <h1 className="min-w-0 flex-1 text-center text-heading font-semibold leading-tight text-ink md:text-left md:text-h1 md:font-bold md:tracking-[-0.02em]">Vital Assistant</h1>
+        <MenuButton className="text-ink hover:bg-accent-soft md:hidden" />
+        {action && <div className="relative flex w-full justify-center md:w-auto">{action}</div>}
       </header>
 
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className="chat-panel relative z-10 flex min-h-0 flex-1 flex-col md:overflow-hidden md:rounded-[26px]">{children}</div>
     </div>
   );
 }

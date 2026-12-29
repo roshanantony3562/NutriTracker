@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
         <AppNav variant="sidebar" isAdmin={isAdmin} />
         <form action={logout} className="mt-auto pt-4">
-          <button className={`flex w-full items-center rounded-xl font-medium text-on-accent-muted hover:bg-white/10 hover:text-white ${RAIL}`}>
+          <button className={`cursor-pointer flex w-full items-center rounded-xl font-medium text-on-accent-muted hover:bg-white/10 hover:text-white ${RAIL}`}>
             <ExitGlyph className="h-6 w-6" />
             Log out
           </button>
@@ -46,7 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <NavDrawer brand={<Wordmark tone="on-accent" />}>
         <AppNav variant="drawer" isAdmin={isAdmin} />
         <form action={logout} className="mt-auto pt-4">
-          <button className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-ui font-medium text-on-accent-muted hover:bg-white/10 hover:text-white">
+          <button className="cursor-pointer flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-ui font-medium text-on-accent-muted hover:bg-white/10 hover:text-white">
             <ExitGlyph className="h-6 w-6" />
             Log out
           </button>

@@ -13,7 +13,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BarsGlyph, BowlGlyph, DumbbellGlyph, type GlyphProps, PeakGlyph } from "@/components/LandingGlyphs";
 import { DropBotGlyph, HouseGlyph, KeyGlyph, PersonGlyph, ScalesGlyph, WaterGlyph } from "@/components/NavGlyphs";
-import { RAIL } from "@/lib/nav";
+import { DRAWER_JUMP_MS, RAIL } from "@/lib/nav";
 
 /** `tone`: the page's own colour. On the tab bar a dark one (white text on it); on the teal shell a light one, for the coloured part of the glyph. */
 type Item<I = LucideIcon> = { href: string; label: string; icon: I; tone: string; match?: string[] };
@@ -47,7 +47,6 @@ function useActive() {
 
 /** bar: bottom tabs on phones. sidebar: icon rail on tablets, full list from xl. drawer: the full list in the side menu. */
 export function AppNav({ variant, isAdmin = false }: { variant: "bar" | "sidebar" | "drawer"; isAdmin?: boolean }) {
-  const isActive = useActive();
   const path = usePathname();
 
   // The assistant is a full-screen chat on phones: no tab bar there (it has its own back button).
@@ -55,42 +54,120 @@ export function AppNav({ variant, isAdmin = false }: { variant: "bar" | "sidebar
 
   if (variant !== "bar") {
     const items: SideItem[] = isAdmin ? [...SIDE, { href: "/admin", label: "Admin", icon: KeyGlyph, tone: "#ffd873" }] : SIDE;
-    const drawer = variant === "drawer";
-    return (
-      <nav aria-label={drawer ? "All pages" : "Main"}>
-        <ul className="space-y-1">
-          {items.map((it) => {
-            const active = isActive(it);
-            const I = it.icon;
-            return (
-              <li key={it.href}>
-                <Link
-                  href={it.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex items-center rounded-xl font-medium transition ${drawer ? "gap-3 px-3.5 py-2.5 text-ui" : RAIL} ${
-                    active ? "bg-spice font-semibold text-spice-ink" : "text-on-accent-muted hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  {/* On the yellow pill the light colours would vanish: chilli there. */}
-                  <I className="h-6 w-6" detail={active ? "var(--cta-deep)" : it.tone} />
-                  {drawer ? (
-                    it.label
-                  ) : (
-                    <>
-                      <span className="navfull:hidden">{it.short ?? it.label}</span>
-                      <span className="hidden navfull:inline">{it.label}</span>
-                    </>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-    );
+    return <SideList items={items} drawer={variant === "drawer"} />;
   }
 
   return <TabBar />;
+}
+
+/**
+ * Page list in the sidebar and in the hamburger menu. A drop of amber glass marks the open page and leaps to the one you
+ * pick, like the tab bar's. NavDrawer keeps the menu open for the length of the leap. Looks: .drawer-* in globals.css;
+ * --drawer-row is the height of a row (taller on the icon rail, where the label sits under the icon).
+ */
+function SideList({ items, drawer }: { items: SideItem[]; drawer: boolean }) {
+  const isActive = useActive();
+  const path = usePathname();
+  const current = items.findIndex(isActive);
+  const [tapped, setTapped] = useState<number | null>(null);
+  const shown = tapped ?? current;
+  const from = useRef(shown);
+  const bead = useRef<HTMLSpanElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  // The page has changed (or never did, e.g. offline): follow the real address again.
+  useEffect(() => setTapped(null), [path]);
+  useEffect(() => {
+    if (tapped === null) return;
+    const t = setTimeout(() => setTapped(null), 5000);
+    return () => clearTimeout(t);
+  }, [tapped]);
+
+  useEffect(() => {
+    const steps = shown - from.current;
+    const jump = steps !== 0 && shown >= 0 && from.current >= 0;
+    from.current = shown;
+    if (!jump || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const way = Math.sign(steps);
+    const long = 1.15 + Math.min(Math.abs(steps), 5) * 0.07; // a longer leap stretches more
+    bead.current?.animate(
+      [
+        { transform: "translateY(0) scale(1, 1)", easing: "ease-out" },
+        { transform: `translateY(${-3 * way}px) scale(1.03, 0.78)`, offset: 0.14, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
+        { transform: `translateY(0) scale(0.74, ${long})`, offset: 0.44, easing: "cubic-bezier(0.6, 0, 0.8, 0.5)" },
+        { transform: `translateY(${5 * way}px) scale(1.04, 0.78)`, offset: 0.7, easing: "ease-out" },
+        { transform: `translateY(${-3 * way}px) scale(0.97, 1.08)`, offset: 0.85, easing: "ease-in-out" },
+        { transform: "translateY(0) scale(1, 1)" },
+      ],
+      { duration: DRAWER_JUMP_MS },
+    );
+    list.current?.querySelectorAll("svg")[shown]?.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(1)", offset: 0.4, easing: "ease-out" },
+        { transform: "scale(1.22) rotate(-6deg)", offset: 0.68, easing: "ease-in-out" },
+        { transform: "scale(0.95)", offset: 0.86, easing: "ease-out" },
+        { transform: "scale(1)" },
+      ],
+      { duration: DRAWER_JUMP_MS },
+    );
+  }, [shown]);
+
+  const place = { transform: `translateY(calc(${Math.max(shown, 0)} * (var(--drawer-row) + 0.25rem)))` };
+  const goo = drawer ? "drawer-goo" : "sidebar-goo"; // both lists are on the page at once
+  return (
+    <nav aria-label={drawer ? "All pages" : "Main"} className={`relative ${drawer ? "[--drawer-row:2.75rem]" : "[--drawer-row:3.875rem] navfull:[--drawer-row:2.75rem]"}`}>
+      <svg aria-hidden width="0" height="0" className="absolute">
+        <filter id={goo} x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
+          <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+          <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+        </filter>
+      </svg>
+      <div className="drawer-liquid" style={{ filter: `url(#${goo})` }} aria-hidden hidden={shown < 0}>
+        <span className="drawer-slot drawer-slot-tail" style={place}>
+          <span className="drawer-tail" />
+        </span>
+        <span className="drawer-slot drawer-slot-mid" style={place}>
+          <span className="drawer-tail" />
+        </span>
+        <span className="drawer-slot" style={place}>
+          <span ref={bead} className="drawer-bead" />
+        </span>
+      </div>
+      <ul ref={list} className="relative space-y-1">
+        {items.map((it, i) => {
+          const on = i === shown;
+          const I = it.icon;
+          return (
+            <li key={it.href}>
+              <Link
+                href={it.href}
+                aria-current={i === current ? "page" : undefined}
+                onClick={(e) => {
+                  if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && path !== it.href) setTapped(i);
+                }}
+                className={`flex h-[var(--drawer-row)] items-center rounded-xl transition-colors duration-200 ${drawer ? "gap-3 px-3.5 text-ui" : RAIL} ${
+                  on ? "font-semibold text-spice-ink delay-[240ms]" : "font-medium text-on-accent-muted hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {/* On the yellow drop the light colours would vanish: chilli there. */}
+                <I className="h-6 w-6" detail={on ? "var(--cta-deep)" : it.tone} />
+                {drawer ? (
+                  it.label
+                ) : (
+                  <>
+                    <span className="navfull:hidden">{it.short ?? it.label}</span>
+                    <span className="hidden navfull:inline">{it.label}</span>
+                  </>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
 }
 
 /**

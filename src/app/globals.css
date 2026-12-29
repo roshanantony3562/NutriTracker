@@ -362,6 +362,11 @@ html:has(.nav-drawer[open]) {
   overflow: hidden;
 }
 
+/* Password field with the app's own show/hide button: Edge would add a second eye. */
+.own-eye::-ms-reveal {
+  display: none;
+}
+
 /* A card on a dark photo (login): smoked glass. It re-points the colour tokens, so the form inside
    (labels, fields, links, focus rings, errors) follows without styles of its own. */
 .card-night {
@@ -408,23 +413,15 @@ html:has(.nav-drawer[open]) {
 }
 
 /*
-  Assistant ("aqua"): the one surface outside the spice-market palette. A cool, light-blue
-  water world with frosted-glass bubbles and navy ink, scoped to .aqua so nothing else changes.
+  Assistant (.aqua): same background, glass and colours as the other pages. The --aqua-* names used by the chat
+  components point at the app's own tokens here.
 */
 .aqua {
-  --aqua-ink: #0f2547;
-  --aqua-navy: #10294f;
-  --aqua-navy-hover: #1a3a6b;
-  --aqua-muted: #3b5781; /* 5:1+ on the lightest ground */
-  --aqua-blue: #245fcc; /* links and the subtitle: 4.9:1 on the lightest ground */
-  color: var(--aqua-ink);
-  background:
-    radial-gradient(120% 55% at 100% 0%, #bfd3f4 0%, transparent 62%),
-    radial-gradient(90% 45% at 0% 100%, #c4d7f5 0%, transparent 60%),
-    linear-gradient(180deg, #e8f0fc 0%, #d6e4f8 55%, #cadbf5 100%);
-}
-.aqua :focus-visible {
-  outline-color: var(--aqua-navy);
+  --aqua-ink: var(--ink);
+  --aqua-navy: var(--accent);
+  --aqua-muted: var(--muted);
+  --aqua-blue: var(--link);
+  color: var(--ink);
 }
 /* The chat input sits inside the glass pill: no border, outline or shadow of its own.
    The pill shows focus instead (focus-within ring on the form). */
@@ -437,10 +434,6 @@ html:has(.nav-drawer[open]) {
   outline: none;
   box-shadow: none;
   background: transparent;
-}
-.aqua ::selection {
-  background: #bcd2f6;
-  color: var(--aqua-ink);
 }
 /* Frosted glass: bubbles, chips, header buttons, the input pill. */
 .glass {
@@ -519,6 +512,53 @@ html:has(.nav-drawer[open]) {
   }
 }
 
+/* Amber glass drop behind the open page in the sidebar and the hamburger menu (SideList in AppNav.tsx). */
+.drawer-liquid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.drawer-slot {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--drawer-row);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 500ms cubic-bezier(0.42, 0, 0.3, 1.06);
+}
+.drawer-slot-mid {
+  transition-delay: 32ms;
+}
+.drawer-slot-tail {
+  transition-delay: 68ms;
+}
+.drawer-bead {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  background: var(--spice);
+  box-shadow:
+    inset 0 2px 1.5px rgb(255 255 255 / 0.7),
+    inset 0 -3px 7px rgb(150 96 0 / 0.35),
+    inset 0 0 14px rgb(255 255 255 / 0.2);
+}
+.drawer-tail {
+  width: 34%;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: var(--spice);
+}
+.drawer-slot-mid .drawer-tail {
+  width: 56%;
+  height: 1.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-slot {
+    transition: none;
+  }
+}
+
 /* Log page "Ask AI": the button inside the search bar and the results panel, in the assistant's water blues. */
 .ai-search-btn {
   background: linear-gradient(135deg, #245fcc 0%, #10294f 100%);
@@ -581,17 +621,6 @@ html:has(.nav-drawer[open]) {
   }
 }
 
-/* Water droplets (decorative, aria-hidden): a highlight, a cool body, a bright rim. */
-.droplet {
-  position: absolute;
-  border-radius: 9999px;
-  pointer-events: none;
-  background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.95) 0 7%, rgb(255 255 255 / 0.35) 20%, rgb(150 185 240 / 0.16) 58%, rgb(255 255 255 / 0.6) 100%);
-  box-shadow:
-    inset -2px -3px 6px rgb(80 125 205 / 0.28),
-    inset 2px 2px 4px rgb(255 255 255 / 0.85),
-    0 8px 14px -8px rgb(55 95 175 / 0.4);
-}
 @keyframes aqua-in {
   from {
     opacity: 0;
@@ -723,7 +752,7 @@ main .grid > * {
   }
 
   /* One-off filled buttons (Log Food, meals, water, assistant): same 1px rise, their own colours */
-  :is(a, button):not(:disabled):is([class*="hover:brightness"], [class*="aqua-navy-hover"], [class*="hover:bg-spice-soft"]):hover {
+  :is(a, button):not(:disabled):is([class*="hover:brightness"], [class*="hover:bg-spice-soft"]):hover {
     translate: 0 -1px;
   }
 

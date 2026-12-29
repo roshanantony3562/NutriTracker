@@ -147,6 +147,7 @@ export default async function Home() {
 
         <footer className="mx-auto max-w-6xl px-5 pb-10">
           <p className="max-w-[72ch] text-caption leading-snug text-white/65">{SAFETY_NOTICE}</p>
+          <p className="mt-4 text-small font-medium text-white/80">Designed and developed by Roshan Antony</p>
         </footer>
       </div>
     </div>

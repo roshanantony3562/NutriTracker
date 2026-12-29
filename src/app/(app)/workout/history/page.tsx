@@ -1,5 +1,6 @@
 import { CalendarDays, Check, CircleDashed, Clock, Dumbbell, Flame, ListChecks, Moon, Timer, TrendingUp, Trophy, X } from "lucide-react";
 import Link from "next/link";
+import { FollowScroll } from "@/components/FollowScroll";
 import { EmptyState, PageHeader, SectionHead } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { addDays, formatDay, isIsoDate, todayIso } from "@/lib/dates";
@@ -135,7 +136,7 @@ export default async function WorkoutHistoryPage({ searchParams }: { searchParam
           </section>
         </div>
 
-        <div className="space-y-6">
+        <FollowScroll className="space-y-6">
           {selected && (
             <section id="detail" aria-labelledby="detail-h" className="card overflow-hidden">
               <div className="bg-accent-night px-5 py-4 text-white">
@@ -201,7 +202,7 @@ export default async function WorkoutHistoryPage({ searchParams }: { searchParam
               <Mini icon={Flame} label="Est. kcal" value={`≈${month.kcal}`} />
             </dl>
           </section>
-        </div>
+        </FollowScroll>
       </div>
     </div>
   );

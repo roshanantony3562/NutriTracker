@@ -10,7 +10,6 @@ import { clock, prescriptionText } from "@/lib/workout/format";
 import { PHASE_LABEL, type Phase } from "@/lib/workout/types";
 import { ExerciseSheet } from "./ExerciseSheet";
 import { CharacterProvider, useCharacter } from "./CharacterContext";
-import { CharacterSwitch } from "./CharacterSwitch";
 import { FigureStill } from "./Figure3D";
 import type { Character } from "@/lib/workout/render";
 import { WorkoutPlayer } from "./WorkoutPlayer";
@@ -109,9 +108,6 @@ export function TodayWorkout({ session, dateLabel, character }: { session: Sessi
         <h2 id="list-h" className="sr-only">
           Today&apos;s exercises
         </h2>
-        <div className="flex justify-end px-1">
-          <CharacterSwitch value={character} />
-        </div>
         {phases.map((g) => (
           <div key={g.phase}>
             <div className="mb-2 flex items-baseline justify-between gap-2 px-1">

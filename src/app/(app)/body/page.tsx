@@ -1,6 +1,7 @@
 import { ArrowRight, Info, Scale, ShieldAlert, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { switchToPersonalisedTargets } from "@/app/actions/body";
+import { FollowScroll } from "@/components/FollowScroll";
 import { ActionButton } from "@/components/ActionButton";
 import { BodyProfileForm } from "@/components/BodyProfileForm";
 import { TargetGrid } from "@/components/TargetGrid";
@@ -47,7 +48,7 @@ export default async function BodyPage({ searchParams }: { searchParams: Promise
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-start">
         {/* ---------- Results (first on phones once there is a plan) ---------- */}
-        <div className="space-y-5">
+        <FollowScroll className="space-y-5">
           {!plan && (
             <section className="card overflow-hidden" aria-labelledby="why-h">
               <div className="bg-accent-night px-5 py-5 text-white">
@@ -185,13 +186,15 @@ export default async function BodyPage({ searchParams }: { searchParams: Promise
               </div>
             </section>
           )}
-        </div>
+        </FollowScroll>
 
         {/* ---------- Editable body information ---------- */}
+        <FollowScroll>
         <section className="card p-5" aria-labelledby="body-h">
           <SectionHead id="body-h">{profile ? "Your body information" : "About you"}</SectionHead>
           {form}
         </section>
+        </FollowScroll>
       </div>
 
       <p className="text-caption leading-snug text-muted">{SAFETY_NOTICE}</p>

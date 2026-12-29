@@ -1,5 +1,6 @@
 import { ArrowRight, Dumbbell, ListChecks, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { FollowScroll } from "@/components/FollowScroll";
 import { PageHeader, SectionHead } from "@/components/ui";
 import { FitnessProfileForm } from "@/components/workout/FitnessProfileForm";
 import { requireUser } from "@/lib/auth";
@@ -61,6 +62,7 @@ export default async function WorkoutProfilePage({ searchParams }: { searchParam
           <FitnessProfileForm values={values} setup={setup} />
         </section>
 
+        <FollowScroll>
         <section className="card p-5" aria-labelledby="body-h">
           <SectionHead id="body-h">From your body profile</SectionHead>
           <p className="mb-3 text-small leading-snug text-muted">The plan also uses these. Age and weight set intensity, impact and calorie estimates.</p>
@@ -77,6 +79,7 @@ export default async function WorkoutProfilePage({ searchParams }: { searchParam
           </Link>
           {!body && <p className="hint">Without them the plan stays general: average weight for calorie estimates and no age-based adjustments.</p>}
         </section>
+        </FollowScroll>
       </div>
     </div>
   );

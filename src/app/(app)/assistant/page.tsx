@@ -10,7 +10,7 @@ import { SAFETY_NOTICE } from "@/lib/nutrition/reference";
 
 export const metadata = { title: "Assistant · Vital" };
 
-/** A glass card centred in the water shell, for the set-up and consent screens. */
+/** A glass card centred in the chat frame, for the set-up and consent screens. */
 function Notice({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
     <div className="no-scrollbar flex min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-4 sm:px-6">
@@ -73,7 +73,7 @@ export default async function AssistantPage() {
           </p>
           <ActionButton
             action={enableAiConsent}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--aqua-navy)] px-6 text-body font-semibold text-white shadow-[0_14px_24px_-14px_rgb(16_41_79/0.9)] transition hover:bg-[var(--aqua-navy-hover)] disabled:opacity-60"
+            className="btn-primary min-h-12 w-full px-6"
             pendingLabel="Saving…"
           >
             Turn on and open the assistant
