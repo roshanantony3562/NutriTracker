@@ -1,15 +1,15 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 29 December 2026 (session 16, page updates, food photos and profile banner, live)
+**Last updated:** 30 December 2026 (session 17, email verification at sign-up and the daily keep-alive job, live)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
 **Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" UI, restyled in session 15 (gym-photo landing and sign-in, teal glass shell, several matching colours, layouts for phone to large monitor; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Sessions 11 to 14 added a security audit, the move to Supabase and Vercel, realistic workout demos with an admin exercise library, a fix for saves that stayed grey, and realistic rigged characters. Session 15 gave the app its new look, a side menu and layouts for larger screens. Session 16 rearranged the home cards, restyled the assistant, tidied the laptop layouts, and added photo cropping and the navigation jump on laptops. Latest checks (session 16):
 - TypeScript and ESLint: clean; production build passes
-- 176 unit and component tests (vitest): all pass
-- On a local PostgreSQL: smoke 57, actions 60, security 95 checks, all pass
-- Headless Chrome on the release build: photo cropping and the navigation jump at phone and laptop sizes; landing, login and sign-up answer on the live site
+- 243 unit and component tests (vitest): all pass
+- On a local PostgreSQL: smoke 67 and security 109 checks pass; actions 60 of 61. The one failure ("history lists the day") happens when the test plan has a rest day today, and was there before session 17
+- Live site: the pages answer, and a sign-up emails a code and refuses a wrong one
 - Not checked: signed-in pages on the live site, a real phone, Safari, Firefox (details in section 6)
-- Everything is **committed, pushed and live**: app code `3090124` (29 Dec 2026), with the food photos and the profile banner
+- Everything is **committed, pushed and live**: app code `cf79ae7` (30 Dec 2026), with email verification
 
 ---
 
@@ -20,7 +20,7 @@
 | Framework | Next.js 15.5 (App Router), React 19, TypeScript, Tailwind v4 |
 | Data | PostgreSQL on Supabase (Tokyo) + Prisma 6; started on local SQLite, moved in session 12 |
 | Hosting | Vercel, Tokyo region: https://vital-health-fitness.vercel.app |
-| Auth | Custom: bcrypt hashes, HS256 JWT in the HTTP-only `nt_session` cookie (`jose`) carrying a session version (a password change signs out other devices), middleware route guard, login rate limiting. Plain email + password (Gmail verification was tried and removed in session 7) |
+| Auth | Custom: bcrypt hashes, HS256 JWT in the HTTP-only `nt_session` cookie (`jose`) carrying a session version (a password change signs out other devices), middleware route guard, login rate limiting. Email + password; since session 17 a new account needs a 6-digit code sent to its email address |
 | Engine | Deterministic, unit-tested: nutrition gap analysis (dashboard and analytics), and since session 10 a **workout recommendation engine** (`src/lib/workout/engine.ts`). The meal-suggestion (Smart Swap) engine was removed in session 10 |
 | UI | "Spice market" design (`DESIGN.md`): Plus Jakarta Sans, #F8F7F4 ground, #D9472B primary action, teal glass sidebar, glass tab bar with a liquid drop, food photos, a distinct card composition per purpose (meal cards, calorie ring, macro rings, filling water glass, …) |
 | Personalisation | Body profile + weight history (`/body`, `/weight`); targets from Mifflin-St Jeor with safety floors; personal water goal (30 ml/kg + activity); profile photo |
@@ -29,7 +29,7 @@
 | Food photos | Session 16, live: every built-in food shows a photo, chosen from its name. 447 kinds of food share 428 pictures in `public/food/kinds/`, all CC0 or public domain, so no credit is needed. Similar foods share one photo (section 4.8) |
 | Workouts | Session 10: `/workout` (today + week + streaks), `/workout/profile` (fitness questions), `/workout/history` (records, charts, calendar). Plans are per user, rebuilt when the profile changes, and stored in the database. Exercise demos are 3D athletes (woman or man, following the body profile's sex since session 16; three.js) with a 2D fallback; rebuilt in session 13 with realistic movement, Front/Side/Back views; since session 14 performed by realistic rigged characters (Microsoft Rocketbox), with the athletes made in code as the fallback. Admins can browse all 41 exercises at `/admin/workouts` |
 | Branding | Session 10: **Vital · Health & Fitness**, ribbon logo (`public/brand/vital-mark.png`), PNG icons, favicon and manifest. Internal ids (package name, `nt_session` cookie, `@nutritrack.local` demo logins, repo name) unchanged |
-| Source control | Git repo on GitHub (session 8). Everything up to session 16 is pushed (29 Dec 2026): `main` is the live PostgreSQL version, `workout-3d-upgrade` the same app on SQLite for the user's own folder. Secrets, the database, backups and screenshots are git-ignored |
+| Source control | Git repo on GitHub (session 8). Everything up to session 17 is pushed (30 Dec 2026): `main` is the live PostgreSQL version, `workout-3d-upgrade` the same app on SQLite for the user's own folder. Secrets, the database, backups and screenshots are git-ignored |
 
 ## 2. Decisions made by the user
 
@@ -71,6 +71,7 @@
 | Home cards (session 16) | Calories and Meals are one card. The user may undo this. |
 | Laptop layout (session 16) | Tidy at every laptop size; the phone version must not change. |
 | Food photos (session 16) | Wikimedia photos without credits, so only CC0 and public-domain files. Versions of the same food may share a photo; foods without a good photo keep the icon. |
+| Email verification (session 17) | New users must confirm their email with a code sent from Vital's own Gmail account. This replaces the session 7 decision. Accounts that already existed were left as they are and don't need a code. |
 
 ## 3. Setup
 
@@ -131,7 +132,7 @@
   - `weekly.ts`: weekly insights and the Goal Coach, which suggests target changes but never applies them
 
 ### 4.3 Auth and security
-- Middleware guards all routes except `/`, `/login` and `/signup`.
+- Middleware guards all routes except `/`, `/login`, `/signup`, `/signup/verify` and `/api/cron/keep-alive` (which checks its own secret).
   - It also excludes static assets: `_next/static`, `_next/image`, `/food/` photos, the icon and the manifest.
   - The admin area requires the admin role.
 - `requireUser()` / `requireAdmin()` run in every page and action. All queries are scoped to the signed-in user.
@@ -142,6 +143,12 @@
   - Limits: 5 failures per email and 20 per client IP, each per 15 minutes. Since session 11 the IP is used only with `TRUSTED_PROXY_HOPS`; otherwise all visitors share 100.
   - The lock is checked before the password, and a successful login clears the email's count.
   - Counts live in memory on `globalThis`.
+- **Email verification** (session 17; `src/lib/mail.ts`, `src/lib/signupToken.ts`, `src/app/actions/auth.ts`):
+  - Sign-up emails a 6-digit code that works for 15 minutes. The account is created only after the right code.
+  - Until then the sign-up is kept in an encrypted cookie (`nt_signup`) in the visitor's browser, not in the database.
+  - Limits: 5 tries per code, 5 emails per address an hour, 300 emails a day in all (under Gmail's limit). They are shared through the database on the live site, and in memory on the SQLite version.
+  - An address that already has an account gets a different email, and the page looks the same, so sign-up doesn't reveal who has an account.
+  - Without `GMAIL_USER` and `GMAIL_APP_PASSWORD`, `npm run dev` prints the code in the terminal and a production server refuses new sign-ups.
 - Meal adds carry a client key (`MealLogItem.clientKey`, unique); a repeated key returns "Already added", and another user's key is rejected. Suggestion log actions claim the row with a status-guarded `updateMany`, so a double tap logs once.
 - `changePassword` checks the current password with bcrypt and shares the login rate limiter. Since session 7 it also bumps `User.sessionVersion`: every other device's session stops working and the current device gets a fresh cookie (`signIn` in `src/lib/auth.ts`).
 - Session check (session 7): `getSession()` / `requireUser()` load the user and compare the cookie's version with `User.sessionVersion`. Because the middleware can't read the DB, it no longer bounces signed-in visitors off `/login` and `/signup`; those pages redirect themselves.
@@ -594,9 +601,32 @@ App code `a1da7a2`, `3090124` (food photos, profile banner), then `01d00d0` (Ind
 
 **Next steps**
 - Replace the weak and borrowed food photos, egg sandwich first.
-- Optional: a daily Vercel job for the keep-alive, so it also works while the PC is off.
+
+### Session 17: email verification, daily keep-alive job (30 Dec 2026)
+
+**Daily keep-alive job (live, `bef2aba`):** Vercel calls `/api/cron/keep-alive` once a day (18:30 UTC, midnight in India) and makes one small database query, so Supabase isn't paused while the PC is off. It needs `CRON_SECRET`, which is stored only on Vercel. The Windows task still runs as well.
+
+**Email verification at sign-up (live, `cf79ae7`)**
+- The user asked that people can only join with a verified email, and chose a code sent through Gmail. The first version (session 7) was removed only because no app password had been set up; this time it is.
+- New page `/signup/verify` with "Send a new code" and "Use another email". How it works and its limits: section 4.3.
+- New package: `nodemailer`. New command: `npm run mail:check` tells whether Gmail accepts the settings, and sends nothing.
+- `scripts/mail-sink.ts` is a small fake mail server, so the tests never send real email.
+- Supabase: no change and no migration. Vercel: `GMAIL_USER` and `GMAIL_APP_PASSWORD` added as private production settings.
+- Changing the Gmail account's password cancels its app passwords. Then create a new one, put it in `.env` and on Vercel, and deploy again; until then new sign-ups fail.
+
+**Log food page:** the hint line about "Ask AI" was removed.
+
+**Security review:** production packages have no known vulnerabilities, and no secrets were found in the Git history. Sign-up revealing registered emails is fixed by the change above. The other findings wait for the user's decision.
+
+**Going back:** `vital-health-fitness-mddms33nl` is the deployment from before email verification.
+
+**Next steps**
+- Decide on the open security findings.
+- Let the actions test handle a rest day.
 
 ## 6. Verification
+
+**Session 17 (release version, on a local PostgreSQL holding a copy of the local data):** unit 243/243, smoke 67, security 109, actions 60 of 61 (the rest-day check above), tsc, ESLint and production build pass; no known vulnerabilities in production packages. Headless Chrome: sign-up and code page at 390 and 1440 px. On the user's computer: a real code was received and an account created with it. **Live site after the deploy:** landing, login and sign-up load, signed-out visitors are sent to the login page, and a sign-up sent its code through Gmail and refused a wrong one. Not checked: creating an account on the live site with a real code, and the first scheduled run of the keep-alive job.
 
 **Session 16, food photos and profile banner (release version, on a local PostgreSQL holding a copy of the local data):** unit 176/176, smoke 57, actions 60, security 95, tsc, ESLint and production build pass. Headless Chrome: Home, Log food and a food page at 390 and 1366 px, Settings at 390, 820, 1366 and 1920 px, no broken photos or sideways scrolling. **Live site after the deploy:** all 428 food photos and the 3 banner pictures load, every one of the 12,794 foods in the live database has a photo, a wrong password is refused (so the app reaches Supabase), signed-out visitors are sent to the login page, and Supabase needs no migration. Not checked: signed-in pages on the live site, a real phone, Safari, Firefox.
 
@@ -759,6 +789,8 @@ git add -A; git commit -m "..."; git push   # publish to GitHub (main)
 
 Assistant: put `GEMINI_API_KEY=...` in `.env` (key from https://aistudio.google.com/apikey), then turn on AI consent in Settings → Privacy & data or on `/assistant`. Optional `GEMINI_MODEL=<name>` to change the model.
 
+Sign-up emails: put `GMAIL_USER` and `GMAIL_APP_PASSWORD` in `.env` (a Google app password from https://myaccount.google.com/apppasswords, never the normal password), then run `npm run mail:check`.
+
 Schema changes: back up the database, write the migration SQL by hand in `prisma/migrations/<timestamp>_<name>/`, test it on a local PostgreSQL, then run `npm run db:deploy` with `DATABASE_URL` and `DIRECT_URL` set to the target. Never run `prisma migrate dev` or `migrate reset` on production (they can wipe data).
 
 Registered accounts (16 Dec 2026): the two seeded ones below plus two personal Gmail accounts (addresses omitted from the public repository).
@@ -777,5 +809,7 @@ $env:NEXT_DIST_DIR = ".next-verify"; npx next build; npx next start -p 3100
 $env:SMOKE_BASE_URL = "http://localhost:3100"; $env:NEXT_DIST_DIR = ".next-verify"
 npm run smoke; npm run test:actions
 ```
+
+`test:actions` and the security test sign up new users, so they need the fake mail server: start the app with `SMTP_HOST=localhost`, `SMTP_PORT=3200`, `GMAIL_USER=test@test.local` and `GMAIL_APP_PASSWORD=test`, and give the test the same `SMTP_PORT`.
 
 See `README.md` for feature status and `docs/TEST_CHECKLIST.md` for the acceptance checklist and demo script.
