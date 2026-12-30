@@ -62,10 +62,20 @@ export const loginLimiters = {
   direct: new SharedLimiter("login-direct", { max: 100, windowMs: 15 * MIN }),
 };
 
-/** New accounts (and "email already used" answers) per hour. */
+/** Sign-up codes requested per hour. */
 export const signupLimiters = {
   byIp: new SharedLimiter("signup-ip", { max: 10, windowMs: 60 * MIN }),
   direct: new SharedLimiter("signup-direct", { max: 40, windowMs: 60 * MIN }),
+};
+
+/** Emailed sign-up codes. */
+export const signupCodeLimiters = {
+  /** One address: 5 emails an hour, so nobody's inbox can be flooded. */
+  byEmail: new SharedLimiter("signup-email", { max: 5, windowMs: 60 * MIN }),
+  /** All sign-ups together: stays under Gmail's daily sending limit. */
+  everyone: new SharedLimiter("signup-emails", { max: 300, windowMs: 24 * 60 * MIN }),
+  /** Tries per code. */
+  guesses: new SharedLimiter("signup-guess", { max: 5, windowMs: 60 * MIN }),
 };
 
 /** The limiter that fits a key from clientKeyFrom(). */

@@ -14,6 +14,7 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
 import { todayIso } from "../src/lib/dates";
+import { startMailSink } from "./mail-sink";
 import { signSession } from "../src/lib/session";
 import { assertLocalDatabase } from "./local-db";
 
@@ -99,6 +100,7 @@ async function main() {
   const A = await makeUser("a");
   const B = await makeUser("b");
   const signupEmail = `sec-signup-${stamp}@test.local`;
+  const inbox = await startMailSink();
   try {
     // Everything user B owns that user A will go after.
     const shared = await prisma.food.findFirstOrThrow({ where: { createdById: null, nutrients: { isNot: null } }, include: { servings: true, nutrients: true } });
@@ -194,8 +196,29 @@ async function main() {
     const b2 = await prisma.user.findUniqueOrThrow({ where: { id: B.user.id }, include: { goal: true, hydrationLogs: true } });
     check("a supplied userId never redirects a write to someone else", b2.name === "Sec b" && b2.goal?.energyKcal === 2222 && b2.hydrationLogs.length === 1);
     const su = await callForm(undefined, "signup", { ...evil, email: signupEmail, password: PASSWORD, name: "S" }, { page: "/signup" });
+    const signupCookie = (r: typeof su) => ({ cookie: /nt_signup=[^;]+/.exec(r.headers.get("set-cookie") ?? "")?.[0] ?? "" });
+    const confirm = (code: string, headers: Record<string, string>, extra = {}) => callForm(undefined, "verifySignup", { ...extra, code }, { page: "/signup/verify", headers });
+    const noUser = async (email: string) => !(await prisma.user.findUnique({ where: { email } }));
+    check("sign-up alone creates no account and no session", !!inbox.code(signupEmail) && !su.session && (await noUser(signupEmail)), `${su.status} ${JSON.stringify(su.result)}`);
+    await confirm(inbox.code(signupEmail) ?? "", {});
+    check("a code without its own sign-up cookie is refused", await noUser(signupEmail));
+    const done = await confirm(inbox.code(signupEmail) ?? "", signupCookie(su), evil);
     const suUser = await prisma.user.findUnique({ where: { email: signupEmail } });
-    check("sign-up with role=admin creates a normal user", suUser?.role === "user", `${su.status} ${JSON.stringify(su.result)}`);
+    check("control: the right code creates the account and signs in", !!suUser && !!done.session, `${done.status} ${JSON.stringify(done.result)}`);
+    check("sign-up with role=admin creates a normal user", suUser?.role === "user");
+    const again = await confirm(inbox.code(signupEmail) ?? "", signupCookie(su));
+    check("a used code gives no second session", !again.session, String(again.status));
+
+    const guessEmail = `sec-guess-${stamp}@test.local`;
+    const gs = await callForm(undefined, "signup", { email: guessEmail, password: PASSWORD }, { page: "/signup" });
+    const right = inbox.code(guessEmail) ?? "";
+    const wrong = right === "000000" ? "111111" : "000000";
+    await Promise.all(Array.from({ length: 8 }, () => confirm(wrong, signupCookie(gs))));
+    const late = await confirm(right, signupCookie(gs));
+    check("after 5 wrong guesses even the right code is refused", !!right && !late.session && (await noUser(guessEmail)), JSON.stringify(late.result));
+
+    const known = await callForm(undefined, "signup", { email: A.user.email, password: PASSWORD }, { page: "/signup" });
+    check("sign-up answers the same for a registered email", known.status === gs.status && known.redirect === gs.redirect && !inbox.code(A.user.email) && inbox.mails.some((m) => m.to === A.user.email), `${known.status}/${gs.status}`);
 
     section("User A against user B's data (IDOR)");
     await call(A.token, "deleteLogItem", [bLog.items[0].id]);
@@ -325,12 +348,11 @@ async function main() {
       if (r.result?.error === "Email or password is incorrect") sprayed++;
     }
     check("faking X-Forwarded-For doesn't lift the sign-in limit", sprayed < 130, `${sprayed}/130 tried`);
-    let created = 0;
     for (let i = 0; i < 60; i++) {
       await callForm(undefined, "signup", { email: `sec-flood-${i}-${stamp}@test.local`, password: PASSWORD }, { page: "/signup", headers: { "x-forwarded-for": `10.8.0.${i}` } });
     }
-    created = await prisma.user.count({ where: { email: { startsWith: "sec-flood-", endsWith: `-${stamp}@test.local` } } });
-    check("mass sign-up is limited", created < 60, `${created}/60 accounts created`);
+    const sent = inbox.mails.filter((m) => m.to.startsWith("sec-flood-")).length;
+    check("mass sign-up is limited", sent > 0 && sent < 60, `${sent}/60 emails sent`);
     const flood = await Promise.all(Array.from({ length: 60 }, () => fetch(`${BASE}/api/parse`, { method: "POST", headers: { ...cookieOf(A.token), "Content-Type": "application/json" }, body: '{"text":"idli"}' }).then((r) => ({ s: r.status, ra: r.headers.get("retry-after") }))));
     check("API flood gets 429 with Retry-After", flood.some((r) => r.s === 429 && !!r.ra), `${flood.filter((r) => r.s === 200).length}/60 served`);
     check("the limit is per user: B is unaffected", (await fetch(`${BASE}/api/parse`, { method: "POST", headers: { ...cookieOf(B.token), "Content-Type": "application/json" }, body: '{"text":"idli"}' })).status === 200);

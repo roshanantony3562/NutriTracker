@@ -10,6 +10,7 @@ import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { todayIso } from "../src/lib/dates";
 import { assertLocalDatabase } from "./local-db";
+import { startMailSink } from "./mail-sink";
 
 const BASE = process.env.SMOKE_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -64,8 +65,7 @@ async function submitForm(page: string, fields: Record<string, string>) {
   }
   for (const [k, v] of Object.entries(fields)) fd.set(k, v);
   const res = await fetch(BASE + page, { method: "POST", body: fd, headers: { cookie }, redirect: "manual" });
-  const set = res.headers.get("set-cookie");
-  if (set?.startsWith("nt_session=")) cookie = set.split(";")[0];
+  for (const set of res.headers.getSetCookie()) if (/^nt_(session|signup)=[^;]/.test(set)) cookie = set.split(";")[0];
   return { status: res.status, location: res.headers.get("location"), text: res.status === 200 ? await res.text() : "" };
 }
 
@@ -75,9 +75,13 @@ async function main() {
   const date = todayIso();
 
   // 1. Sign up (form)
-  const su = await submitForm("/signup", { email, password: "testpass123", name: "Action Test" });
+  const inbox = await startMailSink();
+  await submitForm("/signup", { email, password: "testpass123", name: "Action Test" });
+  const code = inbox.code(email);
+  check("signup emails a code and creates no account yet", !!code && cookie.startsWith("nt_signup=") && !(await prisma.user.findUnique({ where: { email } })));
+  const su = await submitForm("/signup/verify", { code: code ?? "" });
   const user = await prisma.user.findUnique({ where: { email }, include: { goal: true } });
-  check("signup creates user, hashes password, sets session", !!user && user.passwordHash !== "testpass123" && cookie.startsWith("nt_session="), `${su.status}`);
+  check("the right code creates user, hashes password, sets session", !!user && user.passwordHash !== "testpass123" && cookie.startsWith("nt_session="), `${su.status}`);
   check("new user gets general-reference goals", user?.goal?.basis === "general_reference");
   if (!user) throw new Error("signup failed");
 

@@ -47,6 +47,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
       <Field id="email" icon={Mail} label="Email address">
         <input id="email" name="email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" required className="input pl-11" autoComplete="email" placeholder="you@example.com" />
       </Field>
+      {mode === "signup" && <p className="hint">We&apos;ll email you a code to confirm this address.</p>}
       <div>
         <Field id="password" icon={Lock} label="Password">
           <input
@@ -77,7 +78,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
         </p>
       )}
       <button type="submit" className="btn-primary min-h-12 w-full text-lead" disabled={pending}>
-        {pending ? "Please wait…" : mode === "login" ? "Login" : "Create account"}
+        {pending ? "Please wait…" : mode === "login" ? "Login" : "Continue"}
       </button>
       <p className="pt-1 text-center text-sm text-muted">
         {mode === "login" ? (
