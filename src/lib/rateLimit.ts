@@ -86,6 +86,7 @@ const g = globalThis as unknown as {
   __loginLimiters?: { byEmail: FailureLimiter; byIp: FailureLimiter; direct: FailureLimiter };
   __assistantLimiter?: FailureLimiter;
   __signupLimiters?: { byIp: FailureLimiter; direct: FailureLimiter };
+  __signupCodeLimiters?: { byEmail: FailureLimiter; everyone: FailureLimiter; guesses: FailureLimiter };
 };
 
 /**
@@ -109,12 +110,24 @@ export const loginLimiters =
 
 const ONE_HOUR = 60 * 60 * 1000;
 
-/** New accounts (and "email already used" answers) per hour. */
+/** Sign-up codes requested per hour. */
 export const signupLimiters =
   g.__signupLimiters ??
   (g.__signupLimiters = {
     byIp: new FailureLimiter({ maxFailures: 10, windowMs: ONE_HOUR }),
     direct: new FailureLimiter({ maxFailures: 40, windowMs: ONE_HOUR }),
+  });
+
+/** Emailed sign-up codes. */
+export const signupCodeLimiters =
+  g.__signupCodeLimiters ??
+  (g.__signupCodeLimiters = {
+    /** One address: 5 emails an hour, so nobody's inbox can be flooded. */
+    byEmail: new FailureLimiter({ maxFailures: 5, windowMs: ONE_HOUR }),
+    /** All sign-ups together: stays under Gmail's daily sending limit. */
+    everyone: new FailureLimiter({ maxFailures: 300, windowMs: 24 * ONE_HOUR }),
+    /** Tries per code. */
+    guesses: new FailureLimiter({ maxFailures: 5, windowMs: ONE_HOUR }),
   });
 
 /** The limiter that fits a key from clientKeyFrom(). */
