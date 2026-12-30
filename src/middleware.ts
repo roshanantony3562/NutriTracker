@@ -5,7 +5,7 @@ import { SESSION_COOKIE, verifySession } from "@/lib/session";
 
 /** Open without a session. Signed-in visitors are sent on by the pages themselves (they can check
  *  the database, e.g. that the cookie isn't from before a password change; this can't). */
-const PUBLIC = ["/", "/login", "/signup"];
+const PUBLIC = ["/", "/login", "/signup", "/api/cron/keep-alive"]; // the cron route checks its own secret
 
 /** Anonymous forms (sign-in, sign-up) are tiny; photo uploads need a session. */
 const MAX_ANONYMOUS_BODY = 64 * 1024;
