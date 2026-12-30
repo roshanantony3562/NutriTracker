@@ -114,7 +114,7 @@ async function main() {
     const bReport = await prisma.foodReport.create({ data: { userId: B.user.id, foodId: shared.id, message: "security test report" } });
 
     section("Unauthenticated access");
-    for (const p of ["/api/export", "/api/avatar", "/api/foods/search?q=rice", `/api/foods/${shared.id}`]) {
+    for (const p of ["/api/export", "/api/avatar", "/api/cron/keep-alive", "/api/foods/search?q=rice", `/api/foods/${shared.id}`]) {
       const r = await get(p);
       check(`GET ${p.split("?")[0].replace(shared.id, "<id>")} → 401`, r.status === 401, String(r.status));
     }
