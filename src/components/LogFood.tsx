@@ -450,11 +450,7 @@ function FoodSearch({
             </button>
           )}
         </div>
-        <p className="hint px-1">
-          {ai === "off"
-            ? "Matches dish names, regional names (Malayalam / Hindi), cuisines and food groups."
-            : "Search by dish or regional name, or type a whole meal and tap Ask AI (or press Enter) to have Gemini split it into foods."}
-        </p>
+        {ai === "off" && <p className="hint px-1">Matches dish names, regional names (Malayalam / Hindi), cuisines and food groups.</p>}
       </div>
 
       {/* ---------- Gemini results ---------- */}
