@@ -183,6 +183,37 @@ async function main() {
       check("beginner plan stays at beginner difficulty", items.length > 0 && items.every((i) => (getExercise(i.exerciseId)?.difficulty ?? 9) <= 1));
       check("knee-stressing exercises excluded", items.every((i) => !getExercise(i.exerciseId)?.stress.includes("knee")));
       check("beginner capped at 4 training days", (plan?.sessions.filter((x) => x.kind === "workout").length ?? 0) <= 4);
+      // 6b. Programs: start, switch, leave
+      const active = () => prisma.workoutPlan.findFirstOrThrow({ where: { userId: user.id, status: "active" }, include: { sessions: { include: { exercises: true } } } });
+      const badProgram = await call("startProgram", "no-such-program");
+      check("unknown program refused", badProgram?.ok === false && !(await prisma.workoutProgram.findUnique({ where: { userId: user.id } })));
+      const started = await call("startProgram", "low-impact");
+      const onProgram = await active();
+      check("starting a program rebuilds the plan from it", started?.ok === true && onProgram.id !== plan?.id && onProgram.notes.includes("Low Impact, week 1 of 6"), onProgram.notes.slice(0, 120));
+      check("the program keeps limitations and has no jumping", onProgram.sessions.flatMap((x) => x.exercises).every((i) => !getExercise(i.exerciseId)?.stress.includes("knee") && getExercise(i.exerciseId)?.impact === "low"));
+      const progHtml = strip(await (await fetch(`${BASE}/workout/programs`, { headers: { cookie } })).text());
+      check("programs page shows every program and the current week", ["Beginner Full Body", "Fat Loss", "Muscle Building", "Strength", "Core &amp; Mobility", "You&#x27;re in week 1 of 6"].every((n) => progHtml.includes(n)));
+      await call("startProgram", "core-mobility");
+      check("switching keeps one program per person", (await prisma.workoutProgram.findMany({ where: { userId: user.id } })).map((x) => x.slug).join() === "core-mobility");
+      await call("leaveProgram");
+      check("leaving goes back to the automatic plan", !(await prisma.workoutProgram.findUnique({ where: { userId: user.id } })) && (await active()).fingerprint === plan?.fingerprint);
+
+      // 6c. Customizing: change today and one more day, refuse unsafe input, undo
+      const wd = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+      const custom = (o = {}, x = {}) => ({ weekday: wd, day: { weekday: wd, kind: "workout", title: "Test day", items: [{ slug: "push-up", phase: "main", sets: 4, reps: 9, durationSec: null, restSec: 45, ...x }], ...o } });
+      const customRows = () => prisma.workoutCustomDay.count({ where: { userId: user.id } });
+      const refused = await Promise.all([call("saveCustomDays", [custom({}, { slug: "bodyweight-squat" })]), call("saveCustomDays", [custom({ items: [] })]), call("saveCustomDays", [custom({}, { sets: 50 })]), call("saveCustomDays", "x")]);
+      check("customizing refuses unsuitable, empty and out-of-range days", refused.every((r) => r?.ok === false) && (await customRows()) === 0, JSON.stringify(refused));
+      const savedDay = await call("saveCustomDays", [custom()]);
+      const mine = await prisma.workoutSession.findUniqueOrThrow({ where: { userId_date: { userId: user.id, date } }, include: { exercises: true } });
+      check("a customized day becomes today's workout", savedDay?.ok === true && mine.title === "Test day" && mine.exercises.length === 1 && mine.exercises[0].sets === 4 && mine.exercises[0].reps === 9, JSON.stringify(savedDay));
+      const editHtml = strip(await (await fetch(`${BASE}/workout/customize`, { headers: { cookie } })).text());
+      check("customize page and workout page show the change", editHtml.includes('value="Test day"') && strip(await (await fetch(`${BASE}/workout`, { headers: { cookie } })).text()).includes("Set by you:"));
+      const exported = await (await fetch(`${BASE}/api/export`, { headers: { cookie } })).text();
+      check("data export includes customized days", exported.includes("Test day") && exported.includes("workoutCustomDays"));
+      const cleared = await call("saveCustomDays", [{ weekday: wd, day: null }]);
+      check("a customized day goes back to automatic", cleared?.ok === true && (await customRows()) === 0 && (await active()).fingerprint === plan?.fingerprint);
+
       const today = await prisma.workoutSession.findUniqueOrThrow({ where: { userId_date: { userId: user.id, date } }, include: { exercises: { orderBy: { position: "asc" } } } });
       const wkHtml = strip(await (await fetch(`${BASE}/workout`, { headers: { cookie } })).text());
       check("workout page renders today's session", wkHtml.includes(today.title.replace(/&/g, "&amp;")) || today.kind === "rest", today.title);

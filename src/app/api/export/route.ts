@@ -11,7 +11,7 @@ export async function GET() {
   const wait = await exportLimiter.take(session.userId);
   if (wait > 0) return tooMany(wait);
   const userId = session.userId;
-  const [user, goal, mealLogs, hydration, suggestions, feedback, reminders, foods, bodyProfile, weightHistory, avatar, fitnessProfile, workouts] = await Promise.all([
+  const [user, goal, mealLogs, hydration, suggestions, feedback, reminders, foods, bodyProfile, weightHistory, avatar, fitnessProfile, workoutProgram, workoutCustomDays, workouts] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -30,11 +30,13 @@ export async function GET() {
     prisma.weightEntry.findMany({ where: { userId }, orderBy: { date: "asc" } }),
     prisma.userAvatar.findUnique({ where: { userId } }),
     prisma.fitnessProfile.findUnique({ where: { userId } }),
+    prisma.workoutProgram.findUnique({ where: { userId } }),
+    prisma.workoutCustomDay.findMany({ where: { userId }, orderBy: { weekday: "asc" } }),
     prisma.workoutSession.findMany({ where: { userId }, include: { exercises: { orderBy: { position: "asc" } } }, orderBy: { date: "asc" } }),
   ]);
   const profilePhoto = avatar ? { contentType: "image/jpeg", updatedAt: avatar.updatedAt, base64: Buffer.from(avatar.data).toString("base64") } : null;
   const body = JSON.stringify(
-    { exportedAt: new Date().toISOString(), user, profilePhoto, goal, bodyProfile, weightHistory, mealLogs, hydration, fitnessProfile, workouts, suggestions, feedback, reminders, customFoods: foods },
+    { exportedAt: new Date().toISOString(), user, profilePhoto, goal, bodyProfile, weightHistory, mealLogs, hydration, fitnessProfile, workoutProgram, workoutCustomDays, workouts, suggestions, feedback, reminders, customFoods: foods },
     null,
     2,
   );

@@ -43,12 +43,14 @@ model User {
   feedback      UserFeedback[]
   reminders     Reminder[]
   recipes       Recipe[]
-  foods         Food[]         @relation("CreatedFoods")
+  foods         Food[]           @relation("CreatedFoods")
   reports       FoodReport[]
 
-  fitnessProfile  FitnessProfile?
-  workoutPlans    WorkoutPlan[]
-  workoutSessions WorkoutSession[]
+  fitnessProfile    FitnessProfile?
+  workoutPlans      WorkoutPlan[]
+  workoutProgram    WorkoutProgram?
+  workoutCustomDays WorkoutCustomDay[]
+  workoutSessions   WorkoutSession[]
 }
 
 model NutritionGoal {
@@ -367,6 +369,32 @@ model Exercise {
   equipment  String // JSON Equipment[]
   updatedAt  DateTime          @updatedAt
   items      WorkoutExercise[]
+}
+
+// The multi-week program someone follows (src/lib/workout/programs.ts). No row: the automatic plan.
+model WorkoutProgram {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug      String
+  startWeek String // Monday of week 1, YYYY-MM-DD
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// A weekday someone set up themselves; it repeats every week. No row: that day follows the automatic plan or program.
+model WorkoutCustomDay {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekday   Int // 0 Monday .. 6 Sunday
+  kind      String // workout | rest
+  title     String
+  exercises String   @default("[]") // JSON CustomItem[] (src/lib/workout/custom.ts)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, weekday])
 }
 
 // One generated week for one user. Regenerated (old one superseded) when the profile changes.

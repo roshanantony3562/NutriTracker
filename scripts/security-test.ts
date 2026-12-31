@@ -126,7 +126,7 @@ async function main() {
     }
     const anonParse = await fetch(`${BASE}/api/parse`, { method: "POST", body: '{"text":"2 idli"}' });
     check("POST /api/parse → 401", anonParse.status === 401, String(anonParse.status));
-    for (const p of ["/dashboard", "/log", "/water", "/weight", "/body", "/goals", "/insights", "/settings", "/settings/security", "/workout", "/workout/history", "/assistant", "/recipes/new", "/admin", "/admin/workouts", `/admin/food/${shared.id}`, `/food/${shared.id}`]) {
+    for (const p of ["/dashboard", "/log", "/water", "/weight", "/body", "/goals", "/insights", "/settings", "/settings/security", "/workout", "/workout/history", "/workout/customize", "/assistant", "/recipes/new", "/admin", "/admin/workouts", `/admin/food/${shared.id}`, `/food/${shared.id}`]) {
       const r = await sentTo(p, "/login");
       check(`page ${p.replace(shared.id, "<id>")} → /login at the edge, no content`, r.ok && r.viaHttp && !r.body.includes(shared.name), String(r.status));
     }

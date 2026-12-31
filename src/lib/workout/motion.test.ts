@@ -109,6 +109,9 @@ describe("exercise motion in 3D", () => {
           // Same target in the world (front view mirrors the far side around the hip).
           const world = (l: { at: [number, number] }, hx: number) => (e.anim.view === "front" && !near ? 2 * hx - l.at[0] : l.at[0]);
           if (Math.abs(world(u, p.pose.hip[0]) - world(v, q.pose.hip[0])) > 1e-3 || Math.abs(u.at[1] - v.at[1]) > 1e-3) continue;
+          // A hand swinging across the body has a target that moves out of the drawing plane.
+          const z = limb === "a" ? "za" : limb === "b" ? "zb" : limb === "l" ? "zl" : "zm";
+          if (joint === "wrist" && Math.abs((p.pose[z] ?? 0) - (q.pose[z] ?? 0)) > 1e-2) continue;
           const side = near === (e.anim.view === "side") ? "R" : "L";
           const d = p.rig.joints[`${joint}${side}`].distanceTo(q.rig.joints[`${joint}${side}`]);
           c.below(d, 0.12, () => `${name} ${joint}${side} slides @${i}`);

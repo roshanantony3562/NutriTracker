@@ -4,7 +4,9 @@
   recommendation engine filters on. This file is the source of truth; the Exercise
   table mirrors the fields the database needs (see syncExerciseCatalogue).
 */
-import { type Animation, type Bend, dir, type Keyframe, type Limb, type Pose, type Vec } from "./figure";
+import { MORE_EXERCISES } from "./exercises-more";
+import { type Animation, type Keyframe, type Pose } from "./figure";
+import { ik, rel, ARM_N, ARM_F, stand, onBall, plank, kneePlank, QUAD, SUPINE, ARMS_DOWN, HANDS_ON_HIPS, GUARD, flip, gait } from "./poses";
 import type { Equipment, Joint, Phase } from "./types";
 
 export type Pattern = "squat" | "lunge" | "hinge" | "push" | "pull" | "arms" | "shoulders" | "core" | "cardio" | "calf" | "mobility" | "stretch";
@@ -34,91 +36,6 @@ export interface ExerciseDef {
   mistakes: string[];
   safety: string[];
   anim: Animation;
-}
-
-/* ---------- Pose helpers ----------
-   Keyframes with a label are the steps people see; unlabelled ones only shape the path between them
-   (a foot clearing the floor, both feet down between steps, take-off and landing). */
-const ik = (x: number, y: number, bend: Bend = "f"): Limb => ({ at: [x, y] as Vec, bend });
-const rel = (x: number, y: number, bend: Bend = "d"): Limb => ({ rel: [x, y] as Vec, bend });
-const HIP = 48.6; // standing hip height, knees unlocked
-const ARM_N: Limb = [2, 12];
-const ARM_F: Limb = [0, 10];
-const stand = (x = 0, over: Partial<Pose> = {}): Pose => ({ hip: [x, HIP], t: 180, a: ARM_N, b: ARM_F, l: ik(x, 3), m: ik(x, 3), ...over });
-
-/** On the ball of the foot: the ankle for a foot whose flat position has its ankle at x, heel raised to `pitch` (90 = flat). */
-const onBall = (x: number, pitch: number, bend: Bend = "f"): Limb => {
-  const [f, u] = [dir(pitch), dir(pitch + 90)];
-  return ik(x + 6.4 - 6.4 * f[0] + 2 * u[0], 1 - 6.4 * f[1] + 2 * u[1], bend);
-};
-
-/** Toes tucked under in a plank: ankle height and foot angle. */
-const TUCK = { y: 7.6, foot: 8 };
-/** A straight body from the ankles at (x, y), rising at `deg` to the shoulders. */
-const line = (x: number, y: number, deg: number): Pick<Pose, "hip" | "t"> => {
-  const d = dir(90 + deg);
-  return { hip: [x + 45.9 * d[0], y + 45.9 * d[1]], t: 90 + deg };
-};
-/** Plank on straight or bent arms: hands at (hx, hy), toes tucked at x. */
-const plank = (x: number, deg: number, hx: number, hy = 1, over: Partial<Pose> = {}): Pose => ({
-  ...line(x, TUCK.y, deg),
-  a: ik(hx, hy, "b"),
-  b: ik(hx, hy, "b"),
-  l: ik(x, TUCK.y, "d"),
-  m: ik(x, TUCK.y, "d"),
-  ft: TUCK.foot,
-  gz: 0,
-  za: 1.5,
-  zb: 1.5,
-  ea: 40,
-  eb: 40,
-  ...over,
-});
-/** Push-up from the knees: the knees stay at x, thighs and trunk in one line. */
-const kneePlank = (x: number, deg: number, hx: number): Pose => {
-  const d = dir(90 + deg);
-  return { hip: [x + 23 * d[0], 3.4 + 23 * d[1]], t: 90 + deg, a: ik(hx, 1, "b"), b: ik(hx, 1, "b"), l: [deg - 90, -128], m: [deg - 90, -128], ft: -120, gz: 0, za: 1.5, zb: 1.5, ea: 40, eb: 40 };
-};
-
-/** Hands-and-knees base (bird dog, cat-cow). */
-const QUAD: Pose = { hip: [-14, 26], t: 112, h: -8, a: ik(12, 1, "b"), b: ik(12, 1, "b"), l: [0, -90], m: [0, -90], ft: -92, gz: 0, za: 0, zb: 0 };
-/** Lying on the back, head to the left, feet to the right. */
-const SUPINE: Pick<Pose, "hip" | "t" | "gz"> = { hip: [0, 8.2], t: -90, gz: 0 };
-const ARMS_DOWN: Pick<Pose, "a" | "b" | "za" | "zb"> = { a: [79, 80], b: [79, 80], za: 4, zb: 4 };
-const HANDS_ON_HIPS: Pick<Pose, "a" | "b" | "za" | "zb" | "ea" | "eb"> = { a: rel(1, -23, "b"), b: rel(1, -23, "b"), za: 0.4, zb: 0.4, ea: 62, eb: 62 };
-/** Fists by the chin. */
-const GUARD: Pick<Pose, "a" | "b" | "za" | "zb" | "ea" | "eb"> = { a: rel(12, 2), b: rel(12, 2), za: -4, zb: -4, ea: 8, eb: 8 };
-
-const swapGrip = (l: Limb): Limb => (!Array.isArray(l) && "to" in l && !("from" in l) && l.to !== "head" ? { to: l.to === "ankleN" ? "ankleF" : "ankleN", bend: l.bend } : l);
-/** The same position with left and right swapped (side view). */
-const other = (p: Pose): Pose => ({
-  ...p,
-  a: swapGrip(p.b),
-  b: swapGrip(p.a),
-  l: p.m,
-  m: p.l,
-  fl: p.fm,
-  fm: p.fl,
-  za: p.zb,
-  zb: p.za,
-  ea: p.eb,
-  eb: p.ea,
-  zl: p.zm,
-  zm: p.zl,
-  kl: p.km,
-  km: p.kl,
-  sw: p.sw === undefined ? undefined : -p.sw,
-  tw: p.tw === undefined ? undefined : -p.tw,
-  pw: p.pw === undefined ? undefined : -p.pw,
-  rl: p.rl === undefined ? undefined : -p.rl,
-});
-const flip = (f: Keyframe, label?: string): Keyframe => ({ ...f, label: label ?? f.label, pose: other(f.pose) });
-
-/** Stepping on the spot: one knee up over a planted foot, both feet down, then the other side. */
-function gait(up: Pose, down: Pose, lift: number, drop: number, hold: number, labels: [string, string]): Keyframe[] {
-  const top: Keyframe = { pose: up, label: labels[0], move: lift, hold };
-  const mid: Keyframe = { pose: down, move: drop, hold: 0 };
-  return [top, mid, flip(top, labels[1]), flip(mid)];
 }
 
 export const EXERCISES: ExerciseDef[] = [
@@ -816,10 +733,10 @@ export const EXERCISES: ExerciseDef[] = [
       view: "side",
       highlight: ["arms"],
       hands: { planted: "floor" },
-      props: [{ kind: "box", x: 20, w: 24, h: 22, label: "bench" }],
+      props: [{ kind: "box", x: 19, w: 20, h: 22, label: "bench", look: "bench" }],
       frames: [
-        { pose: plank(-26.5, 42, 25, 22), label: "Hands on the edge, body straight", move: 800, hold: 250 },
-        { pose: plank(-26.5, 25, 25, 22), label: "Lower the chest to the edge", move: 1000, hold: 300 },
+        { pose: plank(-35, 42, 25, 22), label: "Hands on the edge, body straight", move: 800, hold: 250 },
+        { pose: plank(-35, 23, 25, 22), label: "Lower the chest to the edge", move: 1000, hold: 300 },
       ],
     },
   },
@@ -950,10 +867,10 @@ export const EXERCISES: ExerciseDef[] = [
       view: "side",
       highlight: ["arms"],
       hands: { planted: "floor" },
-      props: [{ kind: "box", x: -37, w: 20, h: 22, label: "chair" }],
+      props: [{ kind: "box", x: -37, w: 20, h: 22, label: "chair", look: "chair" }],
       frames: [
-        { pose: { hip: [-8.5, 29], t: 180, a: ik(-19, 22, "b"), b: ik(-19, 22, "b"), za: 0, zb: 0, ea: 4, eb: 4, l: ik(15, 3, "u"), m: ik(15, 3, "u"), gz: 0.8 }, label: "Hands on the edge, arms straight", move: 800, hold: 250 },
-        { pose: { hip: [-7, 16.5], t: 177, a: ik(-19, 22, "b"), b: ik(-19, 22, "b"), za: 0, zb: 0, ea: 4, eb: 4, l: ik(15, 3, "u"), m: ik(15, 3, "u"), gz: 0.8 }, label: "Bend the elbows straight back", move: 1000, hold: 300 },
+        { pose: { hip: [-8, 21], t: 180, a: ik(-18.5, 22, "b"), b: ik(-18.5, 22, "b"), za: 0, zb: 0, ea: 4, eb: 4, l: ik(15, 3, "u"), m: ik(15, 3, "u"), gz: 0.8 }, label: "Hands on the edge, arms straight", move: 800, hold: 250 },
+        { pose: { hip: [-7.5, 14], t: 179, a: ik(-18.5, 22, "b"), b: ik(-18.5, 22, "b"), za: 0, zb: 0, ea: 4, eb: 4, l: ik(15, 3, "u"), m: ik(15, 3, "u"), gz: 0.8 }, label: "Bend the elbows straight back", move: 1000, hold: 300 },
       ],
     },
   },
@@ -1210,8 +1127,8 @@ export const EXERCISES: ExerciseDef[] = [
     tempo: 2.5,
     instructions: [
       "Lie on your back with knees bent and feet flat.",
-      "Reach your hands towards your knees.",
-      "Curl your head and shoulders off the floor using your abs.",
+      "Rest your fingertips behind your head, elbows wide.",
+      "Curl your head and shoulder blades off the floor using your abs. Your lower back stays down.",
       "Lower slowly back down.",
     ],
     mistakes: ["Pulling on the neck", "Using momentum to sit all the way up", "Tucking the chin hard into the chest"],
@@ -1221,8 +1138,8 @@ export const EXERCISES: ExerciseDef[] = [
       highlight: ["torso"],
       props: [{ kind: "mat" }],
       frames: [
-        { pose: { ...SUPINE, a: [84, 88], b: [84, 88], za: 1.5, zb: 1.5, l: ik(22, 3, "u"), m: ik(22, 3, "u") }, label: "Lie back, knees bent", move: 950, hold: 250 },
-        { pose: { hip: [0, 8.2], t: -107, c: 4.5, h: -12, gz: 0, a: [97, 99], b: [97, 99], za: 0.5, zb: 0.5, l: ik(22, 3, "u"), m: ik(22, 3, "u") }, label: "Curl the shoulders up", move: 750, hold: 400 },
+        { pose: { ...SUPINE, a: rel(-11, -0.5, "u"), b: rel(-11, -0.5, "u"), za: -3.2, zb: -3.2, ea: 74, eb: 74, l: ik(22, 3, "u"), m: ik(22, 3, "u") }, label: "Lie back, knees bent", move: 950, hold: 250 },
+        { pose: { hip: [0, 8.2], t: -110, c: 7, h: -14, gz: 0, a: rel(-10.2, 5, "u"), b: rel(-10.2, 5, "u"), za: -3.2, zb: -3.2, ea: 66, eb: 66, l: ik(22, 3, "u"), m: ik(22, 3, "u") }, label: "Curl the shoulders up", move: 750, hold: 400 },
       ],
     },
   },
@@ -1255,7 +1172,7 @@ export const EXERCISES: ExerciseDef[] = [
       props: [{ kind: "mat" }],
       frames: (() => {
         const twist: Keyframe = {
-          pose: { hip: [0, 8.4], t: -115, c: 4, h: -10, gz: 0, a: rel(-9, 9, "u"), b: rel(-8, 10, "u"), za: -3, zb: -3, ea: 78, eb: 60, l: [-146, 92], m: [103, 101], fl: 140, fm: 130, tw: -26, pw: -4 },
+          pose: { hip: [0, 8.4], t: -115, c: 4, h: -10, gz: 0, a: rel(-8.5, 9.8, "u"), b: rel(-12, 2.6, "u"), za: -3, zb: -3, ea: 74, eb: 50, l: [-152, 92], m: [103, 101], fl: 140, fm: 130, tw: -32, pw: -5 },
           label: "Knee in, elbow to the opposite knee",
           move: 850,
           hold: 220,
@@ -1547,6 +1464,7 @@ export const EXERCISES: ExerciseDef[] = [
       })(),
     },
   },
+  ...MORE_EXERCISES,
 ];
 
 const BY_SLUG = new Map(EXERCISES.map((e) => [e.slug, e]));

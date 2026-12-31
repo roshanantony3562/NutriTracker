@@ -86,7 +86,7 @@ export function FitnessProfileForm({ values, setup = false }: { values: FitnessF
 
       <fieldset>
         <legend className="mb-1 text-ui font-semibold text-ink">Equipment you have</legend>
-        <p className="mb-2 text-small text-muted">Leave both unticked for bodyweight-only workouts.</p>
+        <p className="mb-2 text-small text-muted">Leave all unticked for bodyweight-only workouts.</p>
         <div className="flex flex-wrap gap-2">
           {EQUIPMENT.map((q) => (
             <label key={q} className={`pick ${PICK}`}>

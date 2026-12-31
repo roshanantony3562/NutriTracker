@@ -10,7 +10,8 @@ import { requireUser } from "@/lib/auth";
 import { addDays, formatDay, shortWeekday, todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { weekStartOf } from "@/lib/workout/engine";
-import { ensureCurrentWeek, getDemoCharacter, getPlanExplanation, getSessionByDate, getSessionsLite, getWorkoutProfile } from "@/lib/workout/data";
+import { WEEKDAYS } from "@/lib/workout/custom";
+import { ensureCurrentWeek, getCustomDays, getDemoCharacter, getFollowing, getPlanExplanation, getSessionByDate, getSessionsLite, getWorkoutProfile } from "@/lib/workout/data";
 import { type SessionLite, isWorkoutDone, streaks, summarise } from "@/lib/workout/stats";
 import { FITNESS_GOAL_LABEL } from "@/lib/workout/types";
 
@@ -25,12 +26,14 @@ export default async function WorkoutPage() {
   const today = todayIso();
   const weekStart = weekStartOf(today);
   const weekEnd = addDays(weekStart, 6);
-  const [session, history, why, body, character] = await Promise.all([
+  const [session, history, why, body, character, following, custom] = await Promise.all([
     getSessionByDate(user.id, today),
     getSessionsLite(user.id, addDays(today, -400), weekEnd),
     getPlanExplanation(user.id),
     prisma.bodyProfile.findUnique({ where: { userId: user.id }, select: { id: true } }),
     getDemoCharacter(user.id),
+    getFollowing(user.id),
+    getCustomDays(user.id),
   ]);
   const byDate = new Map(history.map((s) => [s.date, s]));
   const { current, longest } = streaks(history, today);
@@ -42,7 +45,7 @@ export default async function WorkoutPage() {
     <div className="space-y-6">
       <PageHeader
         title="Workout"
-        sub={`Your ${FITNESS_GOAL_LABEL[profile.fitnessGoal].toLowerCase()} plan, built from your profile and adjusted as it changes.`}
+        sub={following?.now ? `${following.program.name}, week ${following.now.week} of ${following.program.weeks}, fitted to your profile.` : `Your ${FITNESS_GOAL_LABEL[profile.fitnessGoal].toLowerCase()} plan, built from your profile and adjusted as it changes.`}
         action={
           <Link href="/workout/profile" aria-label="Workout preferences" className="flex h-11 w-11 items-center justify-center rounded-full text-accent-deep hover:bg-accent-soft md:h-auto md:w-auto md:gap-1.5 md:px-3 md:py-2 md:text-ui md:font-semibold">
             <Settings2 size={20} strokeWidth={2.2} aria-hidden />
@@ -92,6 +95,33 @@ export default async function WorkoutPage() {
                 {week.activeMinutes} min active · {week.exercisesDone} exercises · ≈{week.kcal} kcal <span className="whitespace-nowrap">(estimate)</span>
               </p>
             </div>
+            <Link href="/workout/customize" className="btn-secondary mt-4 w-full">
+              Customize my plan
+            </Link>
+            {custom.length > 0 && <p className="mt-2 text-small leading-snug text-muted">Set by you: {custom.map((c) => WEEKDAYS[c.weekday]).join(", ")}</p>}
+          </section>
+
+          {/* ---------- Program ---------- */}
+          <section aria-labelledby="program-h" className="card p-5">
+            <SectionHead id="program-h" action={<Link href="/workout/programs">{following?.now ? "Change →" : "See all →"}</Link>}>
+              {following?.now ? following.program.name : "Workout programs"}
+            </SectionHead>
+            {following?.now ? (
+              <>
+                <p className="text-ui leading-snug text-ink">
+                  Week {following.now.week} of {following.program.weeks}: <b className="font-semibold">{following.now.block.name}</b>
+                </p>
+                <ol className="mt-3 flex gap-1" aria-hidden>
+                  {Array.from({ length: following.program.weeks }, (_, i) => (
+                    <li key={i} className={`h-2 flex-1 rounded-full ${i + 1 < following.now!.week ? "bg-accent" : i + 1 === following.now!.week ? "bg-cta" : "bg-line"}`} />
+                  ))}
+                </ol>
+              </>
+            ) : (
+              <p className="text-ui leading-snug text-muted">
+                {following ? `You finished ${following.program.name}. ` : ""}Follow a 4 to 8 week plan for strength, muscle, fat loss, core or low impact, or keep your automatic plan.
+              </p>
+            )}
           </section>
 
           {/* ---------- Streaks ---------- */}

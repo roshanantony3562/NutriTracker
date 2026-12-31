@@ -29,6 +29,7 @@ export const FIGURE_COLORS = {
   ground: "#d8d4cf",
   prop: "#f1efec",
   propLine: "#c9c3bd",
+  band: "#d9472b",
   mat: "#e9f5d0",
   shadow: "rgba(16,27,45,0.12)",
   weight: "#3a4256",
@@ -183,12 +184,15 @@ export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [n
   out.push({ k: "line", d: [[4, VIEW.ground + 2], [VIEW.w - 4, VIEW.ground + 2]], w: 1.5, c: C.ground });
   out.push({ k: "ellipse", at: [v(sk.hip)[0], VIEW.ground + 2], rx: 26, ry: 3, fill: C.shadow });
   for (const pr of anim.props ?? []) {
-    if (pr.kind === "box") {
+    if (pr.kind === "box" || pr.kind === "bench") {
       const tl = v([pr.x, pr.h]);
       out.push({ k: "rect", x: tl[0], y: tl[1], w: pr.w, h: pr.h + 2, fill: C.prop, stroke: C.propLine, rx: 2.5 });
     } else if (pr.kind === "wall") {
       const top = v([pr.x, 112]);
       out.push({ k: "rect", x: top[0] - 3, y: top[1], w: 6, h: VIEW.ground + 2 - top[1], fill: C.prop, stroke: C.propLine, rx: 1.5 });
+    } else if (pr.kind === "bar") {
+      const half = anim.view === "front" ? 34 : 1.2;
+      out.push({ k: "line", d: [v([pr.x - half, pr.y]), v([pr.x + half, pr.y])], w: 3.2, c: C.weight });
     }
   }
 
@@ -254,6 +258,22 @@ export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [n
       { k: "rect", x: x - 7, y: y - 3.8, w: 3.4, h: 7.6, fill: C.weightEnd, rx: 1 },
       { k: "rect", x: x + 3.6, y: y - 3.8, w: 3.4, h: 7.6, fill: C.weightEnd, rx: 1 },
     );
+  };
+
+  const elastic = () => {
+    if (!anim.band) return;
+    const [n, f] = [v(sk.wristN), v(sk.wristF)];
+    const line = (a: Vec, b: Vec) => out.push({ k: "line", d: [a, b], w: 1.8, c: C.band });
+    if (anim.band === "hands") line(n, f);
+    else if (anim.band === "back") {
+      const back = v(lerp(sk.hip, sk.neck, 0.78));
+      line(n, back);
+      line(back, f);
+    }
+    else {
+      line(n, v([sk.ankleN[0], sk.ankleN[1] - 2]));
+      line(f, v([sk.ankleF[0], sk.ankleF[1] - 2]));
+    }
   };
 
   /* ---------- head ---------- */
@@ -399,6 +419,7 @@ export function drawFigure(sk: Skeleton, anim: Animation, cx: number, extent: [n
     const headAt = add(sk.neck, up, HEAD_R + 2.4);
     if (Math.hypot(sk.wristN[0] - headAt[0], sk.wristN[1] - headAt[1]) < HEAD_R + 4) head(true);
   }
+  elastic();
   return out;
 }
 

@@ -13,7 +13,7 @@ import { athleteGeometry, prepareAthlete as modelAthlete } from "./body3d";
 import { type Animation, buildSkeleton, cycleLength, extentX, type Pose, poseAt } from "./figure";
 import { ATHLETE_MODELS } from "./models";
 import type { Character } from "./render";
-import { BONES, restRig, type RigPose, SCALE, solveRig } from "./rig";
+import { BONES, gripOffset, restRig, type RigPose, SCALE, solveRig } from "./rig";
 
 /** Rigged models that loaded; any character without one uses the built-in athlete. */
 const models = new Map<Character, (c: Character) => Performer>();
@@ -66,6 +66,7 @@ function makeMaterials() {
       athlete,
       weight: std("#8d97ab", { roughness: 0.28, metalness: 0.75 }),
       weightEnd: std("#2a3142", { roughness: 0.5, metalness: 0.1 }),
+      band: std("#d9472b", { roughness: 0.7 }),
       prop: std("#e9e2da", { roughness: 0.85 }),
       wall: std("#e3e0dc", { roughness: 0.9, transparent: true }),
       mat: std("#7f9a94", { roughness: 0.95 }),
@@ -90,7 +91,7 @@ interface Performer {
   readonly group: THREE.Group;
   /** Moves the body, and returns where its hands really are. `breath` runs from -1 (out) to 1 (in). */
   pose(rig: RigPose, breath: number): RigPose;
-  grip(closed: boolean): void;
+  grip(right: boolean, left: boolean): void;
   /** The top of the head, for bodies that differ in height from the exercise skeleton. */
   top?(): THREE.Vector3;
   dispose(): void;
@@ -126,9 +127,9 @@ class Dumbbells {
     const size = character === "female" ? 0.9 : 1.05;
     (["R", "L"] as const).forEach((s, i) => {
       const bell = this.bells[i];
-      bell.visible = !!anim.dumbbells && !(anim.goblet && i === 1);
+      bell.visible = !!anim.dumbbells && !((anim.goblet || anim.oneBell) && i === 1);
       const h = rig.bones[`hand${s}`];
-      bell.position.set(0, 4.0 * size, (s === "R" ? 1.5 : -1.5) * size).applyQuaternion(h.rot).add(h.pos).multiplyScalar(S);
+      bell.position.copy(gripOffset(s, character)).applyQuaternion(h.rot).add(h.pos).multiplyScalar(S);
       bell.quaternion.copy(h.rot);
     });
     if (anim.goblet) {
@@ -144,6 +145,88 @@ class Dumbbells {
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
     });
+  }
+}
+
+/** A resistance band, stretched between the hands, up from under the feet, or round the back. */
+class Band {
+  readonly group = new THREE.Group();
+  private readonly parts: THREE.Mesh[] = [];
+
+  constructor(m: Mats["all"]) {
+    const g = new THREE.CylinderGeometry(0.5 * S, 0.5 * S, 1, 8);
+    for (let i = 0; i < 4; i++) {
+      const p = new THREE.Mesh(g, m.band);
+      p.castShadow = true;
+      p.visible = false;
+      this.parts.push(p);
+      this.group.add(p);
+    }
+  }
+
+  hold(rig: RigPose, anim: Animation) {
+    const b = rig.bones;
+    const [r, l] = (["R", "L"] as const).map((s) => new THREE.Vector3(0, 4, 0).applyQuaternion(b[`hand${s}`].rot).add(b[`hand${s}`].pos));
+    const lines: [THREE.Vector3, THREE.Vector3][] = [];
+    const path = (pts: THREE.Vector3[]) => pts.slice(1).forEach((p, i) => lines.push([pts[i], p]));
+    if (anim.band === "hands") lines.push([r, l]);
+    else if (anim.band === "feet") {
+      // From the outer edge of each foot up to the hand, round the outside of whatever is in the way.
+      const [fr, fl] = (["R", "L"] as const).map((s) => new THREE.Vector3(0, -2.4, 3).applyQuaternion(b[`foot${s}`].rot).add(b[`foot${s}`].pos).add(new THREE.Vector3(0, 0, s === "R" ? 3.4 : -3.4)).setY(0.6));
+      path(this.around(fr, r, "R", rig));
+      path(this.around(fl, l, "L", rig));
+      lines.push([fr, fl]);
+    } else if (anim.band === "back") {
+      // Round the shoulder blades from armpit to armpit, then straight to the hands.
+      const back = Array.from({ length: 13 }, (_, i) => {
+        const t = (Math.PI * i) / 12;
+        return new THREE.Vector3(-0.5 - 7.6 * Math.sin(t), 4, 10 * Math.cos(t)).applyQuaternion(b.chest.rot).add(b.chest.pos);
+      });
+      path([r, ...back, l]);
+    }
+    while (this.parts.length < lines.length) {
+      const p = this.parts[0].clone();
+      this.parts.push(p);
+      this.group.add(p);
+    }
+    this.parts.forEach((p, i) => {
+      p.visible = i < lines.length;
+      if (!p.visible) return;
+      const [from, to] = lines[i];
+      const d = to.clone().sub(from);
+      p.position.copy(from).addScaledVector(d, 0.5).multiplyScalar(S);
+      p.scale.set(1, Math.max(0.01, d.length() * S), 1);
+      p.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    });
+  }
+
+  /** A straight pull from a foot to a hand, moved sideways where a leg or the trunk would be inside it. */
+  private around(from: THREE.Vector3, to: THREE.Vector3, s: "R" | "L", { bones: b, joints: j }: RigPose): THREE.Vector3[] {
+    const sign = s === "R" ? 1 : -1;
+    const chest = new THREE.Vector3(0, 8, 0).applyQuaternion(b.chest.rot).add(b.chest.pos);
+    const solid: [THREE.Vector3, THREE.Vector3, number, number][] = [
+      [j[`hip${s}`], j[`knee${s}`], 6.2, 6],
+      [j[`knee${s}`], j[`ankle${s}`], 5, 4.8],
+      [b.pelvis.pos, chest, 7.5, 9.5],
+    ];
+    const n = 16;
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const t = i / n;
+      const p = from.clone().lerp(to, t);
+      let push = 0;
+      for (const [a, c, deep, wide] of solid) {
+        const [dx, dy] = [c.x - a.x, c.y - a.y];
+        const k = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        const off = Math.hypot(p.x - a.x - dx * k, p.y - a.y - dy * k) / deep;
+        if (off < 1) push = Math.max(push, sign * (a.z + (c.z - a.z) * k - p.z) + wide * Math.sqrt(1 - off * off));
+      }
+      p.z += sign * push * Math.min(1, 5 * t, 5 * (1 - t));
+      return p;
+    });
+  }
+
+  dispose() {
+    this.parts[0].geometry.dispose();
   }
 }
 
@@ -187,7 +270,8 @@ class Athlete implements Performer {
     return rig;
   }
 
-  grip(closed: boolean) {
+  grip(right: boolean, left: boolean) {
+    const closed = right && left;
     this.fists.visible = closed;
     this.open.visible = !closed;
   }
@@ -242,6 +326,7 @@ export class AthleteScene {
   private controls: OrbitControls | null = null;
   private athlete: Performer | null = null;
   private readonly bells: Dumbbells;
+  private readonly band: Band;
   private readonly walls: THREE.Mesh[] = [];
   private anim: Animation | null = null;
   private cx = 0;
@@ -290,7 +375,8 @@ export class AthleteScene {
     this.floor.rotation.x = -Math.PI / 2;
     this.floor.receiveShadow = true;
     this.bells = new Dumbbells(this.mats.all);
-    this.scene.add(this.floor, this.props, this.bells.group);
+    this.band = new Band(this.mats.all);
+    this.scene.add(this.floor, this.props, this.bells.group, this.band.group);
 
     if (opts.interactive) {
       this.controls = new OrbitControls(this.camera, canvas);
@@ -363,8 +449,46 @@ export class AthleteScene {
     };
     for (const pr of anim.props ?? []) {
       if (pr.kind === "mat") box(hi - lo + 18, 0.5, 34, 0, 0.05, 0, matMat);
-      else if (pr.kind === "box") box(pr.w, pr.h, 34, pr.x + pr.w / 2 - this.cx, pr.h / 2, 0, prop);
-      else if (pr.kind === "wall") this.walls.push(box(3, 104, 52, pr.x + (pr.x > 0 ? 1.5 : -1.5) - this.cx, 52, 0, wall));
+      else if (pr.kind === "box" && pr.look === "bench") {
+        const mid = pr.x + pr.w / 2 - this.cx;
+        box(pr.w, 4, 50, mid, pr.h - 2, 0, this.mats.all.weightEnd);
+        for (const z of [-18, 18]) {
+          box(3, pr.h - 4, 3, mid, (pr.h - 4) / 2, z, this.mats.all.weight);
+          box(pr.w, 1.6, 3, mid, 0.8, z, this.mats.all.weight);
+        }
+      } else if (pr.kind === "box" && pr.look === "chair") {
+        const x = pr.x - this.cx;
+        box(pr.w, 2.6, 30, x + pr.w / 2, pr.h - 1.3, 0, prop);
+        for (const z of [-13, 13]) {
+          box(2.4, pr.h - 2.6, 2.4, x + pr.w - 1.6, (pr.h - 2.6) / 2, z, prop);
+          box(2.4, pr.h + 25, 2.4, x + 1.2, (pr.h + 25) / 2, z, prop);
+        }
+        for (const y of [11, 21]) box(1.6, 6, 26, x + 1.2, pr.h + y, 0, prop);
+      } else if (pr.kind === "box") box(pr.w, pr.h, 34, pr.x + pr.w / 2 - this.cx, pr.h / 2, 0, prop);
+      else if (pr.kind === "bench") {
+        const [mid, z] = [pr.x + pr.w / 2 - this.cx, -8];
+        box(pr.w, 4, 15, mid, pr.h - 2, z, this.mats.all.weightEnd);
+        for (const x of [-pr.w / 2 + 7, pr.w / 2 - 7]) {
+          box(3, pr.h - 4, 3, mid + x, (pr.h - 4) / 2, z, this.mats.all.weight);
+          box(3, 1.6, 17, mid + x, 0.8, z, this.mats.all.weight);
+        }
+      } else if (pr.kind === "bar") {
+        // Runs across the body, whichever way the exercise is drawn.
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.8 * S, 0.8 * S, 66 * S, 16), this.mats.all.weight);
+        bar.rotation.x = Math.PI / 2;
+        bar.position.set(side ? (pr.x - this.cx) * S : 0, pr.y * S, 0);
+        bar.castShadow = true;
+        this.props.add(bar);
+        // On two posts with feet, so it is plain what it hangs from.
+        for (const z of [-33, 33]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(1.1 * S, 1.1 * S, (pr.y + 2) * S, 14), this.mats.all.weightEnd);
+          post.position.set(bar.position.x, ((pr.y + 2) / 2) * S, z * S);
+          post.castShadow = true;
+          this.props.add(post);
+          box(26, 1.6, 3, bar.position.x / S, 0.8, z, this.mats.all.weightEnd);
+          reachPts.push(new THREE.Vector3(bar.position.x, (pr.y + 3) * S, z * S), new THREE.Vector3(bar.position.x, 0, z * S));
+        }
+      } else if (pr.kind === "wall") this.walls.push(box(3, 104, 52, pr.x + (pr.x > 0 ? 1.5 : -1.5) - this.cx, 52, 0, wall));
     }
     const r = Math.max(width, 3.4) * 0.78;
     this.floor.scale.set(r, r, 1);
@@ -372,7 +496,7 @@ export class AthleteScene {
     // Camera: three-quarter view (side exercises from the near side, front ones from the front).
     // A wall in front of the athlete would hide the hands, so those are seen from slightly behind.
     const facingWall = anim.props?.some((p) => p.kind === "wall" && p.x > 0);
-    const dir = side ? new THREE.Vector3(facingWall ? -0.5 : 0.62, 0.24, 1).normalize() : new THREE.Vector3(1, 0.2, 0.36).normalize();
+    const dir = anim.quarter ? new THREE.Vector3(1, 0.42, 0.85).normalize() : side ? new THREE.Vector3(facingWall ? -0.5 : 0.62, 0.24, 1).normalize() : new THREE.Vector3(1, 0.2, 0.36).normalize();
     this.home.target.set(0, top / 2, 0);
     this.reach = reachPts;
     this.fit(dir, this.home.position);
@@ -438,8 +562,11 @@ export class AthleteScene {
   private place(pose: Pose, breath: number, drag?: THREE.Vector3) {
     if (!this.anim || !this.athlete) return;
     const rig = solveRig(pose, { view: this.anim.view, character: this.athlete.character, cx: this.cx, hands: this.anim.hands, props: this.anim.props, armCircles: this.anim.armCircles, drag });
-    this.athlete.grip(!!this.anim.dumbbells || !!this.anim.hands?.fist);
-    this.bells.hold(this.athlete.pose(rig, breath), this.anim, this.athlete.character);
+    const closed = !!this.anim.dumbbells || !!this.anim.band || !!this.anim.hands?.fist;
+    this.athlete.grip(closed, closed && !this.anim.oneBell);
+    const held = this.athlete.pose(rig, breath);
+    this.bells.hold(held, this.anim, this.athlete.character);
+    this.band.hold(held, this.anim);
   }
 
   resize(w: number, h: number) {
@@ -520,7 +647,8 @@ export class AthleteScene {
     this.controls?.dispose();
     this.athlete?.dispose();
     this.bells.dispose();
-    this.floor.geometry.dispose();
+    this.band.dispose();
+this.floor.geometry.dispose();
     for (const c of this.props.children) if (c instanceof THREE.Mesh) c.geometry.dispose();
     for (const mat of Object.values(this.mats.all)) mat.dispose();
     this.env.dispose();

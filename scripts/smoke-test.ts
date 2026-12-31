@@ -53,6 +53,8 @@ async function main() {
     ["/dashboard", "Water"],
     ["/log", "Log Food"],
     ["/workout/profile?setup=1", "Set up your workouts"],
+    ["/workout/customize", "/workout"],
+    ["/workout/programs", "/workout"], // the programs, or the setup questions first
     ["/water", "Water"],
     ["/insights", "Nutrition Analytics"],
     ["/goals", "Your Goals"],

@@ -16,7 +16,9 @@
 */
 import { addDays } from "@/lib/dates";
 import type { ActivityLevel, Sex } from "@/lib/nutrition/personal";
-import { EXERCISES, type ExerciseDef, type Pattern } from "./exercises";
+import { type CustomDay, type CustomItem, WEEKDAYS } from "./custom";
+import { EXERCISES, type ExerciseDef, getExercise, type Pattern } from "./exercises";
+import type { ProgramWeek } from "./programs";
 import {
   EXPERIENCE_LABEL,
   type Equipment,
@@ -60,7 +62,7 @@ export interface PlannedExercise {
   estKcal: number;
 }
 
-export type Focus = "full_body" | "upper" | "lower" | "cardio_core" | "circuit" | "endurance" | "recovery";
+export type Focus = "full_body" | "upper" | "lower" | "cardio_core" | "circuit" | "endurance" | "core_mobility" | "recovery";
 
 export interface PlannedDay {
   date: string;
@@ -94,6 +96,7 @@ const FOCUS: Record<Focus, { title: string; slots: Pattern[] }> = {
   cardio_core: { title: "Cardio & core", slots: ["cardio", "core", "cardio", "core", "cardio", "core", "cardio", "core"] },
   circuit: { title: "Fat-burn circuit", slots: ["cardio", "squat", "push", "cardio", "lunge", "core", "cardio", "hinge", "pull", "cardio"] },
   endurance: { title: "Endurance intervals", slots: ["cardio", "squat", "cardio", "push", "cardio", "lunge", "core", "cardio", "hinge"] },
+  core_mobility: { title: "Core & mobility", slots: ["core", "mobility", "core", "stretch", "core", "mobility", "core", "stretch"] },
   recovery: { title: "Rest & recover", slots: [] },
 };
 
@@ -138,7 +141,7 @@ const MAX_DAYS: Record<Experience, number> = { beginner: 4, intermediate: 5, adv
 const MAX_DIFFICULTY: Record<Experience, 1 | 2 | 3> = { beginner: 1, intermediate: 2, advanced: 3 };
 
 /** Movements avoided with a heart or blood-pressure condition (head-down or long breath-holding isometrics). */
-const HEART_AVOID = new Set(["pike-push-up", "wall-sit", "burpees"]);
+const HEART_AVOID = new Set(["pike-push-up", "wall-sit", "burpees", "decline-push-up", "downward-dog", "hollow-hold", "dead-hang"]);
 
 const TRANSITION_SEC = 10;
 const REST_MET = 1.3;
@@ -236,6 +239,20 @@ export function deriveSettings(p: WorkoutProfile, progressStep = 0): Settings {
   return { days, maxDifficulty, preferredDifficulty, lowImpact, lowImpactReasons, sets, reps, time, rest, intensity, bmi };
 }
 
+/**
+ * Settings for one week of a program. The program sets the work; everything about the person (level, impact, fewer sets and longer
+ * rests with a heart condition or in pregnancy, fewer days while starting out) stays in force.
+ */
+export function programSettings(p: WorkoutProfile, { program, block }: ProgramWeek): Settings {
+  const s = deriveSettings({ ...p, fitnessGoal: program.goal, daysPerWeek: program.days });
+  const lim = new Set(p.limitations);
+  const careful = lim.has("heart") || lim.has("pregnancy");
+  const sets = Math.min(block.sets, careful || p.activityLevel === "sedentary" ? 2 : p.experience === "beginner" ? 3 : 5);
+  const rest = block.rest + (careful ? 15 : 0) + (p.age !== null && p.age >= 50 ? 15 : 0);
+  const lowImpactReasons = program.lowImpact && !s.lowImpact ? ["this program has no jumping"] : s.lowImpactReasons;
+  return { ...s, sets, reps: block.reps, time: block.time, rest, lowImpact: s.lowImpact || !!program.lowImpact, lowImpactReasons, intensity: program.lowImpact ? "low" : s.intensity };
+}
+
 /** Hard safety and practicality rules: an exercise failing any of them is never recommended. */
 export function isAllowed(e: ExerciseDef, p: WorkoutProfile, s: Settings): boolean {
   const lim = new Set(p.limitations);
@@ -273,7 +290,11 @@ function prescribe(e: ExerciseDef, phase: Phase, s: Settings, weightKg: number, 
     if (isTime) duration = e.patterns.includes("cardio") ? s.time : Math.max(20, s.time - 5);
     else reps = e.perSide ? Math.max(5, Math.round(s.reps * 0.7)) : s.reps;
   }
-  const restSec = phase === "main" ? s.rest : 0;
+  return priced(e, phase, sets, reps, duration, phase === "main" ? s.rest : 0, weightKg);
+}
+
+/** Adds the time and calorie estimates to a prescription. */
+function priced(e: ExerciseDef, phase: Phase, sets: number, reps: number | null, duration: number | null, restSec: number, weightKg: number): PlannedExercise {
   const work = workSeconds(e, reps, duration) * sets;
   const rests = restSec * sets;
   return {
@@ -359,7 +380,7 @@ export function buildSession(p: WorkoutProfile, s: Settings, focus: Focus, date:
     const strengthDay = focus === "full_body" || focus === "upper" || focus === "lower";
     const pool = allowed.filter(
       // On strength days a cardio move never fills a strength slot (shadow boxing is not a shoulder exercise).
-      (e) => e.phases.includes("main") && e.patterns.includes(pattern) && !(strengthDay && pattern !== "cardio" && e.patterns.includes("cardio")),
+      (e) => (e.phases.includes("main") || (focus === "core_mobility" && (pattern === "mobility" || pattern === "stretch"))) && e.patterns.includes(pattern) && !(strengthDay && pattern !== "cardio" && e.patterns.includes("cardio")),
     );
     const e = choose(pool, s, `${seed}|${date}|m${i}`, used, (x) => {
       let bonus = s.lowImpact && x.impact === "low" ? 0.5 : 0;
@@ -384,6 +405,74 @@ export function buildSession(p: WorkoutProfile, s: Settings, focus: Focus, date:
 }
 
 /* ------------------------------------------------------------------ */
+/* Days people set up themselves                                       */
+/* ------------------------------------------------------------------ */
+
+const isCareful = (p: WorkoutProfile) => p.limitations.includes("heart") || p.limitations.includes("pregnancy") || p.specialNeeds || (p.age !== null && p.age >= 65);
+
+/** With a heart condition or in pregnancy a custom day keeps the automatic plan's limit of 2 sets. */
+export const maxCustomSets = (p: WorkoutProfile): number => (p.limitations.includes("heart") || p.limitations.includes("pregnancy") ? 2 : 6);
+
+/**
+ * Exercises someone may put in their own day. Their choice can be harder than their level, but the health rules
+ * (limitations, impact, the difficulty cap that goes with a condition or age) and their equipment still apply.
+ */
+export function customChoices(p: WorkoutProfile, s: Settings): ExerciseDef[] {
+  const free: Settings = { ...s, maxDifficulty: isCareful(p) ? 2 : 3 };
+  return EXERCISES.filter((e) => isAllowed(e, p, free));
+}
+
+/** The numbers an exercise starts with when it's added to a day. */
+export function customDefaults(e: ExerciseDef, p: WorkoutProfile, s: Settings, phase: Phase): CustomItem {
+  const { slug, sets, reps, durationSec, restSec } = prescribe(e, phase, s, p.weightKg ?? DEFAULT_WEIGHT);
+  return { slug, phase, sets: Math.min(sets, maxCustomSets(p)), reps, durationSec, restSec };
+}
+
+export function priceItem(x: CustomItem, weightKg: number | null): PlannedExercise | null {
+  const e = getExercise(x.slug);
+  return e ? priced(e, x.phase, x.sets, x.reps, x.durationSec, x.restSec, weightKg ?? DEFAULT_WEIGHT) : null;
+}
+
+const totals = (xs: PlannedExercise[]) => ({ estMinutes: Math.max(1, Math.round(xs.reduce((t, x) => t + x.estSec, 0) / 60)), estKcal: xs.reduce((t, x) => t + x.estKcal, 0) });
+
+/** A suggested workout for any day, to start from when a rest day becomes a training day. */
+export function suggestDay(p: WorkoutProfile, s: Settings, date: string, seed: string): { title: string; items: CustomItem[] } {
+  const items = buildSession(p, s, "full_body", date, seed).map(({ slug, phase, sets, reps, durationSec, restSec }) => ({ slug, phase, sets, reps, durationSec, restSec }));
+  return { title: FOCUS.full_body.title, items };
+}
+
+/** Put the person's own days over the generated ones. Returns notes about what was done and what had to be left out. */
+function applyCustom(p: WorkoutProfile, s: Settings, days: PlannedDay[], seed: string, custom: CustomDay[]): string[] {
+  const allowed = new Set(customChoices(p, s).map((e) => e.slug));
+  const mine: string[] = [];
+  const notes: string[] = [];
+  for (const c of [...custom].sort((a, b) => a.weekday - b.weekday)) {
+    const day = days[c.weekday];
+    if (!day) continue;
+    const name = WEEKDAYS[c.weekday];
+    if (c.kind === "rest") {
+      const exercises = buildSession(p, s, "recovery", day.date, seed);
+      Object.assign(day, { kind: "rest", focus: "recovery", title: FOCUS.recovery.title, intensity: "low", exercises, ...totals(exercises) });
+      mine.push(name);
+      continue;
+    }
+    // The profile may have changed since the day was saved: what's no longer suitable stays out.
+    const ok = c.items.filter((x) => allowed.has(x.slug));
+    const out = c.items.filter((x) => !allowed.has(x.slug)).map((x) => getExercise(x.slug)?.name ?? x.slug);
+    if (out.length) notes.push(`Left out of your ${name}, because of your current limitations or equipment: ${joinAnd(out)}.`);
+    if (!ok.length) {
+      notes.push(`Nothing in your own ${name} suits your profile right now, so that day is automatic.`);
+      continue;
+    }
+    const exercises = ok.flatMap((x) => priceItem({ ...x, sets: Math.min(x.sets, maxCustomSets(p)) }, p.weightKg) ?? []);
+    Object.assign(day, { kind: "workout", focus: day.kind === "workout" ? day.focus : "full_body", title: c.title || "My workout", intensity: s.intensity, exercises, ...totals(exercises) });
+    mine.push(name);
+  }
+  if (mine.length) notes.unshift(`You set up ${joinAnd(mine)} yourself. ${mine.length === 1 ? "It stays" : "They stay"} the same every week${mine.length < 7 ? "; the other days adjust automatically" : ""}.`);
+  return notes;
+}
+
+/* ------------------------------------------------------------------ */
 /* The week                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -393,10 +482,10 @@ export function weekStartOf(iso: string): string {
   return addDays(iso, -dow);
 }
 
-export function generateWeek(p: WorkoutProfile, weekStart: string, seed: string, progressStep = 0): WeekPlan {
-  const s = deriveSettings(p, progressStep);
+export function generateWeek(p: WorkoutProfile, weekStart: string, seed: string, progressStep = 0, following?: ProgramWeek | null, custom: CustomDay[] = []): WeekPlan {
+  const s = following ? programSettings(p, following) : deriveSettings(p, progressStep);
   const trainIdx = SCHEDULE[s.days] ?? SCHEDULE[3];
-  const rot = rotation(p.fitnessGoal, s.days);
+  const rot = following ? following.program.rotation : rotation(p.fitnessGoal, s.days);
   const days: PlannedDay[] = [];
   let n = 0;
   for (let d = 0; d < 7; d++) {
@@ -404,7 +493,6 @@ export function generateWeek(p: WorkoutProfile, weekStart: string, seed: string,
     const training = trainIdx.includes(d);
     const focus: Focus = training ? rot[n++ % rot.length] : "recovery";
     const exercises = buildSession(p, s, focus, date, seed);
-    const sec = exercises.reduce((t, x) => t + x.estSec, 0);
     days.push({
       date,
       kind: training ? "workout" : "rest",
@@ -412,11 +500,30 @@ export function generateWeek(p: WorkoutProfile, weekStart: string, seed: string,
       title: FOCUS[focus].title,
       intensity: training ? s.intensity : "low",
       exercises,
-      estMinutes: Math.max(1, Math.round(sec / 60)),
-      estKcal: exercises.reduce((t, x) => t + x.estKcal, 0),
+      ...totals(exercises),
     });
   }
-  return { weekStart, trainingDays: s.days, days, notes: explain(p, s, progressStep), cautions: cautions(p) };
+  const notes = following ? explainProgram(p, s, following) : explain(p, s, progressStep);
+  if (!custom.length) return { weekStart, trainingDays: s.days, days, notes, cautions: cautions(p) };
+  const own = applyCustom(p, s, days, seed, custom);
+  const trainingDays = days.filter((d) => d.kind === "workout").length;
+  // The usual line about training days no longer holds when the person's own days change the count.
+  const rest = trainingDays === s.days ? notes : notes.filter((n) => !n.startsWith(`${s.days} training days`));
+  if (trainingDays > s.days) own.push(`${trainingDays} training days a week, more than the ${s.days} we'd suggest for you now. Take a rest day whenever you feel worn out.`);
+  return { weekStart, trainingDays, days, notes: [...own, ...rest], cautions: cautions(p) };
+}
+
+function explainProgram(p: WorkoutProfile, s: Settings, { program, week, block }: ProgramWeek): string[] {
+  const notes = [`${program.name}, week ${week} of ${program.weeks} (${block.name}): ${s.sets} sets of ${s.reps} reps or ${s.time} s, about ${s.rest} s rest.`];
+  notes.push("Exercises are chosen for your level, equipment and limitations. Stop each set with 2–3 good repetitions left.");
+  if (s.days < program.days) notes.push(`${s.days} training days instead of ${program.days}, so your body has time to recover at this stage.`);
+  else notes.push(`${s.days} training days a week, with rest days in between.`);
+  if (p.minutesPerSession < program.minutes) notes.push(`Your sessions are ${p.minutesPerSession} minutes. This program was planned for ${program.minutes}, so you get part of its work.`);
+  if (s.lowImpact) notes.push(`Low-impact moves only, because ${joinAnd(s.lowImpactReasons)}.`);
+  const joints = p.limitations.filter((l) => !["no_jumping", "heart", "pregnancy"].includes(l));
+  if (joints.length) notes.push(`Exercises that load these areas are left out: ${joinAnd(joints.map((l) => LIMITATION_LABEL[l].toLowerCase()))}.`);
+  if (!p.equipment.length) notes.push("No equipment listed, so strength work uses bodyweight.");
+  return notes;
 }
 
 function explain(p: WorkoutProfile, s: Settings, step: number): string[] {
@@ -474,7 +581,7 @@ function joinAnd(xs: string[]): string {
 }
 
 /** A stable fingerprint of everything that shapes the plan: a change means the plan is regenerated. */
-export function profileFingerprint(p: WorkoutProfile, progressStep: number): string {
+export function profileFingerprint(p: WorkoutProfile, progressStep: number, following?: ProgramWeek | null, custom: CustomDay[] = []): string {
   const key = JSON.stringify({
     v: ENGINE_VERSION,
     g: p.fitnessGoal,
@@ -491,6 +598,9 @@ export function profileFingerprint(p: WorkoutProfile, progressStep: number): str
     al: p.activityLevel,
     sn: p.specialNeeds,
     ps: progressStep,
+    // Only there while following a program, so plans made before programs existed keep their fingerprint.
+    ...(following ? { pg: `${following.program.slug}:${following.week}` } : {}),
+    ...(custom.length ? { cu: [...custom].sort((a, b) => a.weekday - b.weekday) } : {}),
   });
   return hash32(key).toString(36);
 }

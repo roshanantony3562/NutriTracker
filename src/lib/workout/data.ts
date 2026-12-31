@@ -4,8 +4,10 @@ import { addDays, todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { parseJson } from "@/lib/json";
 import { isActivity, isSex } from "@/lib/nutrition/personal";
+import { type CustomDay, customDaySchema } from "./custom";
 import { goalFromWeightGoal, generateWeek, profileFingerprint, type WorkoutProfile, weekStartOf } from "./engine";
 import { EXERCISES, getExercise } from "./exercises";
+import { getProgram, type Program, type ProgramWeek, programWeek } from "./programs";
 import type { Character } from "./render";
 import { type SessionLite, progressStepFrom } from "./stats";
 import { type Equipment, type Experience, type FitnessGoal, type Limitation, isEquipment, isExperience, isFitnessGoal, isLimitation } from "./types";
@@ -131,6 +133,27 @@ async function withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T>
   }
 }
 
+/** Everything this week's plan is built from. Null until the fitness profile exists. */
+export async function getWeekInputs(userId: string) {
+  const today = todayIso();
+  const [profile, recent, program, custom] = await Promise.all([getWorkoutProfile(userId), getSessionsLite(userId, addDays(today, -40), today), getFollowing(userId), getCustomDays(userId)]);
+  if (!profile) return null;
+  const following = program?.now ?? null;
+  // A program has its own progression.
+  return { profile, today, weekStart: weekStartOf(today), step: following ? 0 : progressStepFrom(recent, today), following, custom };
+}
+
+/** The weekdays someone set up themselves, Monday first. */
+export async function getCustomDays(userId: string): Promise<CustomDay[]> {
+  const rows = await prisma.workoutCustomDay.findMany({ where: { userId }, orderBy: { weekday: "asc" } });
+  return rows.flatMap((r) => {
+    // An exercise removed from the library since then is dropped, not the whole day.
+    const items = parseJson<{ slug: string }[]>(r.exercises, []).filter((x) => getExercise(x.slug));
+    const d = customDaySchema.safeParse({ weekday: r.weekday, kind: r.kind, title: r.title, items });
+    return d.success ? [d.data] : [];
+  });
+}
+
 /**
  * Make sure the current week has a plan built from the person's current profile.
  * If the profile (or progression step) changed, today's and later days that haven't been started
@@ -138,19 +161,16 @@ async function withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T>
  */
 export async function ensureCurrentWeek(userId: string): Promise<{ planId: string } | null> {
   return withUserLock(userId, async () => {
-    const profile = await getWorkoutProfile(userId);
-    if (!profile) return null;
-    const today = todayIso();
-    const weekStart = weekStartOf(today);
-    const recent = await getSessionsLite(userId, addDays(today, -40), today);
-    const step = progressStepFrom(recent, today);
-    const fingerprint = profileFingerprint(profile, step);
+    const inputs = await getWeekInputs(userId);
+    if (!inputs) return null;
+    const { profile, today, weekStart, step, following, custom } = inputs;
+    const fingerprint = profileFingerprint(profile, step, following, custom);
 
     const active = await prisma.workoutPlan.findFirst({ where: { userId, weekStart, status: "active" }, orderBy: { createdAt: "desc" } });
     if (active && active.fingerprint === fingerprint) return { planId: active.id };
 
     await syncExerciseCatalogue();
-    const week = generateWeek(profile, weekStart, userId, step);
+    const week = generateWeek(profile, weekStart, userId, step, following, custom);
     const existing = await prisma.workoutSession.findMany({ where: { userId, date: { gte: today, lte: addDays(weekStart, 6) } }, include: sessionInclude });
     const keep = new Set(existing.filter(hasProgress).map((s) => s.date));
     const replace = existing.filter((s) => !keep.has(s.date)).map((s) => s.id);
@@ -212,6 +232,13 @@ export async function ensureCurrentWeek(userId: string): Promise<{ planId: strin
       throw err;
     }
   });
+}
+
+/** The program someone follows. `now` is this week of it, or null once it is finished (the automatic plan is back by then). */
+export async function getFollowing(userId: string): Promise<{ program: Program; startWeek: string; now: ProgramWeek | null } | null> {
+  const row = await prisma.workoutProgram.findUnique({ where: { userId } });
+  const program = getProgram(row?.slug);
+  return row && program ? { program, startWeek: row.startWeek, now: programWeek(program, row.startWeek, weekStartOf(todayIso())) } : null;
 }
 
 export async function getPlanExplanation(userId: string): Promise<{ notes: string[]; cautions: string[] }> {
