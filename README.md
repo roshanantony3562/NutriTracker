@@ -25,7 +25,9 @@ BTech/BE final-year project. Specification: [`docs/NutriTrack_SRS.pdf`](docs/Nut
 3. It fits warm-up, main block and cool-down to the time available.
 4. It raises intensity after two consistent weeks and rebuilds the plan when the profile changes.
 
-Each of the 41 exercises has its own animated SVG tutorial with instructions, common mistakes and safety notes. The workout player saves every set and finished exercise to SQLite, and `/workout/history` shows streaks, a weekly chart, a calendar heatmap and monthly stats. Calories are always labelled estimates.
+People can also follow one of 6 multi-week programs (`/workout/programs`) or, if they want, set up any weekday themselves (`/workout/customize`); safety filters apply to both.
+
+Each of the 85 exercises has its own animated SVG tutorial with instructions, common mistakes and safety notes. The workout player saves every set and finished exercise to SQLite, and `/workout/history` shows streaks, a weekly chart, a calendar heatmap and monthly stats. Calories are always labelled estimates.
 
 > **Deviation from SRS FR-07 (Dec 2026, owner decision):** the per-meal budget filter was removed (before the suggestions themselves were removed in session 10). The `budgetPerMealInr` and `costInr` columns stay in the database unused, so no existing data was dropped.
 
