@@ -1,15 +1,15 @@
 # Vital (formerly NutriTrack AI) — Work History
 
-**Last updated:** 30 December 2026 (session 17, email verification at sign-up and the daily keep-alive job, live)
+**Last updated:** 31 December 2026 (session 18, the Water page's human figure, live)
 **Source spec:** `docs/NutriTrack_SRS.pdf` (Innovative Concept + SRS + Claude Code master prompt)
 **Repository:** https://github.com/roshanantony3562/NutriTracker (branch `main`; see README "Repository")
-**Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" UI, restyled in session 15 (gym-photo landing and sign-in, teal glass shell, several matching colours, layouts for phone to large monitor; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Sessions 11 to 14 added a security audit, the move to Supabase and Vercel, realistic workout demos with an admin exercise library, a fix for saves that stayed grey, and realistic rigged characters. Session 15 gave the app its new look, a side menu and layouts for larger screens. Session 16 rearranged the home cards, restyled the assistant, tidied the laptop layouts, and added photo cropping and the navigation jump on laptops. Latest checks (session 16):
+**Current state:** a Next.js 15 app, **live at https://vital-health-fitness.vercel.app** on Vercel with Supabase PostgreSQL (since 23 Dec 2026), with the "Spice market" UI, restyled in session 15 (gym-photo landing and sign-in, teal glass shell, several matching colours, layouts for phone to large monitor; see `DESIGN.md`). It has personalised nutrition targets (Mifflin-St Jeor), weight tracking, a personal water goal and profile photos. Session 8 added an **optional Google Gemini assistant** (`/assistant`: multi-turn chat + 3–5 contextual tips) in its own light-blue "aqua" glass theme, and put the project on GitHub. Session 9 added a new apple logo, Gemini **food photo recognition** in the chat (estimate → confirm → log), Gemini **"Ask AI"** in the Log search, a floating water-drop assistant button, a motivational day-summary card, and started replacing category photos with **per-food photos verified by Gemini** (in progress). Session 10 **removed the meal Suggestions page** (`/radar`) and replaced it with a **personalised Workout module** (`/workout`): a rule-based weekly plan from the user's fitness and body profile, an animated stick-figure tutorial for each of 41 exercises, a full-screen workout player with saved progress, and history with streaks and charts. Later in session 10 the app was **renamed to Vital · Health & Fitness** with the user's ribbon logo, the chat started showing the **exact Gemini limit reason**, the exercise figures became **female and male demo athletes** in the user's art style and then **3D models** (three.js, drag to turn), and Home and Water got a **date picker** calendar. Sessions 11 to 14 added a security audit, the move to Supabase and Vercel, realistic workout demos with an admin exercise library, a fix for saves that stayed grey, and realistic rigged characters. Session 15 gave the app its new look, a side menu and layouts for larger screens. Session 16 rearranged the home cards, restyled the assistant, tidied the laptop layouts, and added photo cropping and the navigation jump on laptops. Session 17 added email verification at sign-up. Session 18 redesigned the Water page around a human figure that fills with water. Latest checks (session 18):
 - TypeScript and ESLint: clean; production build passes
 - 243 unit and component tests (vitest): all pass
-- On a local PostgreSQL: smoke 67 and security 109 checks pass; actions 60 of 61. The one failure ("history lists the day") happens when the test plan has a rest day today, and was there before session 17
-- Live site: the pages answer, and a sign-up emails a code and refuses a wrong one
+- On a local PostgreSQL: smoke 67, actions 61 and security 109 checks all pass. (The actions check "history lists the day" can still fail when the test plan has a rest day today)
+- Live site: the public pages answer and `/water` asks signed-out visitors to sign in
 - Not checked: signed-in pages on the live site, a real phone, Safari, Firefox (details in section 6)
-- Everything is **committed, pushed and live**: app code `cf79ae7` (30 Dec 2026), with email verification
+- Everything is **committed, pushed and live**: app code `1baeafa` (31 Dec 2026), with the new Water page
 
 ---
 
@@ -188,7 +188,7 @@ The full design system is in `DESIGN.md` (tokens in `src/app/globals.css`). The 
   - Meal cards: breakfast sunrise gradient + sun, lunch white with leaves and photos at the bottom, dinner an evening-blue card with moon and stars, snacks coral dots with a side photo; each has its own empty-state illustration and "Log {meal}" button.
   - Dashboard: meal progress ring + one checkpoint per meal; Calories card (big ring, bold Eaten figure, target/remaining tiles); Nutrition breakdown (protein/carbs/fat rings, fibre/water bars); recommendation card (photo with gradient, badge, score); water card that fills like a glass; weight card as a scale ruler; day summary with round nutrient badges.
   - Food detail: name on the photo, floating kcal chip. Log tray: header in the meal's colours (`src/lib/mealTheme.ts`). Settings: teal band with decorative circles, profile photo uploader.
-  - Water page: a filling glass with a moving wave, glass-count chips, preset tiles (150/250/500 ml), a "Your water goal" card that explains the number, and a droplet timeline of entries.
+  - Water page (session 18): one card with a glass human figure that fills with water, the percentage and amounts, add buttons (150/250/500 ml, custom) and 250 ml glasses; below it a "Your water goal" card that explains the number, and a droplet timeline of entries.
   - Analytics: icon headers, tinted chart areas, labelled dashed target lines, the average of fully logged days, donut with the week's macro kcal in the centre, numbered "This week" insights.
 - Decorative helpers `.deco-dots`, `.deco-ticks`, `.deco-stars`, `.wave-drift`, `.tap`; all motion is off under `prefers-reduced-motion`.
 - `/hero-demo` shows the hero-ascii component added on request (signed-in only).
@@ -624,7 +624,26 @@ App code `a1da7a2`, `3090124` (food photos, profile banner), then `01d00d0` (Ind
 - Decide on the open security findings.
 - Let the actions test handle a rest day.
 
+### Session 18: the Water page's human figure (31 Dec 2026)
+
+**Live, `1baeafa`.** The user asked for a human figure in place of the jar, then for a full redesign of the Water page and of no other page.
+
+- **Figure:** it fills from the feet up: 25% reaches the lower legs, 50% the waist, 75% the upper chest, 100% or more the whole body. Any water at all shows at the feet.
+- **Female or male:** follows "Biological sex" in the body profile. Male, "not specified" and no profile show the male figure (the Workout page shows the female one in those last two cases).
+- **Look, settled over several rounds:** both stand relaxed with their arms close to the body, smooth inside. Tried and dropped at the user's request: spread legs, arms straight out, abs and chest shading, a muscular build. The final shapes follow two pictures from the user. Both look like stock art (one has a watermark), so the outlines were drawn anew and the pictures are not in the repository.
+- **Animation:** wave layers, bubbles and soft light. Adding water raises the level, counts the numbers, fills the glasses and shows "+500 ml". It runs only when the saved data has changed, pauses when scrolled out of view, and is still with reduced motion.
+- **Files:** `src/components/water/` (styles only in `hydration.module.css`, so no other page is affected) and `public/water/`. Each outline in `bodyPath.ts` belongs to its shading image: change them together.
+- The add form shows a message when the server can't be reached.
+- No new package, no database change and no migration. The server actions and the goal calculation are untouched.
+
+**Going back:** `vital-health-fitness-fyu02ojz3` is the deployment from before this change.
+
+**Next steps**
+- Find the cause of React #418; there is now a way to trigger it (section 7).
+
 ## 6. Verification
+
+**Session 18 (release version, on a local PostgreSQL holding a copy of the local data):** unit 243/243, smoke 67, actions 61, security 109, tsc, ESLint and production build pass; no known vulnerabilities in production packages. Headless Chrome on that build: both figures and adding water at 390 and 1366 px, without errors. Before the release, on the local version: 0% to 360% of the goal, goals of 500 ml, 2 L and 6 L, adding, deleting, changing the date and reloading, reduced motion, and 320 to 1920 px without sideways scrolling. **Live site after the deploy:** landing, login and sign-up load, signed-out visitors are sent to the login page, and no errors were logged. Not checked: the live Water page signed in, a real phone, Safari, Firefox.
 
 **Session 17 (release version, on a local PostgreSQL holding a copy of the local data):** unit 243/243, smoke 67, security 109, actions 60 of 61 (the rest-day check above), tsc, ESLint and production build pass; no known vulnerabilities in production packages. Headless Chrome: sign-up and code page at 390 and 1440 px. On the user's computer: a real code was received and an account created with it. **Live site after the deploy:** landing, login and sign-up load, signed-out visitors are sent to the login page, and a sign-up sent its code through Gmail and refused a wrong one. Not checked: creating an account on the live site with a real code, and the first scheduled run of the keep-alive job.
 
@@ -747,7 +766,7 @@ App code `a1da7a2`, `3090124` (food photos, profile banner), then `01d00d0` (Ind
 - The GitHub token used for the first push was pasted into a chat. Revoke it at https://github.com/settings/tokens and use a new one; Git will ask for it once on the next push.
 - The general per-user request limits in the middleware are in memory, so each server instance counts on its own. Sign-in, sign-up, assistant, parse and export limits are shared through the database.
 - Live site: anyone can sign up, and all users share one Gemini quota.
-- **Rare page-load error (open):** React #418 (hydration) now and then on a first load, sometimes followed by `$RS … parentNode` errors; React redraws the page and it works. In a comparison on 28 Dec: 2 of about 240 loads with the session 15 code, 0 of about 240 with the code before it, although it was also seen once in the older code. Pausing the page at every script while it loads did not reproduce it.
+- **Rare page-load error (open):** React #418 (hydration) now and then on a first load, sometimes followed by `$RS … parentNode` errors; React redraws the page and it works. In a comparison on 28 Dec: 2 of about 240 loads with the session 15 code, 0 of about 240 with the code before it, although it was also seen once in the older code. Pausing the page at every script while it loads did not reproduce it. Session 18: it shows more often when the computer is busy (tsc, ESLint and vitest running beside the browser), also on `/settings/water`, which that session did not change.
 - **Photo licences (open):** `public/brand/hero-gym.webp` (from iStock) and `login-gym.jpg` are stock photos without a recorded licence. Buy or replace them. The login photo is only 541×360 and looks soft on large screens.
 - Some text is under 4.5:1 contrast: white on the light-blue water buttons, the orange "kcal over" text and white on the chilli buttons.
 - Backups of the live database are not set up yet; check what the Supabase plan includes.
