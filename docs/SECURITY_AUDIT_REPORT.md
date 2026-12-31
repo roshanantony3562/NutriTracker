@@ -97,7 +97,7 @@ Run on a production build with throw-away secrets and copies of the database. Th
 - **Data isn't encrypted at rest.** Protect `prisma/dev.db` and its `.bak` copies with disk encryption (BitLocker).
 - **Styles allow `'unsafe-inline'`**, because React's `style` props need it. Scripts don't.
 - **Assistant quota messages** show every user the Gemini model name and limits. This was an intentional earlier choice.
-- **No two-factor sign-in**, and account deletion asks for the word DELETE rather than the password.
+- **No two-factor sign-in**, and account deletion asks for a 3-second press and hold (the word DELETE until 31 Dec 2026) rather than the password.
 - **Overrides:** the `effect` and `deepmerge-ts` versions are newer than Prisma 6 asks for. Remove the overrides when Prisma ships its own update.
 - This was a code review with automated attacks, not an independent penetration test.
 
