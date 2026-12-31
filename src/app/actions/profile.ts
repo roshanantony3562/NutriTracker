@@ -224,7 +224,7 @@ export async function deleteMyLogs(_: FormState, formData: FormData): Promise<Fo
 
 export async function deleteMyAccount(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
-  if (formData.get("confirm") !== "DELETE") return { error: 'Type DELETE to confirm' };
+  if (formData.get("confirm") !== "DELETE") return { error: "Press and hold the button to delete your account" };
   if (user.role === "admin") return { error: "Admin accounts can't be deleted from here" };
   await prisma.user.delete({ where: { id: user.id } }); // cascades to all personal data
   await destroySession();
