@@ -1,0 +1,386 @@
+/* Water page only. Shared tokens come from globals.css; nothing here reaches another page. */
+.card {
+  --deep: #0f2b52;
+  --quiet: #47608a;
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 28px;
+  background:
+    radial-gradient(60% 46% at 50% 22%, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0) 100%),
+    linear-gradient(170deg, #d9ebfd 0%, #eaf4fe 46%, #fbfdff 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 0.95),
+    0 30px 60px -36px rgb(24 78 150 / 0.55),
+    0 4px 12px -6px rgb(24 78 150 / 0.14);
+  color: var(--deep);
+}
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem 1rem 0.25rem;
+}
+.figure {
+  display: block;
+  width: auto;
+  height: clamp(17rem, 82vw, 22rem);
+  max-width: 100%;
+  overflow: visible;
+}
+.panel {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 1.5rem;
+  min-width: 0;
+  padding: 0.75rem 1.25rem 1.5rem;
+}
+.status {
+  font-size: var(--text-lead);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.25rem;
+}
+.percent {
+  min-width: 2.1ch;
+  font-size: 3.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.percent small {
+  margin-left: 0.06em;
+  font-size: 0.5em;
+  font-weight: 700;
+  color: var(--water-ink);
+}
+.amounts {
+  display: flex;
+  gap: 1.125rem;
+}
+.amounts dt {
+  font-size: var(--text-caption);
+  color: var(--quiet);
+}
+.amounts dd {
+  font-size: var(--text-lead);
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.glasses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.625rem;
+}
+.glass {
+  width: 1.625rem;
+  height: auto;
+}
+.glassWater {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 700ms var(--settle);
+}
+.note {
+  margin-top: 0.625rem;
+  font-size: var(--text-caption);
+  color: var(--quiet);
+}
+
+/* ---------- the water ---------- */
+.level {
+  transition: transform 1500ms cubic-bezier(0.3, 0.9, 0.3, 1);
+  animation: arrive 1500ms cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+@keyframes arrive {
+  from {
+    transform: translateY(406px);
+  }
+}
+.drift {
+  animation: drift 6s linear infinite;
+}
+.front {
+  --length: -160px;
+}
+.middle {
+  --length: -192px;
+  animation-duration: 9s;
+  animation-direction: reverse;
+}
+.back {
+  --length: -128px;
+  animation-duration: 7.5s;
+}
+@keyframes drift {
+  from {
+    transform: translateX(calc(var(--length) * -1));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.light {
+  animation: sway 9s ease-in-out infinite alternate;
+}
+@keyframes sway {
+  from {
+    transform: translateX(-14px);
+    opacity: 0.55;
+  }
+  to {
+    transform: translateX(26px);
+    opacity: 1;
+  }
+}
+.bubble {
+  animation: bubble 6s cubic-bezier(0.4, 0.1, 0.7, 1) infinite;
+}
+@keyframes bubble {
+  0% {
+    transform: translate(0, var(--from));
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate(3px, calc(var(--from) * 0.5));
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-1px, 7px);
+    opacity: 0;
+  }
+}
+.sheen {
+  animation: sheen 1500ms 250ms var(--settle) both;
+}
+@keyframes sheen {
+  to {
+    transform: translateX(480px);
+  }
+}
+.figure[data-still] * {
+  animation-play-state: paused;
+}
+.added {
+  position: absolute;
+  top: 9%;
+  left: calc(50% + 3rem);
+  border-radius: 999px;
+  padding: 0.375rem 0.75rem;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 10px 20px -10px rgb(24 78 150 / 0.5);
+  color: var(--water-ink);
+  font-size: var(--text-small);
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  animation: added 2400ms var(--settle);
+}
+@keyframes added {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  14%,
+  72% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* ---------- adding water ---------- */
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.preset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 5rem;
+  border: 1px solid #c4dcf6;
+  border-radius: 18px;
+  padding: 0.625rem 0.25rem;
+  background: rgb(255 255 255 / 0.78);
+  color: var(--water-ink);
+  font-size: var(--text-ui);
+  font-weight: 700;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    scale 120ms ease;
+}
+.preset svg {
+  height: 1.875rem;
+  width: auto;
+}
+.preset:active:not(:disabled) {
+  scale: 0.97;
+}
+.preset:disabled {
+  opacity: 0.6;
+}
+.submit {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  border-radius: 14px;
+  padding-inline: 1.125rem;
+  background: var(--water-ink);
+  color: #ffffff;
+  font-size: var(--text-ui);
+  font-weight: 700;
+  transition: background-color 180ms ease;
+}
+.submit:disabled {
+  background: #d3e2f4;
+  color: #47608a;
+}
+@media (hover: hover) {
+  .preset:hover:not(:disabled) {
+    border-color: var(--water);
+    background: #ffffff;
+  }
+  .submit:hover:not(:disabled) {
+    background: #194fa1;
+  }
+}
+
+@media (max-width: 22.49rem) {
+  .submit {
+    padding-inline: 0.75rem;
+  }
+  .submit svg {
+    display: none;
+  }
+}
+
+/* ---------- tablets and up: figure beside the numbers ---------- */
+@media (min-width: 48rem) {
+  .card {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    background:
+      radial-gradient(38% 60% at 25% 42%, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0) 100%),
+      linear-gradient(112deg, #d3e8fd 0%, #e8f3fe 48%, #fbfdff 100%);
+  }
+  .stage {
+    padding: 2rem 0.5rem 2rem 1.25rem;
+  }
+  .figure {
+    width: 100%;
+    height: auto;
+    max-width: 17rem;
+  }
+  .panel {
+    padding: 2rem 1.75rem 2rem 1rem;
+    gap: 1.75rem;
+  }
+  .status {
+    font-size: var(--text-title);
+  }
+  .percent {
+    font-size: 4.5rem;
+  }
+}
+/* The half-width panel on a tablet is about 250px: keep the hint text whole and eight glasses on one line. */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .submit {
+    padding-inline: 0.75rem;
+  }
+  .submit svg {
+    display: none;
+  }
+  .glasses {
+    gap: 0.5rem 0.375rem;
+  }
+  .glass {
+    width: 1.5rem;
+  }
+}
+@media (min-width: 80rem) {
+  .stage {
+    padding: 2rem 1rem 2rem 1.75rem;
+  }
+  .figure {
+    max-width: 19rem;
+  }
+  .panel {
+    padding: 2.5rem 3rem 2.5rem 1rem;
+  }
+  .status {
+    font-size: 1.375rem;
+  }
+  .percent {
+    font-size: 4.75rem;
+  }
+  .amounts {
+    gap: 1.125rem;
+  }
+  .amounts dd {
+    font-size: 1.25rem;
+  }
+}
+@media (min-width: 96rem) {
+  .panel {
+    max-width: 38rem;
+  }
+}
+
+/* Reduced motion: levels and numbers still change, without travel or loops. */
+@media (prefers-reduced-motion: reduce) {
+  .level,
+  .drift,
+  .light,
+  .sheen,
+  .bubble {
+    animation: none;
+    transition: none;
+  }
+  .sheen {
+    display: none;
+  }
+  .bubble {
+    transform: translateY(calc(var(--from) * 0.5));
+  }
+  .glassWater {
+    transition: none;
+  }
+  .added {
+    animation-name: added-still;
+  }
+  @keyframes added-still {
+    0%,
+    80% {
+      opacity: 1;
+    }
+  }
+}
