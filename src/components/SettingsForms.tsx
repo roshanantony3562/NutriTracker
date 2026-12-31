@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { FormState } from "@/app/actions/auth";
 import { deleteMyAccount, deleteMyLogs, deleteReminder, saveReminder } from "@/app/actions/profile";
 import { useNudge, useSaving } from "@/components/saving";
@@ -154,6 +154,83 @@ export function DataControls() {
   );
 }
 
+const HOLD_SECONDS = 3;
+
+/** Deletes the account only after the button is held (mouse, touch, or Space/Enter) for the full time; letting go cancels. */
 export function DeleteAccount() {
-  return <ConfirmDelete action={deleteMyAccount} label="Delete account" description="Permanently deletes your account and all personal data. This cannot be undone." />;
+  const [state, formAction, pending] = useActionState<FormState, FormData>(deleteMyAccount, undefined);
+  useNudge(pending);
+  const form = useRef<HTMLFormElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const [left, setLeft] = useState<number | null>(null); // seconds to go while held
+  const [early, setEarly] = useState(false);
+  useEffect(() => () => window.clearInterval(timer.current), []);
+
+  const press = () => {
+    if (pending || timer.current !== undefined) return;
+    const end = Date.now() + HOLD_SECONDS * 1000;
+    setEarly(false);
+    setLeft(HOLD_SECONDS);
+    timer.current = window.setInterval(() => {
+      const ms = end - Date.now();
+      if (ms > 0) return setLeft(Math.ceil(ms / 1000));
+      window.clearInterval(timer.current);
+      timer.current = undefined;
+      setLeft(null);
+      form.current?.requestSubmit();
+    }, 100);
+  };
+  const release = () => {
+    if (timer.current === undefined) return;
+    window.clearInterval(timer.current);
+    timer.current = undefined;
+    setLeft(null);
+    setEarly(true);
+  };
+  const holding = left !== null;
+
+  return (
+    <form ref={form} action={formAction} className="space-y-2">
+      <input type="hidden" name="confirm" value="DELETE" />
+      <p className="text-sm text-muted">Permanently deletes your account and all personal data. This cannot be undone.</p>
+      <button
+        type="button"
+        disabled={pending}
+        aria-describedby="hold-hint"
+        onPointerDown={(e) => {
+          if (e.button === 0 && e.isPrimary) press();
+        }}
+        onPointerUp={release}
+        onPointerLeave={release}
+        onPointerCancel={release}
+        onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={(e) => {
+          if (e.key !== " " && e.key !== "Enter") return;
+          e.preventDefault();
+          if (!e.repeat) press();
+        }}
+        onKeyUp={release}
+        onBlur={release}
+        className="btn-danger relative min-h-12 w-full touch-none select-none overflow-hidden [-webkit-touch-callout:none] sm:w-72"
+      >
+        <span
+          aria-hidden
+          className="absolute inset-0 origin-left bg-danger/25"
+          style={{ transform: `scaleX(${holding || pending ? 1 : 0})`, transition: `transform ${holding ? HOLD_SECONDS : 0.2}s linear` }}
+        />
+        <span className="relative">{pending ? "Deleting…" : holding ? `Keep holding… ${left}` : "Hold to delete account"}</span>
+      </button>
+      <p id="hold-hint" className="text-small text-muted">
+        Press and hold for {HOLD_SECONDS} seconds. Let go to cancel.
+      </p>
+      <p role="status" className="text-small font-medium text-ink empty:hidden">
+        {early && !pending ? "You let go early, so nothing was deleted." : ""}
+      </p>
+      {state?.error && (
+        <p role="alert" className="text-small text-danger">
+          {state.error}
+        </p>
+      )}
+    </form>
+  );
 }
