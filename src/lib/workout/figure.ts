@@ -47,6 +47,8 @@ export interface Pose {
   /** Chest / pelvis turn in degrees, + brings the near shoulder / hip forward. */
   tw?: number;
   pw?: number;
+  /** Head turn in degrees beyond what follows from the chest, same direction as `tw`. */
+  ht?: number;
   /** Pelvis tilt in degrees, + lifts the near hip. */
   rl?: number;
   /** Near / far hand: distance out of plane from the shoulder (+ outwards; forwards in front view). */
@@ -80,8 +82,13 @@ export interface Keyframe {
 }
 
 export type Prop =
-  | { kind: "box"; x: number; w: number; h: number; label?: string }
+  /** Something solid with its top at height h; `look` draws it as a bench across the body, or a chair with its back at x. */
+  | { kind: "box"; x: number; w: number; h: number; label?: string; look?: "bench" | "chair" }
   | { kind: "wall"; x: number }
+  /** A flat bench on the far side of the body, top at height h. */
+  | { kind: "bench"; x: number; w: number; h: number }
+  /** A pull-up bar across the body at height y. */
+  | { kind: "bar"; x: number; y: number }
   | { kind: "mat" };
 
 export interface Animation {
@@ -92,10 +99,18 @@ export interface Animation {
   dumbbells?: boolean;
   /** Body parts drawn in the highlight colour (the muscles being trained). */
   highlight?: ("arms" | "legs" | "torso")[];
-  /** Hand shape and palm direction (3D). `in` = thumbs towards the body's midline, `out` = thumbs away. */
-  hands?: { fist?: boolean; palm?: "neutral" | "in" | "out"; planted?: "floor" | "wall" };
+  /** Hand shape and palm direction (3D). `in` = thumbs towards the body's midline, `out` = thumbs away.
+   *  `planted`: what a hand with a fixed `at` target does there: lies flat on the floor or wall, or grips a bar. On a bar
+   *  the target is the middle of the grip. */
+  hands?: { fist?: boolean; /** Front view: elbows point down, as in a boxer's guard. */ elbowsDown?: boolean; palm?: "neutral" | "in" | "out"; planted?: "floor" | "wall" | "bench" | "bar" };
+  /** Watch from in front at an angle instead of from the side, for turning movements. */
+  quarter?: boolean;
   /** The arms travel in full circles. */
   armCircles?: boolean;
+  /** A resistance band: from under the feet to the hands, between the hands, or round the back to the hands. */
+  band?: "feet" | "hands" | "back";
+  /** Only the near hand holds a dumbbell. */
+  oneBell?: boolean;
   /** One dumbbell held upright in both hands. */
   goblet?: boolean;
   /** How far the arms, trunk and head trail the hips (1 = natural, 0 = everything together). */
@@ -282,8 +297,8 @@ export function cycleLength(anim: Animation): number {
 
 /** The 3D-only channels and the value they take when a pose leaves them out. */
 export const CHANNEL_DEFAULTS = {
-  side: { sw: 0, tw: 0, pw: 0, rl: 0, za: 2.2, zb: 2.2, ea: 14, eb: 14, zl: 0, zm: 0, kl: 6, km: 6, gz: 0.4 },
-  front: { sw: 0, tw: 0, pw: 0, rl: 0, za: 1.5, zb: 1.5, ea: -3, eb: -3, zl: 0, zm: 0, kl: 18, km: 18, gz: 0.4 },
+  side: { sw: 0, tw: 0, pw: 0, ht: 0, rl: 0, za: 2.2, zb: 2.2, ea: 14, eb: 14, zl: 0, zm: 0, kl: 6, km: 6, gz: 0.4 },
+  front: { sw: 0, tw: 0, pw: 0, ht: 0, rl: 0, za: 1.5, zb: 1.5, ea: -3, eb: -3, zl: 0, zm: 0, kl: 18, km: 18, gz: 0.4 },
 } as const;
 type Channel = keyof (typeof CHANNEL_DEFAULTS)["side"];
 
@@ -474,12 +489,15 @@ export function extentX(anim: Animation): [number, number] {
     hi = Math.max(hi, sk.head[0] + SEG.head);
   }
   for (const pr of anim.props ?? []) {
-    if (pr.kind === "box") {
+    if (pr.kind === "box" || pr.kind === "bench") {
       lo = Math.min(lo, pr.x);
       hi = Math.max(hi, pr.x + pr.w);
     } else if (pr.kind === "wall") {
       lo = Math.min(lo, pr.x - 3);
       hi = Math.max(hi, pr.x + 3);
+    } else if (pr.kind === "bar") {
+      lo = Math.min(lo, pr.x - 14);
+      hi = Math.max(hi, pr.x + 14);
     }
   }
   return [lo, hi];

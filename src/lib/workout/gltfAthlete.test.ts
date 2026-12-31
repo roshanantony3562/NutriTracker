@@ -48,6 +48,7 @@ describe("rigged models", () => {
     const lift = 8 * (46 / 88) - SOLE; // the model's ankle height against the rig's
     let worst = 0;
     for (const e of EXERCISES) {
+      if (e.anim.hands?.planted === "bar") continue; // the hands are fixed there, and the feet hang where the body does
       for (let i = 0; i < 12; i++) {
         const { pose } = poseAt(e.anim, (cycleLength(e.anim) * i) / 12);
         const rig = solveRig(pose, { view: e.anim.view, character: "female", hands: e.anim.hands, props: e.anim.props, armCircles: e.anim.armCircles });

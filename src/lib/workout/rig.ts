@@ -23,6 +23,8 @@ export const BODY3D = {
 export const ARM = { upper: SEG.upper, fore: SEG.fore };
 export const LEG = { thigh: SEG.thigh, shin: SEG.shin };
 export const NECK = 4.0;
+/** The middle of a closed hand's grip, from the wrist: along the fingers, and out of the palm (+z right hand, -z left). */
+export const gripOffset = (s: "R" | "L", c: Character) => new Vector3(0, 4, s === "R" ? 1.5 : -1.5).multiplyScalar(c === "female" ? 0.9 : 1.05);
 /** Foot, from the ankle: the ball of the foot (forwards, down) and the thickness under the ankle. */
 export const BALL: Vec = [6.4, -2];
 export const SOLE = 3;
@@ -51,7 +53,7 @@ export interface RigPose {
   joints: Record<`${"shoulder" | "elbow" | "wrist" | "hip" | "knee" | "ankle" | "ball"}${Side}`, Vector3>;
   /** How firmly each hand is held in place (0 free, 1 fixed), and what it presses on, if anything. */
   hold: Record<Side, number>;
-  press?: "floor" | "wall";
+  press?: "floor" | "wall" | "bench" | "bar";
 }
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
@@ -239,10 +241,15 @@ export function solveRig(pose: Pose, o: RigOptions): RigPose {
     // A free arm keeps its reach when it moves out of the drawing plane.
     const flat = Math.sqrt(Math.max(1, len * len - zoff * zoff)) / len;
     const free = shoulder.clone().add(D([rel[0] * flat, rel[1] * flat])).add(lateral);
+    let grasp: Quaternion | null = null;
     let fixed = side ? P(w2).addScaledVector(out, B.shoulder).add(lateral) : P(w2).add(lateral);
     // The wrist sits a palm's thickness off the surface it presses on.
     if (o.hands?.planted === "wall") fixed.x -= 1.1;
-    else if (o.hands?.planted) fixed.y += 1.1;
+    else if (o.hands?.planted === "bar") {
+      // Hanging, the fingers point up over the bar.
+      grasp = boneFrame(UP, out.clone().multiplyScalar(o.hands.palm === "out" ? 1 : -1));
+      fixed.sub(gripOffset(s, o.character).applyQuaternion(grasp));
+    } else if (o.hands?.planted) fixed.y += 1.1;
     const grab = gripOf(limb);
     if (grab === "ankleN" || grab === "ankleF") {
       const leg = S(grab === "ankleN");
@@ -256,7 +263,7 @@ export function solveRig(pose: Pose, o: RigOptions): RigPose {
     if (side) pole = D(dir(chord - 90)).multiplyScalar(Math.cos(flare * D2R)).addScaledVector(out, Math.sin(flare * D2R));
     else {
       const k = ((e2[0] - s2[0]) * rel[0] + (e2[1] - s2[1]) * rel[1]) / (len * len);
-      pole = D([e2[0] - s2[0] - rel[0] * k, e2[1] - s2[1] - rel[1] * k]).add(V(flare, 0, 0));
+      pole = o.hands?.elbowsDown ? UP.clone().negate().addScaledVector(out, 0.25) : D([e2[0] - s2[0] - rel[0] * k, e2[1] - s2[1] - rel[1] * k]).add(V(flare, 0, 0));
     }
     const arm = solveLimb3D(shoulder, target, ARM.upper, ARM.fore, pole);
     const upperDir = arm.mid.clone().sub(shoulder).normalize();
@@ -278,7 +285,8 @@ export function solveRig(pose: Pose, o: RigOptions): RigPose {
     const palm = o.hands?.palm ?? "neutral";
     const thumb = palm === "neutral" ? V(1, 0, 0).applyQuaternion(foreQ) : out.clone().multiplyScalar(palm === "in" ? -1 : 1).applyQuaternion(chestTurn);
     const handQ = boneFrame(foreDir, thumb);
-    if (o.hands?.planted && plant > 0) {
+    if (grasp) handQ.slerp(grasp, sstep(0, 1, plant));
+    else if (o.hands?.planted && plant > 0) {
       const flatQ = boneFrame(o.hands.planted === "wall" ? UP : V(1, 0, 0).addScaledVector(out, 0.12), out.clone().negate());
       handQ.slerp(flatQ, sstep(0, 1, plant));
     }
@@ -300,7 +308,7 @@ export function solveRig(pose: Pose, o: RigOptions): RigPose {
   const neckU = chestU.clone().add(headU).normalize();
   const headF = side ? V(headU.y, -headU.x, 0) : V(1, 0, 0);
   const headPos = neckC.clone().addScaledVector(neckU, NECK);
-  const headQ = new Quaternion().setFromAxisAngle(headU, ch.tw * 0.25 * D2R * nearSign).multiply(boneFrame(headU, headF));
+  const headQ = new Quaternion().setFromAxisAngle(headU, (ch.tw * 0.25 + ch.ht) * D2R * nearSign).multiply(boneFrame(headU, headF));
   const neckQ = chestQ.clone().slerp(headQ, 0.5);
   const back = V(-1, 0, 0).applyQuaternion(headQ);
   const tailPos = headPos.clone().add(V(-4.6, 9.2, 0).applyQuaternion(headQ));

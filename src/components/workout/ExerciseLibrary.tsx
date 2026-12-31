@@ -10,7 +10,7 @@ import { CharacterProvider, useCharacter } from "./CharacterContext";
 import { ExerciseSheet } from "./ExerciseSheet";
 import { FigureStill } from "./Figure3D";
 
-const PATTERN_LABEL: Record<Pattern, string> = {
+export const PATTERN_LABEL: Record<Pattern, string> = {
   cardio: "Cardio",
   squat: "Squat",
   lunge: "Lunge",
@@ -27,7 +27,7 @@ const PATTERN_LABEL: Record<Pattern, string> = {
 const PATTERNS = (Object.keys(PATTERN_LABEL) as Pattern[]).filter((p) => EXERCISES.some((e) => e.patterns.includes(p)));
 const LEVELS = [1, 2, 3] as const;
 
-const searchText = (e: ExerciseDef) => [e.name, ...e.muscles, ...e.patterns.map((p) => PATTERN_LABEL[p]), ...e.equipment.map((q) => EQUIPMENT_LABEL[q])].join(" ").toLowerCase();
+export const searchText = (e: ExerciseDef) => [e.name, ...e.muscles, ...e.patterns.map((p) => PATTERN_LABEL[p]), ...e.equipment.map((q) => EQUIPMENT_LABEL[q])].join(" ").toLowerCase();
 
 /** Searchable grid of every exercise; each card opens the same animated tutorial people see in their workout. */
 export function ExerciseLibrary({ character }: { character: Character }) {
@@ -118,7 +118,7 @@ export function ExerciseLibrary({ character }: { character: Character }) {
 }
 
 /** A still of the exercise, drawn only once its card comes near the screen (there are dozens of them). */
-function Thumb({ slug }: { slug: string }) {
+export function Thumb({ slug }: { slug: string }) {
   const character = useCharacter();
   const box = useRef<HTMLSpanElement>(null);
   const [near, setNear] = useState(false);

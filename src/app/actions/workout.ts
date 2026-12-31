@@ -6,7 +6,11 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
 import { prisma } from "@/lib/db";
-import { ensureCurrentWeek } from "@/lib/workout/data";
+import { type CustomChange, customChangesSchema } from "@/lib/workout/custom";
+import { ensureCurrentWeek, getWeekInputs } from "@/lib/workout/data";
+import { customChoices, deriveSettings, maxCustomSets, programSettings, weekStartOf } from "@/lib/workout/engine";
+import { getExercise } from "@/lib/workout/exercises";
+import { getProgram, programStart } from "@/lib/workout/programs";
 import { DAYS_PER_WEEK, EQUIPMENT, EXPERIENCE_LEVELS, FITNESS_GOALS, LIMITATIONS, SESSION_MINUTES } from "@/lib/workout/types";
 import type { FormState } from "./auth";
 import type { ActionResult } from "./meals";
@@ -52,6 +56,61 @@ export async function saveFitnessProfile(_: FormState, formData: FormData): Prom
   revalidatePath("/dashboard");
   if (setup) redirect("/workout");
   return { ok: "Saved. Today's and upcoming workouts have been rebuilt for your new settings (started days are kept)." };
+}
+
+/* ------------------------------------------------------------------ */
+/* Programs                                                             */
+/* ------------------------------------------------------------------ */
+
+/** Follow a program from this week on, replacing any other. Days already started stay as they are. */
+export async function startProgram(slug: string): Promise<ActionResult> {
+  const user = await requireUser();
+  const program = typeof slug === "string" ? getProgram(slug) : undefined;
+  if (!program) return { ok: false, error: "Program not found" };
+  if (!(await prisma.fitnessProfile.findUnique({ where: { userId: user.id }, select: { id: true } }))) return { ok: false, error: "Answer the workout questions first" };
+  const data = { slug: program.slug, startWeek: programStart(todayIso(), weekStartOf(todayIso())) };
+  await prisma.workoutProgram.upsert({ where: { userId: user.id }, update: data, create: { ...data, userId: user.id } });
+  await ensureCurrentWeek(user.id);
+  return done();
+}
+
+/** Back to the automatic plan. */
+export async function leaveProgram(): Promise<ActionResult> {
+  const user = await requireUser();
+  await prisma.workoutProgram.deleteMany({ where: { userId: user.id } });
+  await ensureCurrentWeek(user.id);
+  return done();
+}
+
+/* ------------------------------------------------------------------ */
+/* Customizing the plan                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Save the weekdays someone changed. A null day goes back to the automatic plan. Days already started stay as they are. */
+export async function saveCustomDays(changes: CustomChange[]): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = customChangesSchema.safeParse(changes);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const inputs = await getWeekInputs(user.id);
+  if (!inputs) return { ok: false, error: "Answer the workout questions first" };
+  const { profile, step, following } = inputs;
+  const allowed = new Set(customChoices(profile, following ? programSettings(profile, following) : deriveSettings(profile, step)).map((e) => e.slug));
+  const maxSets = maxCustomSets(profile);
+  for (const { day } of parsed.data) {
+    for (const x of day?.items ?? []) {
+      if (!allowed.has(x.slug)) return { ok: false, error: `${getExercise(x.slug)?.name ?? "An exercise"} doesn't suit your limitations or equipment. Swap or remove it.` };
+      if (x.sets > maxSets) return { ok: false, error: `Keep it to ${maxSets} sets with the condition you reported` };
+    }
+  }
+  await prisma.$transaction(
+    parsed.data.map(({ weekday, day }) => {
+      if (!day) return prisma.workoutCustomDay.deleteMany({ where: { userId: user.id, weekday } });
+      const data = { kind: day.kind, title: day.title, exercises: JSON.stringify(day.kind === "rest" ? [] : day.items) };
+      return prisma.workoutCustomDay.upsert({ where: { userId_weekday: { userId: user.id, weekday } }, update: data, create: { ...data, userId: user.id, weekday } });
+    }),
+  );
+  await ensureCurrentWeek(user.id);
+  return done();
 }
 
 /* ------------------------------------------------------------------ */

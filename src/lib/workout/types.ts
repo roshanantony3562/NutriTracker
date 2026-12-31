@@ -33,9 +33,9 @@ export const EXPERIENCE_HINT: Record<Experience, string> = {
 export const SESSION_MINUTES = [10, 15, 20, 30, 45, 60] as const;
 export const DAYS_PER_WEEK = [2, 3, 4, 5, 6] as const;
 
-export const EQUIPMENT = ["chair", "dumbbells"] as const;
+export const EQUIPMENT = ["chair", "dumbbells", "bands", "pullup_bar"] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
-export const EQUIPMENT_LABEL: Record<Equipment, string> = { chair: "Sturdy chair or step", dumbbells: "Dumbbells" };
+export const EQUIPMENT_LABEL: Record<Equipment, string> = { chair: "Sturdy chair or step", dumbbells: "Dumbbells", bands: "Resistance bands", pullup_bar: "Pull-up bar" };
 
 /** Joint areas an exercise loads. A limitation with the same name rules the exercise out. */
 export const JOINTS = ["knee", "lower_back", "shoulder", "wrist", "ankle", "hip", "neck"] as const;

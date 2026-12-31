@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { EXERCISES, getExercise } from "./exercises";
 import { buildSkeleton, cycleLength, extentX, poseAt, solveIk } from "./figure";
 import { CHARACTERS, drawFigure, LOOKS, isCharacter } from "./render";
-import { type WorkoutProfile, deriveSettings, generateWeek, isAllowed, profileFingerprint, weekStartOf } from "./engine";
+import { customChangesSchema, type CustomDay, customDaySchema } from "./custom";
+import { type WorkoutProfile, customChoices, customDefaults, deriveSettings, generateWeek, isAllowed, profileFingerprint, programSettings, weekStartOf } from "./engine";
+import { addDays } from "@/lib/dates";
+import { getProgram, PROGRAMS, programStart, programWeek } from "./programs";
 import { type SessionLite, progressStepFrom, streaks, summarise } from "./stats";
 
 const base: WorkoutProfile = {
@@ -190,6 +193,76 @@ describe("recommendation engine", () => {
   });
 });
 
+describe("programs", () => {
+  const full: Partial<WorkoutProfile> = { equipment: ["chair", "dumbbells", "bands", "pullup_bar"], experience: "advanced", minutesPerSession: 60 };
+  const weekOf = (slug: string, n: number) => programWeek(getProgram(slug)!, WEEK, addDays(WEEK, (n - 1) * 7));
+
+  it("are complete: blocks cover every week, covers and sources exist, and days suit the level", () => {
+    for (const g of PROGRAMS) {
+      expect(g.blocks.at(-1)!.until, g.slug).toBe(g.weeks);
+      expect(g.blocks.every((b, i) => b.until > (g.blocks[i - 1]?.until ?? 0)), g.slug).toBe(true);
+      expect(getExercise(g.cover), g.slug).toBeTruthy();
+      expect(g.sources.length, g.slug).toBeGreaterThan(0);
+      expect(g.days, g.slug).toBeGreaterThanOrEqual(2);
+      expect(`${g.name} ${g.summary} ${g.bestFor}`).not.toMatch(/certified/i);
+    }
+  });
+
+  it("count weeks from the start and end after the last one", () => {
+    expect(weekOf("strength", 1)).toMatchObject({ week: 1, block: { name: "Base" } });
+    expect(weekOf("strength", 4)).toMatchObject({ week: 4, block: { name: "Heavy" } });
+    expect(weekOf("strength", 8)!.block.name).toBe("Easy week");
+    expect(weekOf("strength", 9)).toBeNull();
+  });
+
+  it("started late in a week still get a whole week 1", () => {
+    expect(programStart("2026-12-23", WEEK)).toBe(WEEK); // Wednesday
+    expect(programStart("2026-12-24", WEEK)).toBe("2026-12-28"); // Thursday
+    const g = getProgram("strength")!;
+    expect([WEEK, "2026-12-28", "2027-01-04"].map((w) => programWeek(g, "2026-12-28", w)?.week)).toEqual([1, 1, 2]);
+  });
+
+  it("follow the block's sets, reps and rest", () => {
+    const w = generateWeek(p(full), WEEK, "u", 0, weekOf("strength", 4));
+    expect(w.trainingDays).toBe(3);
+    const reps = mains(w).filter((x) => x.reps !== null && !x.perSide);
+    expect(reps.every((x) => x.reps === 5 && x.restSec === 120 && x.sets <= 3)).toBe(true);
+    expect(w.notes[0]).toContain("week 4 of 8");
+  });
+
+  it("give muscle building at least 10 weekly sets of pushing, pulling and legs (ACSM 2026)", () => {
+    for (const seed of ["a", "b", "c", "d"]) {
+      const w = generateWeek(p({ ...full, experience: "intermediate" }), WEEK, seed, 0, weekOf("muscle-building", 3));
+      const sets = (...pat: string[]) => mains(w).filter((x) => getExercise(x.slug)!.patterns.some((q) => pat.includes(q))).reduce((t, x) => t + x.sets, 0);
+      expect(sets("push"), `push ${seed}`).toBeGreaterThanOrEqual(10);
+      expect(sets("pull"), `pull ${seed}`).toBeGreaterThanOrEqual(10);
+      expect(sets("squat", "lunge"), `legs ${seed}`).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it("never break limitations, equipment, level or low impact, in any week", () => {
+    const people: Partial<WorkoutProfile>[] = [{ limitations: ["knee", "shoulder"] }, { limitations: ["pregnancy"] }, { limitations: ["heart"] }, { limitations: ["no_floor", "lower_back"] }, { experience: "beginner" }, { age: 70 }, full];
+    for (const who of people)
+      for (const g of PROGRAMS)
+        for (let n = 1; n <= g.weeks; n++) {
+          const prof = p({ minutesPerSession: 30, ...who });
+          const now = weekOf(g.slug, n)!;
+          const s = programSettings(prof, now);
+          const w = generateWeek(prof, WEEK, "u", 0, now);
+          for (const x of all(w)) expect(isAllowed(getExercise(x.slug)!, prof, s), `${g.slug} ${n} ${x.slug}`).toBe(true);
+          for (const d of w.days.filter((d) => d.kind === "workout")) expect(d.exercises.some((x) => x.phase === "main"), `${g.slug} ${JSON.stringify(who)}`).toBe(true);
+          if (g.lowImpact) expect(all(w).every((x) => getExercise(x.slug)!.impact === "low")).toBe(true);
+          if (prof.limitations.includes("heart") || prof.limitations.includes("pregnancy")) expect(Math.max(...mains(w).map((x) => x.sets))).toBeLessThanOrEqual(2);
+        }
+  });
+
+  it("change the fingerprint each week, and leave the automatic plan's alone", () => {
+    expect(profileFingerprint(p({}), 0, null)).toBe(profileFingerprint(p({}), 0));
+    expect(profileFingerprint(p({}), 0, weekOf("fat-loss", 1))).not.toBe(profileFingerprint(p({}), 0));
+    expect(profileFingerprint(p({}), 0, weekOf("fat-loss", 1))).not.toBe(profileFingerprint(p({}), 0, weekOf("fat-loss", 2)));
+  });
+});
+
 describe("workout stats", () => {
   const s = (date: string, kind: string, status: string, done = 6, total = 6): SessionLite => ({ date, kind, status, done, total, activeSeconds: 1200, kcal: 100 });
 
@@ -226,6 +299,67 @@ describe("workout stats", () => {
     expect(progressStepFrom([], "2026-12-22")).toBe(0);
     expect(progressStepFrom(days("2026-12-08", 14), "2026-12-22")).toBe(1);
     expect(progressStepFrom(days("2026-11-24", 28), "2026-12-22")).toBe(2);
+  });
+});
+
+describe("customized days", () => {
+  const item = (slug: string, o = {}) => ({ slug, phase: "main" as const, sets: 3, reps: 12, durationSec: null, restSec: 60, ...o });
+  const mon: CustomDay = { weekday: 0, kind: "workout", title: "Push day", items: [item("push-up"), item("bodyweight-squat")] };
+  const slugs = (w: ReturnType<typeof generateWeek>, d: number) => w.days[d].exercises.map((x) => x.slug);
+
+  it("changes nothing for someone who doesn't customize", () => {
+    expect(generateWeek(p({}), WEEK, "u", 0, null, [])).toEqual(generateWeek(p({}), WEEK, "u"));
+    expect(profileFingerprint(p({}), 0, null, [])).toBe(profileFingerprint(p({}), 0));
+    expect(profileFingerprint(p({}), 0, null, [mon])).not.toBe(profileFingerprint(p({}), 0));
+  });
+  it("replaces only the chosen day, with the same exercises every week", () => {
+    const auto = generateWeek(p({}), WEEK, "u");
+    const w = generateWeek(p({}), WEEK, "u", 0, null, [mon]);
+    expect(w.days[0]).toMatchObject({ kind: "workout", title: "Push day" });
+    expect(w.days[0].exercises.map((x) => [x.slug, x.sets, x.reps, x.restSec])).toEqual([["push-up", 3, 12, 60], ["bodyweight-squat", 3, 12, 60]]);
+    expect(w.days.slice(1)).toEqual(auto.days.slice(1));
+    expect(slugs(generateWeek(p({}), "2026-12-28", "u", 0, null, [mon]), 0)).toEqual(slugs(w, 0));
+  });
+  it("turns a training day into rest and a rest day into training", () => {
+    const w = generateWeek(p({}), WEEK, "u", 0, null, [{ weekday: 0, kind: "rest", title: "", items: [] }, { ...mon, weekday: 6 }]);
+    expect([w.days[0].kind, w.days[6].kind, w.trainingDays]).toEqual(["rest", "workout", 3]);
+  });
+  it("drops exercises that a new limitation rules out, says so, and falls back when nothing is left", () => {
+    const knee = generateWeek(p({ limitations: ["knee"] }), WEEK, "u", 0, null, [mon]);
+    expect(slugs(knee, 0)).toEqual(["push-up"]);
+    expect(knee.notes.some((n) => n.startsWith("Left out of your Monday"))).toBe(true);
+    const none = generateWeek(p({ limitations: ["no_floor", "knee"] }), WEEK, "u", 0, null, [mon]);
+    expect(none.days[0].exercises.length).toBeGreaterThan(2);
+    expect(none.notes.some((n) => n.includes("that day is automatic"))).toBe(true);
+  });
+  it("allows harder exercises but never unsafe ones, and caps sets with a heart condition", () => {
+    const pr = p({ experience: "beginner" });
+    expect(customChoices(pr, deriveSettings(pr)).some((e) => e.difficulty === 3)).toBe(true);
+    const heart = p({ experience: "advanced", limitations: ["heart", "wrist"] });
+    const ok = customChoices(heart, deriveSettings(heart));
+    expect(ok.every((e) => e.difficulty < 3 && e.impact === "low" && !e.stress.includes("wrist"))).toBe(true);
+    expect(generateWeek(heart, WEEK, "u", 0, null, [{ ...mon, items: [item("bodyweight-squat", { sets: 6 })] }]).days[0].exercises[0].sets).toBe(2);
+  });
+  it("gives every exercise starting numbers that pass validation", () => {
+    for (const exp of ["beginner", "intermediate", "advanced"] as const) {
+      for (const goal of ["strength", "endurance", "general_fitness"] as const) {
+        const pr = p({ experience: exp, fitnessGoal: goal, activityLevel: "extreme", equipment: ["chair", "dumbbells", "bands", "pullup_bar"] });
+        for (const e of customChoices(pr, deriveSettings(pr, 2))) for (const ph of ["main", "warmup"] as const) {
+          const r = customDaySchema.safeParse({ ...mon, items: [customDefaults(e, pr, deriveSettings(pr, 2), ph)] });
+          expect(r.success, `${e.slug} ${ph}`).toBe(true);
+        }
+      }
+    }
+  });
+  it("refuses bad input", () => {
+    const bad = (d: unknown) => expect(customDaySchema.safeParse(d).success).toBe(false);
+    bad({ ...mon, items: [] });
+    bad({ ...mon, items: [item("push-up"), item("push-up")] });
+    bad({ ...mon, items: [item("nope")] });
+    bad({ ...mon, items: [item("push-up", { sets: 99 })] });
+    bad({ ...mon, items: [item("push-up", { reps: null, durationSec: 30 })] });
+    bad({ ...mon, weekday: 7 });
+    expect(customChangesSchema.safeParse([{ weekday: 1, day: mon }]).success).toBe(false);
   });
 });
 

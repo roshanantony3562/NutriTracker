@@ -7,7 +7,7 @@
   Arms bend as much as the exercise bends them; when the hands carry weight in front of it, a body with
   shorter arms leans until they reach.
 */
-import { Box3, Group, Matrix4, type Object3D, Quaternion, SkinnedMesh, TextureLoader, Vector3 } from "three";
+import { Box3, type BufferAttribute, Group, Matrix4, type Object3D, Quaternion, SkinnedMesh, TextureLoader, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Character } from "./render";
@@ -105,7 +105,7 @@ export class GltfAthlete {
   private readonly head: Mapped;
   private readonly limbs = {} as Record<`${LimbBone}${Side}`, Mapped>;
   private readonly toes: Partial<Record<Side, Mapped>> = {};
-  private readonly fingers: { bone: Object3D; open: Quaternion; closed: Quaternion }[] = [];
+  private readonly fingers: { bone: Object3D; side: Side; open: Quaternion; closed: Quaternion }[] = [];
   private readonly lengths = {} as Record<`${"arm" | "leg"}${Side}`, [number, number]>;
   /** From the hips bone to midway between the hip joints, in the hips bone's own frame. */
   private readonly hipOffset = new Vector3();
@@ -186,20 +186,36 @@ export class GltfAthlete {
     this.hipOffset.copy(at(need("thighR"))).add(at(need("thighL"))).multiplyScalar(0.5).sub(at(hips)).applyQuaternion(this.hips.bone.getWorldQuaternion(new Quaternion()).invert());
     this.ankle = (at(need("footR")).y + at(need("footL")).y) / 2;
 
+    // A thin sample of the skin that follows the trunk, to lay the body down on it.
+    const trunk = new Set<Object3D>([hips, ...spine]);
+    root.traverse((o) => {
+      if (!(o instanceof SkinnedMesh)) return;
+      const { skinIndex, skinWeight } = o.geometry.attributes;
+      const at: number[] = [];
+      for (let i = 0; i < skinIndex.count; i += 7) {
+        let w = 0;
+        for (let k = 0; k < 4; k++) if (trunk.has(o.skeleton.bones[skinIndex.getComponent(i, k)])) w += skinWeight.getComponent(i, k);
+        if (w > 0.8) at.push(i);
+      }
+      const step = Math.ceil(at.length / 160);
+      this.skin.push({ mesh: o, at: at.filter((_, i) => i % step === 0) });
+    });
+
     // Closing a hand bends each finger joint about the axis that points to the thumb.
     for (const { bone, side } of fingers) {
       const hand = this.limbs[`hand${side}`];
       const axis = forward.clone().applyQuaternion(boneFrame(at(hand.bone).sub(at(this.limbs[`fore${side}`].bone)), forward));
       axis.applyQuaternion(bone.getWorldQuaternion(new Quaternion()).invert());
       const bend = new Quaternion().setFromAxisAngle(axis, (side === "R" ? 1 : -1) * 1.15);
-      this.fingers.push({ bone, open: bone.quaternion.clone(), closed: bone.quaternion.clone().multiply(bend) });
+      this.fingers.push({ bone, side, open: bone.quaternion.clone(), closed: bone.quaternion.clone().multiply(bend) });
     }
   }
 
-  grip(closed: boolean) {
-    for (const f of this.fingers) f.bone.quaternion.copy(closed ? f.closed : f.open);
+  grip(right: boolean, left: boolean) {
+    for (const f of this.fingers) f.bone.quaternion.copy((f.side === "R" ? right : left) ? f.closed : f.open);
   }
 
+  private readonly skin: { mesh: SkinnedMesh; at: number[] }[] = [];
   private readonly q = new Quaternion();
   private readonly parent = new Quaternion();
 
@@ -280,6 +296,19 @@ export class GltfAthlete {
     return angle;
   }
 
+  /** Height of the lowest point of the trunk's skin. */
+  private lowest(): number {
+    const v = new Vector3();
+    let low = Infinity;
+    for (const { mesh, at } of this.skin)
+      for (const i of at) {
+        v.fromBufferAttribute(mesh.geometry.attributes.position as BufferAttribute, i);
+        mesh.applyBoneTransform(i, v);
+        low = Math.min(low, v.applyMatrix4(mesh.matrixWorld).y);
+      }
+    return low;
+  }
+
   private armRatio(s: Side) {
     const [a, b] = this.lengths[`arm${s}`];
     return (a + b) / SCALE / (ARM.upper + ARM.fore);
@@ -290,12 +319,36 @@ export class GltfAthlete {
     const place = (v: Vector3) => v.clone().multiplyScalar(SCALE);
 
     // Trunk.
-    const lift = new Vector3(0, this.ankle - SOLE * SCALE, 0);
-    const about = leanPoint(rig);
+    const lift0 = this.ankle - SOLE * SCALE;
+    const lift = new Vector3(0, lift0, 0);
+    // Kneeling on a bench, the hip stays over the knee and only the trunk tips.
+    const about = press === "bench" ? bones.pelvis.pos.clone() : leanPoint(rig);
     this.trunk(rig, lift, new Quaternion(), about);
-    if (press && hold.R + hold.L > 0) {
+    const legs = { R: lift.clone(), L: lift.clone() };
+    let lying = 0;
+    if (press === "bar") {
+      // The hands stay on the bar, so a body with shorter or longer arms hangs higher or lower.
+      const s = hold.R >= hold.L ? "R" : "L";
+      const from = this.limbs[`upper${s}`].bone.getWorldPosition(new Vector3()).divideScalar(SCALE);
+      const d = bones[`hand${s}`].pos.clone().sub(from);
+      const want = bones[`hand${s}`].pos.distanceTo(bones[`upper${s}`].pos) * this.armRatio(s);
+      const up = Math.sqrt(Math.max(0, want * want - d.x * d.x - d.z * d.z)) * Math.sign(bones[`hand${s}`].pos.y - bones[`upper${s}`].pos.y || 1);
+      lift.y += (d.y - up) * SCALE;
+      legs.R.y = legs.L.y = lift.y;
+      this.trunk(rig, lift, new Quaternion(), about);
+    } else {
+      // Lying down: this body's own back or front rests on the mat, whatever its build.
+      lying = 1 - smooth(8.7, 11, bones.pelvis.pos.y);
+      if (lying > 0 && this.skin.some((k) => k.at.length > 0)) {
+        const drop = (0.3 * SCALE - this.lowest()) * lying;
+        lift.y += drop;
+        for (const s of ["R", "L"] as const) legs[s].y += drop * smooth(4, 9, bones[`foot${s}`].pos.y);
+        this.trunk(rig, lift, new Quaternion(), about);
+      }
+    }
+    if (press && press !== "bar" && hold.R + hold.L > 0) {
       const front = press === "wall" ? 1 : smooth(0.15, 0.5, -new Vector3(1, 0, 0).applyQuaternion(bones.chest.rot).y);
-      this.trunk(rig, lift, new Quaternion().setFromAxisAngle(SIDEWAYS, this.lean(rig, about, front)), about, front);
+      this.trunk(rig, lift, new Quaternion().setFromAxisAngle(SIDEWAYS, this.lean(rig, about, front) * (1 - lying)), about, front);
     }
 
     // Limbs: aim for the rig's hands and feet with this body's own lengths.
@@ -308,11 +361,16 @@ export class GltfAthlete {
         const [ra, rb] = [bones[`${a}${s}`], bones[`${b}${s}`]];
         const from = this.limbs[`${a}${s}`].bone.getWorldPosition(new Vector3());
         const goal = place(bones[`${end}${s}`].pos);
-        if (kind === "leg") goal.add(lift);
+        if (kind === "leg") {
+          // The lift makes room for this body's heel; a foot lying on its top has no heel under it.
+          const sole = UP.clone().applyQuaternion(bones[`foot${s}`].rot).y;
+          goal.add(legs[s]);
+          if (sole < 0) goal.y += lift0 * sole * (1 - smooth(4, 9, bones[`foot${s}`].pos.y));
+        }
         else {
           // A free arm keeps the exercise's bend; a held hand stays put, or slides closer along the surface if it can't reach.
           const free = place(bones[`hand${s}`].pos.clone().sub(ra.pos)).multiplyScalar(this.armRatio(s)).add(from);
-          if (press) {
+          if (press && press !== "bar") {
             const d = goal.clone().sub(from);
             const off = press === "wall" ? new Vector3(d.x, 0, 0) : new Vector3(0, d.y, 0);
             const along = d.clone().sub(off);
